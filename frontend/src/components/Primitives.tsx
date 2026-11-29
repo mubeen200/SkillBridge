@@ -15,35 +15,54 @@ import { useAccessibility } from '../context/AccessibilityContext';
 import type { SessionStatus } from '../types/api';
 import { getStatusDisplay } from '../utils/logic';
 
-export function SkillBridgeLogo({ size = 44 }: { size?: number }) {
-  const { theme } = useAccessibility();
+export function SkillBridgeLogo({
+  size = 44,
+  animated = false,
+}: {
+  size?: number;
+  animated?: boolean;
+}) {
+  const { theme, settings } = useAccessibility();
+  const shouldAnimate = animated && !settings.reduceMotion;
+  const leftFill = theme.brandPrimary;
+  const rightFill = settings.highContrast ? '#000000' : theme.brandAccent;
+  const sparkFill = settings.highContrast ? '#000000' : theme.inkPrimary;
+
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 48 48"
+      viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
+      role="img"
+      aria-label="SkillBridge"
     >
+      {/* Left arch: the skill you share */}
       <path
-        d="M14 28C14 21.3726 18.4772 16 24 16C29.5228 16 34 21.3726 34 28"
-        stroke={theme.brandAccent}
-        strokeWidth="2.5"
-        strokeLinecap="round"
+        id="sb-left"
+        d="M8 51V24A15 15 0 0 1 32 12A15 15 0 0 0 26 24V53A2 2 0 0 1 24 55H12A4 4 0 0 1 8 51Z"
+        fill={leftFill}
+        className={shouldAnimate ? 'sb-pillar-left' : undefined}
       />
+
+      {/* Right arch: the skill you seek */}
       <path
-        d="M10 29C10 19.0589 16.268 11 24 11C31.732 11 38 19.0589 38 29"
-        stroke={theme.brandPrimary}
-        strokeWidth="2.75"
-        strokeLinecap="round"
+        id="sb-right"
+        d="M56 51V24A15 15 0 0 0 32 12A15 15 0 0 1 38 24V53A2 2 0 0 0 40 55H52A4 4 0 0 0 56 51Z"
+        fill={rightFill}
+        className={shouldAnimate ? 'sb-pillar-right' : undefined}
       />
-      <path d="M6 29H42" stroke={theme.brandPrimary} strokeWidth="2.75" strokeLinecap="round" />
-      <path d="M17.5 14V29" stroke={theme.brandPrimary} strokeWidth="2" strokeLinecap="round" />
-      <path d="M24 11V29" stroke={theme.brandPrimary} strokeWidth="2" strokeLinecap="round" />
-      <path d="M30.5 14V29" stroke={theme.brandPrimary} strokeWidth="2" strokeLinecap="round" />
-      <path d="M10 29V36" stroke={theme.brandPrimary} strokeWidth="2.75" strokeLinecap="round" />
-      <path d="M38 29V36" stroke={theme.brandPrimary} strokeWidth="2.75" strokeLinecap="round" />
+
+      {/* Keystone: the moment of exchange */}
+      <circle
+        id="sb-spark"
+        cx="32"
+        cy="12"
+        r="3.5"
+        fill={sparkFill}
+        className={shouldAnimate ? 'sb-keystone-pop' : undefined}
+      />
     </svg>
   );
 }

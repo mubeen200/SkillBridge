@@ -1,11 +1,6 @@
-<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="512" height="512" rx="112" fill="#115E59"/>
-  <path d="M148 308C148 238 196 184 256 184C316 184 364 238 364 308" stroke="#F4A28C" stroke-width="26" stroke-linecap="round"/>
-  <path d="M108 316C108 212 174 128 256 128C338 128 404 212 404 316" stroke="#FAF8F5" stroke-width="28" stroke-linecap="round"/>
-  <path d="M72 316H440" stroke="#FAF8F5" stroke-width="28" stroke-linecap="round"/>
-  <path d="M188 164V316" stroke="#FAF8F5" stroke-width="20" stroke-linecap="round"/>
-  <path d="M256 128V316" stroke="#FAF8F5" stroke-width="20" stroke-linecap="round"/>
-  <path d="M324 164V316" stroke="#FAF8F5" stroke-width="20" stroke-linecap="round"/>
-  <path d="M108 316V388" stroke="#FAF8F5" stroke-width="28" stroke-linecap="round"/>
-  <path d="M404 316V388" stroke="#FAF8F5" stroke-width="28" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512" role="img" aria-label="SkillBridge">
+  <rect width="64" height="64" rx="16" fill="#FAF8F5"/>
+  <path d="M8 51V24A15 15 0 0 1 32 12A15 15 0 0 0 26 24V53A2 2 0 0 1 24 55H12A4 4 0 0 1 8 51Z" fill="#115E59"/>
+  <path d="M56 51V24A15 15 0 0 0 32 12A15 15 0 0 1 38 24V53A2 2 0 0 0 40 55H52A4 4 0 0 0 56 51Z" fill="#C2593F"/>
+  <circle cx="32" cy="12" r="3.5" fill="#1C1917"/>
 </svg>

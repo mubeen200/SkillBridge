@@ -25,42 +25,66 @@ import { validatePassword } from '../../utils/logic';
 /* Screen 0: Splash / Loading                                                 */
 /* -------------------------------------------------------------------------- */
 export function SplashScreen({ onFinished }: { onFinished: () => void }) {
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
 
   useEffect(() => {
-    const timer = window.setTimeout(onFinished, 700);
+    const timer = window.setTimeout(onFinished, settings.reduceMotion ? 700 : 1650);
     return () => window.clearTimeout(timer);
-  }, [onFinished]);
+  }, [onFinished, settings.reduceMotion]);
 
   return (
     <main
       className="min-h-screen flex flex-col items-center justify-center px-6 py-12 text-center"
       style={{ backgroundColor: theme.bgCanvas }}
     >
-      <div className="flex flex-col items-center gap-4 max-w-sm">
-        <div
-          className="w-24 h-24 rounded-2xl flex items-center justify-center"
-          style={{
-            backgroundColor: theme.bgSurface,
-            border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-          }}
-        >
-          <SkillBridgeLogo size={56} />
+      <div className="flex flex-col items-center gap-5 max-w-sm w-full">
+        {/* Dynamic Animated Brand Emblem */}
+        <div className="relative flex items-center justify-center">
+          {!settings.reduceMotion && !settings.highContrast && (
+            <span
+              className="sb-splash-ring absolute w-28 h-28 rounded-3xl pointer-events-none"
+              style={{
+                border: `2px solid ${theme.brandPrimary}`,
+                opacity: 0.25,
+              }}
+            />
+          )}
+          <div
+            className="relative w-24 h-24 rounded-3xl flex items-center justify-center"
+            style={{
+              backgroundColor: theme.bgSurface,
+              border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+              boxShadow: settings.highContrast ? 'none' : 'var(--sb-shadow-float)',
+            }}
+          >
+            <SkillBridgeLogo size={68} animated />
+          </div>
         </div>
-        <h1
-          className="font-editorial font-semibold tracking-tight"
-          style={{ fontSize: `${scaled(34)}px`, color: theme.inkPrimary }}
-        >
-          SkillBridge
-        </h1>
-        <AppText variant="body" muted>
-          Learn together. Share what you know.
-        </AppText>
-        <div className="mt-4 flex items-center gap-2" role="status" aria-live="polite">
-          <span
-            className="w-2.5 h-2.5 rounded-full animate-pulse"
-            style={{ backgroundColor: theme.brandPrimary }}
-          />
+
+        {/* Staggered Wordmark & Tagline */}
+        <div className={`flex flex-col items-center gap-1.5 ${settings.reduceMotion ? '' : 'sb-splash-fade'}`}>
+          <h1
+            className="font-editorial font-bold tracking-tight"
+            style={{ fontSize: `${scaled(34)}px`, color: theme.inkPrimary }}
+          >
+            Skill<span style={{ color: theme.brandPrimary }}>Bridge</span>
+          </h1>
+          <AppText variant="body" muted>
+            Learn together. Share what you know.
+          </AppText>
+        </div>
+
+        {/* Smooth Progress Track */}
+        <div className="mt-3 w-48 flex flex-col items-center gap-2.5" role="status" aria-live="polite">
+          <div
+            className="w-full h-1.5 rounded-full overflow-hidden"
+            style={{ backgroundColor: theme.bgSubtle }}
+          >
+            <div
+              className={`h-full rounded-full ${settings.reduceMotion ? 'w-2/3' : 'w-full sb-splash-bar'}`}
+              style={{ backgroundColor: theme.brandPrimary }}
+            />
+          </div>
           <AppText variant="caption" muted>
             Preparing your community space…
           </AppText>
