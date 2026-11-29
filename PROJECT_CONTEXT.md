@@ -91,9 +91,11 @@ SkillBridge intentionally supports diverse user groups beyond the "average" user
 ---
 
 ## 6. Pending Decisions (Next Steps)
-- [x] Choose **Tech Stack** (React Native Expo + NestJS + PostgreSQL/SQLite with Prisma + Google Stitch → Figma)
+- [x] Choose **Tech Stack** (React Native Expo + NestJS + PostgreSQL with Prisma + Google Stitch → Figma)
 - [x] Define **Design System & Anti-AI-Slop Rules** (`DESIGN.md`)
-- [x] List exact **Figma Screens & Stitch Prompts** (`STITCH_PROMPTS.md`)
-- [ ] Generate screens in Google Stitch & export to Figma
-- [ ] Design **Database Schema** (Prisma models) & **NestJS Modules / API Endpoints**
-- [ ] Scaffold project folder structure (`mobile/` + `backend/`) and push initial commit to GitHub
+- [x] List exact **Figma Screens & Stitch Prompts** (`STITCH_PROMPTS.md` — 32 screens: Screen 0–31)
+- [x] Design **Database Schema** (`backend/prisma/schema.prisma`) & **Seed Script** (`backend/prisma/seed.ts`)
+- [x] Scaffold **NestJS Backend** (`backend/` — 9 modules + Swagger `/api/docs`) & **`API_CONTRACT.md`**
+- [x] Connect PostgreSQL (`docker-compose.yml`), run `prisma migrate dev` & `prisma:seed`, verify live API & Swagger `/api/docs`
+- [ ] Finish generating screens in Google Stitch & export to Figma
+- [ ] Build frontend in Google AI Studio using `DESIGN.md` & `API_CONTRACT.md`, then integrate with NestJS backend
