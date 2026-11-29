@@ -1,18 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  ArrowRight,
   Bookmark,
   Captions,
+  Clock,
   Languages,
   MapPin,
   MessageCircle,
+  ShieldCheck,
   Star,
   Video,
 } from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
 import type { SkillListing } from '../types/api';
 import { formatLevelLabel, formatModeLabel } from '../utils/logic';
-import { AppButton, AppText, Avatar } from './Primitives';
+import { AppText, Avatar } from './Primitives';
 
 export function SkillCard({
   skill,
@@ -28,160 +29,257 @@ export function SkillCard({
   compact?: boolean;
 }) {
   const { theme, settings, scaled } = useAccessibility();
+  const [imgError, setImgError] = useState(false);
   const isHC = settings.highContrast;
+  const showCover = Boolean(skill.coverImage) && !imgError && !compact && !isHC;
 
   return (
     <article
-      className="sb-card p-4 flex flex-col gap-3 transition-colors"
+      onClick={() => onSelect(skill)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(skill);
+        }
+      }}
+      className="sb-card sb-card-interactive overflow-hidden flex flex-col cursor-pointer focus-visible:outline-none focus-visible:ring-2"
       style={{
         backgroundColor: theme.bgSurface,
         border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
       }}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <Avatar src={skill.mentorAvatar} name={skill.mentorName} size={isHC ? 52 : 44} />
-          <div className="flex flex-col min-w-0">
+      {/* Editorial Studio Cover Banner */}
+      {showCover && (
+        <div className="relative w-full h-40 overflow-hidden bg-[#ECE7DE]">
+          <img
+            src={skill.coverImage}
+            alt={`${skill.title} cover`}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setImgError(true)}
+            className="w-full h-full object-cover"
+          />
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(28,25,23,0.18) 0%, rgba(28,25,23,0) 45%, rgba(28,25,23,0.28) 100%)',
+            }}
+          />
+
+          {/* Top-left Category & Duration pills */}
+          <div className="absolute top-3 left-3 flex items-center gap-1.5">
             <span
-              className="font-semibold truncate"
-              style={{ color: theme.inkPrimary, fontSize: `${scaled(14)}px` }}
+              className="px-2.5 py-1 rounded-full font-semibold tracking-tight"
+              style={{
+                backgroundColor: 'rgba(255,255,255,0.94)',
+                color: theme.inkPrimary,
+                fontSize: `${scaled(11.5)}px`,
+              }}
             >
-              {skill.mentorName}
+              {skill.category}
             </span>
-            <div
-              className="flex items-center gap-1 tabular-nums"
-              style={{ color: theme.inkSecondary, fontSize: `${scaled(13)}px` }}
+            <span
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold"
+              style={{
+                backgroundColor: 'rgba(28,25,23,0.72)',
+                color: '#FFFFFF',
+                fontSize: `${scaled(11.5)}px`,
+              }}
             >
-              <Star
-                size={14}
-                fill={isHC ? '#000000' : theme.brandAccent}
-                color={isHC ? '#000000' : theme.brandAccent}
-                aria-hidden="true"
-              />
-              <span>
-                {skill.mentorRating.toFixed(1)} · {skill.mentorSessionsCount} sessions
+              <Clock size={11} aria-hidden="true" />
+              {skill.durationMins}m
+            </span>
+          </div>
+
+          {/* Top-right Level or Bookmark */}
+          <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+            {showBookmark && onToggleBookmark ? (
+              <button
+                type="button"
+                aria-label={
+                  skill.isBookmarked
+                    ? `Remove ${skill.title} from saved skills`
+                    : `Save ${skill.title}`
+                }
+                aria-pressed={Boolean(skill.isBookmarked)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleBookmark(skill.id);
+                }}
+                className="sb-pressable w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.94)',
+                  color: theme.brandPrimary,
+                }}
+              >
+                <Bookmark
+                  size={18}
+                  fill={skill.isBookmarked ? theme.brandPrimary : 'none'}
+                  aria-hidden="true"
+                />
+              </button>
+            ) : (
+              <span
+                className="px-2.5 py-1 rounded-full font-semibold"
+                style={{
+                  backgroundColor:
+                    skill.level === 'INTERMEDIATE'
+                      ? theme.brandAccentSoft
+                      : theme.brandPrimarySoft,
+                  color:
+                    skill.level === 'INTERMEDIATE'
+                      ? theme.brandAccentInk
+                      : theme.brandPrimary,
+                  fontSize: `${scaled(11.5)}px`,
+                }}
+              >
+                {formatLevelLabel(skill.level)}
               </span>
-            </div>
+            )}
           </div>
         </div>
+      )}
 
-        <div className="flex items-center gap-1 shrink-0">
-          {!showBookmark && (
+      {/* Card Body */}
+      <div className="p-4 flex flex-col gap-3">
+        {/* Title Row (with level badge when cover is hidden in compact/HC mode) */}
+        <div className="flex items-start justify-between gap-2">
+          <AppText
+            variant={isHC ? 'screenTitle' : 'sectionHeader'}
+            as="h3"
+            className="text-balance leading-snug"
+          >
+            {skill.title}
+          </AppText>
+          {!showCover && (
             <span
-              className="px-2.5 py-1 rounded-full font-semibold"
+              className="px-2.5 py-1 rounded-full font-semibold shrink-0"
               style={{
-                backgroundColor: isHC
-                  ? '#FFFFFF'
-                  : skill.level === 'INTERMEDIATE'
-                    ? theme.brandAccentSoft
-                    : theme.brandPrimarySoft,
-                color: isHC
-                  ? '#000000'
-                  : skill.level === 'INTERMEDIATE'
-                    ? theme.brandAccentInk
-                    : theme.brandPrimary,
-                border: isHC ? '2px solid #1C1917' : '1px solid transparent',
+                backgroundColor: isHC ? '#FFFFFF' : theme.brandPrimarySoft,
+                color: isHC ? '#000000' : theme.brandPrimary,
+                border: isHC ? '2px solid #1C1917' : 'none',
                 fontSize: `${scaled(12)}px`,
               }}
             >
               {formatLevelLabel(skill.level)}
             </span>
           )}
+        </div>
 
-          {showBookmark && onToggleBookmark && (
+        {/* Mentor Identity Strip */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Avatar src={skill.mentorAvatar} name={skill.mentorName} size={isHC ? 46 : 36} />
+            <div className="flex flex-col min-w-0">
+              <div className="flex items-center gap-1 min-w-0">
+                <span
+                  className="font-semibold truncate"
+                  style={{ color: theme.inkPrimary, fontSize: `${scaled(13.5)}px` }}
+                >
+                  {skill.mentorName}
+                </span>
+                {skill.mentorVerified && (
+                  <ShieldCheck
+                    size={14}
+                    className="shrink-0"
+                    style={{ color: isHC ? '#000000' : theme.brandPrimary }}
+                    aria-label="Verified mentor"
+                  />
+                )}
+              </div>
+              <div
+                className="flex items-center gap-1 tabular-nums"
+                style={{ color: theme.inkSecondary, fontSize: `${scaled(12.5)}px` }}
+              >
+                <Star
+                  size={13}
+                  fill={isHC ? '#000000' : theme.brandAccent}
+                  color={isHC ? '#000000' : theme.brandAccent}
+                  aria-hidden="true"
+                />
+                <span className="font-semibold" style={{ color: theme.inkPrimary }}>
+                  {skill.mentorRating > 0 ? skill.mentorRating.toFixed(1) : 'New'}
+                </span>
+                <span>· {skill.mentorSessionsCount} sessions</span>
+              </div>
+            </div>
+          </div>
+
+          {!showCover && showBookmark && onToggleBookmark && (
             <button
               type="button"
-              aria-label={
-                skill.isBookmarked
-                  ? `Remove ${skill.title} from saved skills`
-                  : `Save ${skill.title}`
-              }
-              aria-pressed={Boolean(skill.isBookmarked)}
+              aria-label={skill.isBookmarked ? 'Remove bookmark' : 'Bookmark skill'}
               onClick={(e) => {
                 e.stopPropagation();
                 onToggleBookmark(skill.id);
               }}
-              className="min-w-[48px] min-h-[48px] -mr-2 -mt-2 flex items-center justify-center rounded-lg cursor-pointer"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg cursor-pointer"
               style={{ color: theme.brandPrimary }}
             >
-              <Bookmark
-                size={21}
-                fill={skill.isBookmarked ? theme.brandPrimary : 'none'}
-                aria-hidden="true"
-              />
+              <Bookmark size={20} fill={skill.isBookmarked ? theme.brandPrimary : 'none'} />
             </button>
           )}
         </div>
-      </div>
 
-      <button
-        type="button"
-        onClick={() => onSelect(skill)}
-        className="text-left focus-visible:outline-none focus-visible:ring-2 rounded-md cursor-pointer"
-      >
-        <AppText variant={isHC ? 'screenTitle' : 'sectionHeader'} as="h3" className="text-balance">
-          {skill.title}
-        </AppText>
-      </button>
-
-      <div
-        className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2.5"
-        style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
-      >
-        <span
-          className={`inline-flex items-center gap-1.5 font-medium ${
-            isHC ? 'px-2.5 py-1 rounded-md border-2 border-[#1C1917]' : ''
-          }`}
-          style={{ color: isHC ? '#000000' : theme.inkSecondary, fontSize: `${scaled(13)}px` }}
+        {/* Meta & Inclusive Accessibility Strip */}
+        <div
+          className="flex flex-wrap items-center gap-1.5 pt-2.5"
+          style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
         >
-          {skill.mode === 'IN_PERSON' ? (
-            <MapPin size={15} style={{ color: isHC ? '#000000' : theme.brandPrimary }} aria-hidden="true" />
-          ) : (
-            <Video size={15} style={{ color: isHC ? '#000000' : theme.brandPrimary }} aria-hidden="true" />
-          )}
-          <span>{formatModeLabel(skill.mode)}</span>
-        </span>
-
-        <span
-          className={`inline-flex items-center gap-1.5 font-medium ${
-            isHC ? 'px-2.5 py-1 rounded-md border-2 border-[#1C1917]' : ''
-          }`}
-          style={{ color: isHC ? '#000000' : theme.inkSecondary, fontSize: `${scaled(13)}px` }}
-        >
-          <Languages size={15} style={{ color: isHC ? '#000000' : theme.brandPrimary }} aria-hidden="true" />
-          <span>{skill.languages.join(' / ')}</span>
-        </span>
-
-        {skill.accessibilityTags[0] && (
           <span
-            className={`inline-flex items-center gap-1.5 font-medium ${
-              isHC ? 'px-2.5 py-1 rounded-md border-2 border-[#1C1917]' : ''
-            }`}
-            style={{ color: isHC ? '#000000' : theme.inkSecondary, fontSize: `${scaled(13)}px` }}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium"
+            style={{
+              backgroundColor: isHC ? '#FFFFFF' : theme.bgSubtle,
+              color: isHC ? '#000000' : theme.inkPrimary,
+              border: isHC ? '2px solid #1C1917' : 'none',
+              fontSize: `${scaled(12)}px`,
+            }}
           >
-            {skill.accessibilityTags[0].toLowerCase().includes('caption') ? (
-              <Captions size={15} style={{ color: isHC ? '#000000' : theme.brandPrimary }} aria-hidden="true" />
+            {skill.mode === 'IN_PERSON' ? (
+              <MapPin size={13} style={{ color: isHC ? '#000000' : theme.brandPrimary }} aria-hidden="true" />
             ) : (
-              <MessageCircle size={15} style={{ color: isHC ? '#000000' : theme.brandPrimary }} aria-hidden="true" />
+              <Video size={13} style={{ color: isHC ? '#000000' : theme.brandPrimary }} aria-hidden="true" />
             )}
-            <span>{skill.accessibilityTags[0]}</span>
+            {formatModeLabel(skill.mode)}
           </span>
-        )}
-      </div>
 
-      {!compact && (
-        <div className="pt-1">
-          <AppButton
-            variant={isHC ? 'primary' : 'secondary'}
-            fullWidth
-            onClick={() => onSelect(skill)}
-            ariaLabel={`View details for ${skill.title}`}
+          <span
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium"
+            style={{
+              backgroundColor: isHC ? '#FFFFFF' : theme.bgSubtle,
+              color: isHC ? '#000000' : theme.inkPrimary,
+              border: isHC ? '2px solid #1C1917' : 'none',
+              fontSize: `${scaled(12)}px`,
+            }}
           >
-            <span>View Skill Details</span>
-            <ArrowRight size={17} aria-hidden="true" />
-          </AppButton>
+            <Languages size={13} style={{ color: isHC ? '#000000' : theme.brandPrimary }} aria-hidden="true" />
+            {skill.languages.slice(0, 2).join(', ')}
+          </span>
+
+          {skill.accessibilityTags.slice(0, 1).map((tag) => (
+            <span
+              key={tag}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium"
+              style={{
+                backgroundColor: isHC ? '#FFFFFF' : theme.brandPrimarySoft,
+                color: isHC ? '#000000' : theme.brandPrimary,
+                border: isHC ? '2px solid #1C1917' : 'none',
+                fontSize: `${scaled(12)}px`,
+              }}
+            >
+              {tag.toLowerCase().includes('caption') ? (
+                <Captions size={13} aria-hidden="true" />
+              ) : (
+                <MessageCircle size={13} aria-hidden="true" />
+              )}
+              {tag}
+            </span>
+          ))}
         </div>
-      )}
+      </div>
     </article>
   );
 }

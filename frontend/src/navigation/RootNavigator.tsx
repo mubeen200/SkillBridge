@@ -77,7 +77,7 @@ const DEFAULT_FILTERS: ExploreFiltersState = {
 };
 
 export function RootNavigator() {
-  const { isAuthenticated, login, logout } = useAuth();
+  const { isAuthenticated, authReady, login, logout } = useAuth();
   const [stack, setStack] = useState<ScreenRoute[]>([{ name: 'Splash' }]);
   const [filters, setFilters] = useState<ExploreFiltersState>(DEFAULT_FILTERS);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
@@ -161,6 +161,7 @@ export function RootNavigator() {
     return (
       <SplashScreen
         onFinished={() => {
+          if (!authReady) return;
           if (isAuthenticated) {
             resetTo({ name: 'Tabs', tab: 'explore' });
           } else {

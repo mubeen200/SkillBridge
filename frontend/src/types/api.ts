@@ -82,6 +82,7 @@ export interface SkillListing {
   mentorBio?: string;
   title: string;
   category: string;
+  coverImage?: string;
   level: SkillLevel;
   description: string;
   highlights: string[];

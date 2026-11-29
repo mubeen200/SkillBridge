@@ -4,19 +4,26 @@ import {
   Award,
   Bell,
   Bookmark,
+  Camera,
   Captions,
   Check,
   Clock,
+  Code2,
   Flag,
   Globe,
   HandHeart,
+  Languages,
   MapPin,
   MessageSquare,
+  Music,
+  Palette,
   Plus,
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Star,
+  Utensils,
   Video,
   X,
 } from 'lucide-react';
@@ -28,11 +35,13 @@ import {
   Avatar,
   EmptyState,
   OfflineBanner,
+  SkillCardSkeleton,
   TopBar,
 } from '../../components/Primitives';
 import { SkillCard } from '../../components/SkillCard';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import type {
   CommunityRequest,
   MentorPublicProfile,
@@ -52,6 +61,15 @@ export interface ExploreFiltersState {
 }
 
 const CATEGORIES = ['All', 'Design', 'Coding', 'Languages', 'Music', 'Cooking', 'Crafts'];
+const CATEGORY_ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
+  All: Sparkles,
+  Design: Palette,
+  Coding: Code2,
+  Languages: Languages,
+  Music: Music,
+  Cooking: Utensils,
+  Crafts: Camera,
+};
 const ACCESSIBILITY_OPTIONS = [
   'Captioned Video',
   'Text-Chat Friendly',
@@ -130,9 +148,8 @@ export function ExploreHomeScreen({
   return (
     <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
       <header
-        className="sticky top-0 z-20 px-4 sm:px-6 pt-3 pb-3"
+        className="sb-header-glass sticky top-0 z-20 px-4 sm:px-6 pt-3 pb-3"
         style={{
-          backgroundColor: theme.bgCanvas,
           borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
         }}
       >
@@ -223,9 +240,10 @@ export function ExploreHomeScreen({
             </button>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1" role="tablist" aria-label="Skill categories">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1" role="tablist" aria-label="Skill categories">
             {CATEGORIES.map((cat) => {
               const selected = filters.category === cat;
+              const CatIcon = CATEGORY_ICONS[cat] ?? Sparkles;
               return (
                 <button
                   key={cat}
@@ -233,7 +251,7 @@ export function ExploreHomeScreen({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => onChangeFilters({ ...filters, category: cat })}
-                  className="min-h-[40px] px-4 rounded-full font-semibold whitespace-nowrap cursor-pointer shrink-0"
+                  className="sb-pressable inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap cursor-pointer shrink-0"
                   style={{
                     backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
                     color: selected ? '#FFFFFF' : theme.inkPrimary,
@@ -241,7 +259,8 @@ export function ExploreHomeScreen({
                     fontSize: `${scaled(13)}px`,
                   }}
                 >
-                  {cat}
+                  <CatIcon size={14} />
+                  <span>{cat}</span>
                 </button>
               );
             })}
@@ -252,11 +271,74 @@ export function ExploreHomeScreen({
       {offlineError && <OfflineBanner message={offlineError} onRetry={loadSkills} retrying={loading} />}
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+        {/* Featured Swap Spotlight (Editorial Hero Card) */}
+        {!loading && skills.length > 0 && filters.category === 'All' && activeFilterCount === 0 && !filters.search && (
+          <section
+            aria-label="Featured swap match"
+            onClick={() => onSelectSkill(skills[0])}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelectSkill(skills[0]);
+              }
+            }}
+            className="sb-card sb-card-interactive overflow-hidden p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
+            style={{
+              backgroundColor: isHC ? '#FFFFFF' : theme.brandPrimary,
+              color: isHC ? '#000000' : '#FFFFFF',
+              border: isHC ? '2px solid #1C1917' : '1px solid #0D4B47',
+            }}
+          >
+            <div className="flex flex-col gap-2 min-w-0">
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold tracking-wide uppercase"
+                  style={{
+                    backgroundColor: isHC ? '#1C1917' : theme.brandAccent,
+                    color: '#FFFFFF',
+                  }}
+                >
+                  <Sparkles size={12} aria-hidden="true" />
+                  Top Swap Match
+                </span>
+                <span className="text-xs font-medium opacity-85">
+                  {skills[0].durationMins} min · {formatModeLabel(skills[0].mode)}
+                </span>
+              </div>
+              <h2
+                className="font-editorial font-semibold leading-snug text-balance"
+                style={{ fontSize: `${scaled(21)}px` }}
+              >
+                {skills[0].title}
+              </h2>
+              <div className="flex items-center gap-2 pt-0.5">
+                <Avatar src={skills[0].mentorAvatar} name={skills[0].mentorName} size={30} />
+                <span className="text-sm font-medium opacity-95 truncate">
+                  with {skills[0].mentorName} · {skills[0].languages.slice(0, 2).join(', ')}
+                </span>
+              </div>
+            </div>
+            <span
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-full font-semibold shrink-0 self-start sm:self-center"
+              style={{
+                backgroundColor: isHC ? '#0B4642' : '#FAF8F5',
+                color: isHC ? '#FFFFFF' : theme.brandPrimary,
+                fontSize: `${scaled(13.5)}px`,
+              }}
+            >
+              <span>View Swap</span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </span>
+          </section>
+        )}
+
         <div
           className="sb-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           style={{
             backgroundColor: isHC ? '#FFFFFF' : theme.brandPrimarySoft,
-            border: `${theme.borderWidth}px solid ${isHC ? '#1C1917' : theme.brandPrimary}`,
+            border: `${theme.borderWidth}px solid ${isHC ? '#1C1917' : 'rgba(17, 94, 89, 0.2)'}`,
           }}
         >
           <div className="flex items-start gap-3">
@@ -324,7 +406,7 @@ export function ExploreHomeScreen({
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-busy="true">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="sb-card p-5 h-52 animate-pulse" />
+              <SkillCardSkeleton key={i} />
             ))}
           </div>
         ) : skills.length === 0 ? (
@@ -700,7 +782,8 @@ export function SkillDetailScreen({
   onRequestSession: (skill: SkillListing, isSwap: boolean) => void;
 }) {
   const { user } = useAuth();
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
+  const { showToast } = useToast();
   const [skill, setSkill] = useState<SkillListing | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -729,6 +812,7 @@ export function SkillDetailScreen({
     try {
       const res = await skillsApi.toggleBookmark(skill.id);
       setSkill({ ...skill, isBookmarked: res.bookmarked });
+      showToast(res.bookmarked ? 'Saved to your bookmarks' : 'Removed from saved skills', 'info');
     } finally {
       setBookmarkBusy(false);
     }
@@ -761,9 +845,26 @@ export function SkillDetailScreen({
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 pb-28 flex flex-col gap-5">
         {loading || !skill ? (
-          <div className="sb-card p-6 h-72 animate-pulse" />
+          <SkillCardSkeleton />
         ) : (
           <>
+            {skill.coverImage && !settings.highContrast && (
+              <div className="relative w-full h-52 sm:h-64 rounded-2xl overflow-hidden sb-card">
+                <img
+                  src={skill.coverImage}
+                  alt={skill.title}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+                <div
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(28,25,23,0.08) 0%, rgba(28,25,23,0.32) 100%)',
+                  }}
+                />
+              </div>
+            )}
             <section className="sb-card p-5 flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span

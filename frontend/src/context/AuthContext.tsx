@@ -1,12 +1,13 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authApi, usersApi } from '../api/endpoints';
-import { setAuthToken } from '../api/client';
+import { getAuthToken, setAuthToken } from '../api/client';
 import type { User } from '../types/api';
 import { useAccessibility } from './AccessibilityContext';
 
 interface AuthContextValue {
   user: User | null;
   isAuthenticated: boolean;
+  authReady: boolean;
   login: (email: string, password: string) => Promise<User>;
   register: (payload: {
     fullName: string;
@@ -23,7 +24,34 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const { hydrateFromServer } = useAccessibility();
+
+  useEffect(() => {
+    let active = true;
+    const token = getAuthToken();
+    if (!token) {
+      setAuthReady(true);
+      return;
+    }
+    usersApi
+      .getMe()
+      .then((res) => {
+        if (!active) return;
+        setUser(res.user);
+        hydrateFromServer(res.user.accessibility);
+      })
+      .catch(() => {
+        if (!active) return;
+        setAuthToken(null);
+      })
+      .finally(() => {
+        if (active) setAuthReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [hydrateFromServer]);
 
   const login = useCallback(
     async (email: string, password: string) => {
@@ -70,13 +98,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       isAuthenticated: Boolean(user),
+      authReady,
       login,
       register,
       logout,
       refreshMe,
       updateUserLocal,
     }),
-    [user, login, register, logout, refreshMe, updateUserLocal],
+    [user, authReady, login, register, logout, refreshMe, updateUserLocal],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

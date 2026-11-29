@@ -224,7 +224,16 @@ export function ChatThreadScreen({
 
   useEffect(() => {
     void loadThread();
-  }, [loadThread]);
+    const timer = window.setInterval(async () => {
+      try {
+        const data = await messagesApi.getThread(otherUserId);
+        setMessages((prev) => (prev.length !== data.messages.length ? data.messages : prev));
+      } catch {
+        // Ignore transient polling errors
+      }
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [loadThread, otherUserId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });

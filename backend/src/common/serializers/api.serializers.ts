@@ -47,6 +47,40 @@ export function serializeReview(review: any) {
   };
 }
 
+const CATEGORY_COVERS: Record<string, string> = {
+  Design:
+    'https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=900&q=80',
+  Coding:
+    'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=900&q=80',
+  Music:
+    'https://images.unsplash.com/photo-1510915361894-db8b60106cb1?auto=format&fit=crop&w=900&q=80',
+  Languages:
+    'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=80',
+  Cooking:
+    'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80',
+  Crafts:
+    'https://images.unsplash.com/photo-1452860606245-08befc0ff44b?auto=format&fit=crop&w=900&q=80',
+  Photography:
+    'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=900&q=80',
+};
+
+function resolveCoverImage(title: string, category: string): string {
+  const lower = title.toLowerCase();
+  if (lower.includes('watercolor') || lower.includes('botanical')) {
+    return 'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=900&q=80';
+  }
+  if (lower.includes('photo')) {
+    return CATEGORY_COVERS.Photography;
+  }
+  if (lower.includes('wcag') || lower.includes('accessible')) {
+    return 'https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80';
+  }
+  return (
+    CATEGORY_COVERS[category] ??
+    'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80'
+  );
+}
+
 export function serializeSkillListing(
   listing: any,
   opts?: { isBookmarked?: boolean; mentorRating?: number; mentorSessionsCount?: number },
@@ -87,6 +121,7 @@ export function serializeSkillListing(
     mentorBio: mentor?.bio ?? '',
     title: listing.title,
     category: listing.category,
+    coverImage: resolveCoverImage(listing.title, listing.category),
     level: listing.level,
     description: listing.description,
     highlights: [

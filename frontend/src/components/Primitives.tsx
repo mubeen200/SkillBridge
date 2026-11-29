@@ -162,7 +162,7 @@ export function AppButton({
       disabled={disabled}
       onClick={onClick}
       aria-label={ariaLabel}
-      className={`inline-flex items-center justify-center gap-2 px-5 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+      className={`sb-pressable inline-flex items-center justify-center gap-2 px-5 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
         fullWidth ? 'w-full' : ''
       } ${className}`}
       style={{
@@ -171,6 +171,10 @@ export function AppButton({
         backgroundColor: bg,
         color,
         border,
+        boxShadow:
+          !settings.highContrast && variant === 'primary'
+            ? '0 4px 14px -3px rgba(17, 94, 89, 0.34)'
+            : undefined,
         fontSize: `${scaled(size === 'lg' ? 15 : 14)}px`,
         lineHeight: 1.25,
       }}
@@ -291,9 +295,8 @@ export function TopBar({
 
   return (
     <header
-      className="sticky top-0 z-20 px-4 sm:px-6 py-2 flex items-center justify-between gap-2"
+      className="sb-header-glass sticky top-0 z-20 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-2"
       style={{
-        backgroundColor: theme.bgCanvas,
         borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
       }}
     >
@@ -455,13 +458,14 @@ export function BottomTabBar({
   return (
     <nav
       aria-label="Main navigation"
-      className="sticky bottom-0 z-30 w-full px-2 py-1.5"
+      className="sticky bottom-0 z-30 w-full px-2 pt-2 pb-safe"
       style={{
         backgroundColor: theme.bgSurface,
         borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+        boxShadow: 'var(--sb-shadow-nav)',
       }}
     >
-      <div className="grid grid-cols-4 gap-1.5 max-w-3xl mx-auto">
+      <div className="grid grid-cols-4 gap-1 max-w-3xl mx-auto">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           const Icon = tab.icon;
@@ -472,16 +476,14 @@ export function BottomTabBar({
               onClick={() => onSelectTab(tab.id)}
               aria-current={isActive ? 'page' : undefined}
               aria-label={tab.label}
-              className="relative flex flex-col items-center justify-center gap-1 min-h-[58px] py-1.5 px-1 rounded-lg font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2"
+              className="sb-pressable relative flex flex-col items-center justify-center gap-1 min-h-[56px] py-1 px-1 rounded-xl font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2"
               style={{
                 backgroundColor:
                   settings.highContrast && isActive
                     ? theme.brandPrimary
                     : settings.highContrast
                       ? '#FFFFFF'
-                      : isActive
-                        ? theme.brandPrimarySoft
-                        : 'transparent',
+                      : 'transparent',
                 color:
                   settings.highContrast && isActive
                     ? '#FFFFFF'
@@ -493,11 +495,17 @@ export function BottomTabBar({
                 border: settings.highContrast ? '2px solid #1C1917' : '1px solid transparent',
               }}
             >
-              <div className="relative">
-                <Icon size={21} strokeWidth={isActive ? 2.4 : 1.9} />
+              <div
+                className="relative flex items-center justify-center px-3.5 py-1 rounded-full transition-colors"
+                style={{
+                  backgroundColor:
+                    !settings.highContrast && isActive ? theme.brandPrimarySoft : 'transparent',
+                }}
+              >
+                <Icon size={20} strokeWidth={isActive ? 2.4 : 1.9} />
                 {tab.badge && tab.badge > 0 ? (
                   <span
-                    className="absolute -top-1.5 -right-3 min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums"
+                    className="absolute -top-1 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold tabular-nums"
                     style={{
                       backgroundColor: theme.brandAccent,
                       color: '#FFFFFF',
@@ -509,7 +517,10 @@ export function BottomTabBar({
               </div>
               <span
                 className="leading-tight truncate max-w-full"
-                style={{ fontSize: `${Math.min(13.5, scaled(12))}px` }}
+                style={{
+                  fontSize: `${Math.min(13.5, scaled(11.5))}px`,
+                  fontWeight: isActive ? 700 : 500,
+                }}
               >
                 {tab.label}
               </span>
@@ -518,5 +529,27 @@ export function BottomTabBar({
         })}
       </div>
     </nav>
+  );
+}
+
+export function SkillCardSkeleton() {
+  return (
+    <div className="sb-card overflow-hidden">
+      <div className="sb-skeleton w-full h-40 rounded-none" />
+      <div className="p-4 flex flex-col gap-3">
+        <div className="sb-skeleton h-5 w-3/4" />
+        <div className="flex items-center gap-2.5">
+          <div className="sb-skeleton w-9 h-9 rounded-full" />
+          <div className="flex-1 flex flex-col gap-1.5">
+            <div className="sb-skeleton h-3.5 w-1/3" />
+            <div className="sb-skeleton h-3 w-1/4" />
+          </div>
+        </div>
+        <div className="flex gap-2 pt-2">
+          <div className="sb-skeleton h-6 w-20 rounded-full" />
+          <div className="sb-skeleton h-6 w-24 rounded-full" />
+        </div>
+      </div>
+    </div>
   );
 }

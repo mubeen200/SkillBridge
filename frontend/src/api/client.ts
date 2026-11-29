@@ -3,11 +3,25 @@ export const API_BASE_URL =
     ? `${window.location.origin}/api`
     : 'http://localhost:3000/api';
 
-let inMemoryAccessToken: string | null = null;
+const TOKEN_STORAGE_KEY = 'skillbridge_access_token_v1';
+
+let inMemoryAccessToken: string | null =
+  typeof window !== 'undefined' ? window.localStorage.getItem(TOKEN_STORAGE_KEY) : null;
 let simulatedOffline = false;
 
 export function setAuthToken(token: string | null): void {
   inMemoryAccessToken = token;
+  if (typeof window !== 'undefined') {
+    try {
+      if (token) {
+        window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+      } else {
+        window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
 }
 
 export function getAuthToken(): string | null {

@@ -4,19 +4,22 @@ import * as bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('Seeding SkillBridge PostgreSQL database...');
+  console.log('Seeding SkillBridge PostgreSQL database with rich community data...');
 
   const passwordHash = await bcrypt.hash('SkillBridge123', 10);
 
-  // 1. Seed diverse HCI personas
+  // 1. Seed 6 diverse HCI personas with real editorial portrait avatars
   const mubeen = await prisma.user.upsert({
     where: { email: 'mubeen@skillbridge.app' },
-    update: {},
+    update: {
+      avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=240&q=80',
+    },
     create: {
       email: 'mubeen@skillbridge.app',
       passwordHash,
       fullName: 'Mubeen Ahmed',
       bio: 'CS student happy to swap Python & web dev for UI design or acoustic guitar.',
+      avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=240&q=80',
       city: 'Lahore',
       isVerified: true,
       skillCredits: 4,
@@ -29,12 +32,15 @@ async function main() {
 
   const amina = await prisma.user.upsert({
     where: { email: 'amina@skillbridge.app' },
-    update: {},
+    update: {
+      avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=240&q=80',
+    },
     create: {
       email: 'amina@skillbridge.app',
       passwordHash,
       fullName: 'Amina Tariq',
       bio: 'Product designer & accessibility advocate. Teaching Figma with captions and text notes.',
+      avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=240&q=80',
       city: 'Lahore',
       isVerified: true,
       skillCredits: 6,
@@ -47,12 +53,15 @@ async function main() {
 
   const bilal = await prisma.user.upsert({
     where: { email: 'bilal@skillbridge.app' },
-    update: {},
+    update: {
+      avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=80',
+    },
     create: {
       email: 'bilal@skillbridge.app',
       passwordHash,
       fullName: 'Bilal Khan',
       bio: 'Self-taught acoustic guitarist and music enthusiast. Patient beginner-friendly sessions.',
+      avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=80',
       city: 'Islamabad',
       isVerified: true,
       skillCredits: 3,
@@ -65,12 +74,15 @@ async function main() {
 
   const sara = await prisma.user.upsert({
     where: { email: 'sara@skillbridge.app' },
-    update: {},
+    update: {
+      avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=240&q=80',
+    },
     create: {
       email: 'sara@skillbridge.app',
       passwordHash,
       fullName: 'Sara Malik',
       bio: 'Retired art teacher sharing traditional Urdu calligraphy and watercolor painting.',
+      avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=240&q=80',
       city: 'Karachi',
       isVerified: true,
       skillCredits: 5,
@@ -83,83 +95,189 @@ async function main() {
     },
   });
 
-  // 2. Seed Skill Listings
-  const existingListings = await prisma.skillListing.count();
-  if (existingListings === 0) {
-    const figmaListing = await prisma.skillListing.create({
-      data: {
-        mentorId: amina.id,
-        title: 'Practical Figma & UI Foundations',
-        category: 'Design',
-        level: SkillLevel.BEGINNER,
-        description:
-          'Learn Auto Layout, reusable components, and accessible color contrast by building a real mobile screen together.',
-        mode: SessionMode.ONLINE,
-        durationMins: 45,
-        languages: ['English', 'Urdu'],
-        accessibilityTags: ['Captioned Video', 'Text-Chat Friendly', 'Sign Language Supported'],
-        availabilityDays: ['Mon', 'Wed', 'Fri'],
-        availabilityTime: 'Evening',
-      },
-    });
+  const zainab = await prisma.user.upsert({
+    where: { email: 'zainab@skillbridge.app' },
+    update: {
+      avatarUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=240&q=80',
+    },
+    create: {
+      email: 'zainab@skillbridge.app',
+      passwordHash,
+      fullName: 'Zainab Raza',
+      bio: 'Home baker & recipe writer teaching sourdough bread, spice blending, and meal prep.',
+      avatarUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=240&q=80',
+      city: 'Lahore',
+      isVerified: true,
+      skillCredits: 4,
+      languages: ['Urdu', 'English', 'Arabic'],
+      teachSkills: ['Artisan Sourdough', 'South Asian Spices'],
+      learnSkills: ['Figma', 'Smartphone Photography'],
+      defaultCommPrefs: ['Captioned Video', 'Text-Chat Friendly'],
+    },
+  });
 
-    const pythonListing = await prisma.skillListing.create({
-      data: {
-        mentorId: mubeen.id,
-        title: 'Beginner Python for Everyday Automation',
-        category: 'Coding',
-        level: SkillLevel.BEGINNER,
-        description:
-          'Hands-on Python basics: variables, loops, and writing a small script to automate repetitive file tasks.',
-        mode: SessionMode.ONLINE,
-        durationMins: 45,
-        languages: ['English', 'Urdu'],
-        accessibilityTags: ['Text-Chat Friendly', 'Captioned Video'],
-        availabilityDays: ['Tue', 'Thu', 'Sat'],
-        availabilityTime: 'Evening',
-      },
-    });
+  const hassan = await prisma.user.upsert({
+    where: { email: 'hassan@skillbridge.app' },
+    update: {
+      avatarUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=240&q=80',
+    },
+    create: {
+      email: 'hassan@skillbridge.app',
+      passwordHash,
+      fullName: 'Hassan Ali',
+      bio: 'Documentary photographer & woodcraft hobbyist. Loves teaching natural-light framing.',
+      avatarUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=240&q=80',
+      city: 'Islamabad',
+      isVerified: true,
+      skillCredits: 5,
+      languages: ['English', 'Urdu'],
+      teachSkills: ['Smartphone Photography', 'Hand-Carved Woodcraft'],
+      learnSkills: ['Acoustic Guitar', 'Python'],
+      defaultCommPrefs: ['Flexible Pacing', 'Text-Chat Friendly'],
+    },
+  });
 
-    const guitarListing = await prisma.skillListing.create({
-      data: {
-        mentorId: bilal.id,
-        title: 'Acoustic Guitar Basics (First 4 Chords)',
-        category: 'Music',
-        level: SkillLevel.BEGINNER,
-        description:
-          'Start playing your first song in 45 minutes with relaxed, step-by-step finger placement guidance.',
-        mode: SessionMode.BOTH,
-        durationMins: 45,
-        languages: ['Urdu', 'English', 'Punjabi'],
-        accessibilityTags: ['Patient / Slow Pace', 'Text-Chat Friendly'],
-        availabilityDays: ['Wed', 'Sat', 'Sun'],
-        availabilityTime: 'Afternoon',
-      },
-    });
+  // 2. Ensure all 8 rich Skill Listings exist across every category
+  const listingsToEnsure = [
+    {
+      mentorId: amina.id,
+      title: 'Practical Figma & UI Foundations',
+      category: 'Design',
+      level: SkillLevel.BEGINNER,
+      description:
+        'Learn Auto Layout, reusable components, and accessible color contrast by building a real mobile screen together.',
+      mode: SessionMode.ONLINE,
+      durationMins: 45,
+      languages: ['English', 'Urdu'],
+      accessibilityTags: ['Captioned Video', 'Text-Chat Friendly', 'Sign Language Supported'],
+      availabilityDays: ['Mon', 'Wed', 'Fri'],
+      availabilityTime: 'Evening',
+    },
+    {
+      mentorId: mubeen.id,
+      title: 'Beginner Python for Everyday Automation',
+      category: 'Coding',
+      level: SkillLevel.BEGINNER,
+      description:
+        'Hands-on Python basics: variables, loops, and writing a small script to automate repetitive file tasks.',
+      mode: SessionMode.ONLINE,
+      durationMins: 45,
+      languages: ['English', 'Urdu'],
+      accessibilityTags: ['Text-Chat Friendly', 'Captioned Video'],
+      availabilityDays: ['Tue', 'Thu', 'Sat'],
+      availabilityTime: 'Evening',
+    },
+    {
+      mentorId: bilal.id,
+      title: 'Acoustic Guitar Basics (First 4 Chords)',
+      category: 'Music',
+      level: SkillLevel.BEGINNER,
+      description:
+        'Start playing your first song in 45 minutes with relaxed, step-by-step finger placement guidance.',
+      mode: SessionMode.BOTH,
+      durationMins: 45,
+      languages: ['Urdu', 'English', 'Punjabi'],
+      accessibilityTags: ['Flexible Pacing', 'Text-Chat Friendly'],
+      availabilityDays: ['Wed', 'Sat', 'Sun'],
+      availabilityTime: 'Afternoon',
+    },
+    {
+      mentorId: sara.id,
+      title: 'Urdu Calligraphy for Complete Beginners',
+      category: 'Languages',
+      level: SkillLevel.ALL_LEVELS,
+      description:
+        'Discover traditional reed pen strokes and calm lettering practice from home at a gentle pace.',
+      mode: SessionMode.ONLINE,
+      durationMins: 60,
+      languages: ['Urdu', 'English'],
+      accessibilityTags: ['Flexible Pacing', 'Captioned Video', 'Text-Chat Friendly'],
+      availabilityDays: ['Mon', 'Thu'],
+      availabilityTime: 'Morning',
+    },
+    {
+      mentorId: zainab.id,
+      title: 'Artisan Sourdough & Homemade Flatbreads',
+      category: 'Cooking',
+      level: SkillLevel.BEGINNER,
+      description:
+        'Master fermentation, dough hydration, and crispy skillet flatbreads using everyday kitchen tools.',
+      mode: SessionMode.ONLINE,
+      durationMins: 60,
+      languages: ['Urdu', 'English', 'Arabic'],
+      accessibilityTags: ['Captioned Video', 'Text-Chat Friendly'],
+      availabilityDays: ['Fri', 'Sat', 'Sun'],
+      availabilityTime: 'Afternoon',
+    },
+    {
+      mentorId: hassan.id,
+      title: 'Natural-Light Smartphone Photography',
+      category: 'Crafts',
+      level: SkillLevel.ALL_LEVELS,
+      description:
+        'Compose editorial portraits and craft photos on any phone camera—no expensive gear required.',
+      mode: SessionMode.BOTH,
+      durationMins: 45,
+      languages: ['English', 'Urdu'],
+      accessibilityTags: ['Flexible Pacing', 'Text-Chat Friendly', 'Screen-Reader Friendly'],
+      availabilityDays: ['Tue', 'Sat'],
+      availabilityTime: 'Morning',
+    },
+    {
+      mentorId: amina.id,
+      title: 'Accessible Design Systems & WCAG Audits',
+      category: 'Design',
+      level: SkillLevel.INTERMEDIATE,
+      description:
+        'Audit mobile apps for contrast, screen-reader semantics, and inclusive typography scales.',
+      mode: SessionMode.ONLINE,
+      durationMins: 60,
+      languages: ['English', 'Urdu'],
+      accessibilityTags: ['Captioned Video', 'Screen-Reader Friendly', 'Text-Chat Friendly'],
+      availabilityDays: ['Tue', 'Thu'],
+      availabilityTime: 'Evening',
+    },
+    {
+      mentorId: sara.id,
+      title: 'Calm Watercolor Botanicals from Home',
+      category: 'Crafts',
+      level: SkillLevel.BEGINNER,
+      description:
+        'Gentle brush control, warm pigment mixing, and painting expressive botanical postcards.',
+      mode: SessionMode.ONLINE,
+      durationMins: 45,
+      languages: ['Urdu', 'English'],
+      accessibilityTags: ['Flexible Pacing', 'Captioned Video'],
+      availabilityDays: ['Wed', 'Sun'],
+      availabilityTime: 'Morning',
+    },
+  ];
 
-    const calligraphyListing = await prisma.skillListing.create({
-      data: {
-        mentorId: sara.id,
-        title: 'Urdu Calligraphy for Complete Beginners',
-        category: 'Languages',
-        level: SkillLevel.ALL_LEVELS,
-        description:
-          'Discover traditional reed pen strokes and calm lettering practice from home at a gentle pace.',
-        mode: SessionMode.ONLINE,
-        durationMins: 60,
-        languages: ['Urdu', 'English'],
-        accessibilityTags: ['Patient / Slow Pace', 'Captioned Video', 'Text-Chat Friendly'],
-        availabilityDays: ['Mon', 'Thu'],
-        availabilityTime: 'Morning',
-      },
+  const createdByTitle = new Map<string, any>();
+  for (const item of listingsToEnsure) {
+    const existing = await prisma.skillListing.findFirst({
+      where: { title: item.title, mentorId: item.mentorId },
     });
+    if (existing) {
+      createdByTitle.set(item.title, existing);
+    } else {
+      const created = await prisma.skillListing.create({ data: item });
+      createdByTitle.set(item.title, created);
+    }
+  }
 
-    // 3. Seed Bookmark
+  // 3. Seed sessions/messages/reviews/notifications/credits only if none exist yet
+  const existingSessions = await prisma.session.count();
+  if (existingSessions === 0) {
+    const figmaListing = createdByTitle.get('Practical Figma & UI Foundations');
+    const pythonListing = createdByTitle.get('Beginner Python for Everyday Automation');
+    const guitarListing = createdByTitle.get('Acoustic Guitar Basics (First 4 Chords)');
+    const calligraphyListing = createdByTitle.get('Urdu Calligraphy for Complete Beginners');
+
     await prisma.bookmark.create({
       data: { userId: mubeen.id, skillListingId: guitarListing.id },
     });
 
-    // 4. Seed Community Skill Requests
     await prisma.communityRequest.createMany({
       data: [
         {
@@ -175,17 +293,16 @@ async function main() {
         {
           learnerId: sara.id,
           wantedSkill: 'Smartphone Photography & Lighting',
-          category: 'Photography',
+          category: 'Crafts',
           offeredSwapSkill: 'Urdu Calligraphy',
           mode: SessionMode.ONLINE,
           languages: ['Urdu'],
-          accessibilityNeeds: ['Patient / Slow Pace'],
+          accessibilityNeeds: ['Flexible Pacing'],
           notes: 'Want to take clear photos of my artwork to share with family.',
         },
       ],
     });
 
-    // 5. Seed Sessions (Upcoming, Pending, Completed)
     const upcomingSession = await prisma.session.create({
       data: {
         skillListingId: figmaListing.id,
@@ -228,7 +345,6 @@ async function main() {
       },
     });
 
-    // 6. Seed Chat Messages
     await prisma.message.createMany({
       data: [
         {
@@ -248,7 +364,6 @@ async function main() {
       ],
     });
 
-    // 7. Seed Review
     await prisma.review.create({
       data: {
         sessionId: completedSession.id,
@@ -260,7 +375,6 @@ async function main() {
       },
     });
 
-    // 8. Seed Notifications
     await prisma.notification.createMany({
       data: [
         {
@@ -281,7 +395,6 @@ async function main() {
       ],
     });
 
-    // 9. Seed Credits & Badges
     await prisma.creditTransaction.createMany({
       data: [
         {
@@ -322,7 +435,7 @@ async function main() {
     });
   }
 
-  console.log('Seed completed! Demo login: mubeen@skillbridge.app / SkillBridge123');
+  console.log('Rich seed completed! 6 mentors & 8 skill listings ready.');
 }
 
 main()
