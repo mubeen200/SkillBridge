@@ -1,0 +1,91 @@
+export const API_BASE_URL =
+  typeof window !== 'undefined' && window.location.origin
+    ? `${window.location.origin}/api`
+    : 'http://localhost:3000/api';
+
+let inMemoryAccessToken: string | null = null;
+let simulatedOffline = false;
+
+export function setAuthToken(token: string | null): void {
+  inMemoryAccessToken = token;
+}
+
+export function getAuthToken(): string | null {
+  return inMemoryAccessToken;
+}
+
+export function setSimulatedOffline(offline: boolean): void {
+  simulatedOffline = offline;
+}
+
+export function isSimulatedOffline(): boolean {
+  return simulatedOffline;
+}
+
+export class ApiError extends Error {
+  status: number;
+  isOffline: boolean;
+
+  constructor(message: string, status = 500, isOffline = false) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.isOffline = isOffline;
+  }
+}
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  query?: Record<string, string | undefined>;
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  if (simulatedOffline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    throw new ApiError("You're offline — unable to reach SkillBridge servers.", 0, true);
+  }
+
+  const url = new URL(`${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`);
+  if (options.query) {
+    for (const [key, value] of Object.entries(options.query)) {
+      if (value !== undefined && value !== '') {
+        url.searchParams.set(key, value);
+      }
+    }
+  }
+
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+  };
+
+  if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  if (inMemoryAccessToken) {
+    headers.Authorization = `Bearer ${inMemoryAccessToken}`;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url.toString(), {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    });
+  } catch {
+    throw new ApiError("You're offline — showing saved data.", 0, true);
+  }
+
+  const contentType = response.headers.get('content-type') ?? '';
+  const data = contentType.includes('application/json') ? await response.json() : null;
+
+  if (!response.ok) {
+    const message =
+      (data && typeof data.message === 'string' && data.message) ||
+      `Request failed (${response.status})`;
+    throw new ApiError(message, response.status, false);
+  }
+
+  return data as T;
+}

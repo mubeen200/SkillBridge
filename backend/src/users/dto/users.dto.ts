@@ -39,6 +39,11 @@ export class UpdateProfileDto {
   @IsArray()
   @IsString({ each: true })
   learnSkills?: string[];
+
+  @ApiPropertyOptional({ example: true })
+  @IsOptional()
+  @IsBoolean()
+  onboardingCompleted?: boolean;
 }
 
 export class UpdateAccessibilityDto {

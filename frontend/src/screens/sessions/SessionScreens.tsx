@@ -1,0 +1,1085 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Calendar,
+  Check,
+  Clock,
+  ExternalLink,
+  MessageSquare,
+  RefreshCw,
+  Star,
+  Video,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import { reviewsApi, sessionsApi } from '../../api/endpoints';
+import { ApiError, isSimulatedOffline, setSimulatedOffline } from '../../api/client';
+import {
+  AppButton,
+  AppText,
+  Avatar,
+  EmptyState,
+  OfflineBanner,
+  StatusBadge,
+  TopBar,
+} from '../../components/Primitives';
+import { useAccessibility } from '../../context/AccessibilityContext';
+import { useAuth } from '../../context/AuthContext';
+import type { SessionItem, SessionMode, SkillListing } from '../../types/api';
+import { formatModeLabel, formatSessionDate, isSafeUrl } from '../../utils/logic';
+
+const TIME_SLOTS = [
+  { label: 'Thu, May 14 · 6:00 PM', iso: '2026-05-14T18:00:00.000Z' },
+  { label: 'Sat, May 16 · 11:00 AM', iso: '2026-05-16T11:00:00.000Z' },
+  { label: 'Sun, May 17 · 4:30 PM', iso: '2026-05-17T16:30:00.000Z' },
+  { label: 'Tue, May 19 · 7:00 PM', iso: '2026-05-19T19:00:00.000Z' },
+];
+
+/* -------------------------------------------------------------------------- */
+/* Screen 10: Request Session / Propose Skill Swap                            */
+/* -------------------------------------------------------------------------- */
+export function RequestSessionScreen({
+  skill,
+  initialIsSwap,
+  onBack,
+  onSubmitted,
+}: {
+  skill: SkillListing;
+  initialIsSwap: boolean;
+  onBack: () => void;
+  onSubmitted: (session: SessionItem) => void;
+}) {
+  const { user } = useAuth();
+  const { theme, scaled } = useAccessibility();
+
+  const [isSwap, setIsSwap] = useState(initialIsSwap);
+  const [offeredSwapTitle, setOfferedSwapTitle] = useState(
+    user?.teachSkills[0] ?? 'Figma UI Design Basics',
+  );
+  const [selectedSlot, setSelectedSlot] = useState(TIME_SLOTS[0].iso);
+  const [mode, setMode] = useState<SessionMode>(
+    skill.mode === 'IN_PERSON' ? 'IN_PERSON' : 'ONLINE',
+  );
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (isSwap && !offeredSwapTitle.trim()) {
+      setError('Please tell the mentor which skill you can share in return.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const created = await sessionsApi.create({
+        skillListingId: skill.id,
+        isSwap,
+        offeredSwapTitle: isSwap ? offeredSwapTitle.trim() : undefined,
+        scheduledAt: selectedSlot,
+        mode,
+        note: note.trim() || undefined,
+      });
+      onSubmitted(created);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to send session request.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar title={isSwap ? 'Propose Skill Swap' : 'Request Session'} onBack={onBack} />
+      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+        <div className="sb-card p-4 flex items-center gap-3">
+          <Avatar src={skill.mentorAvatar} name={skill.mentorName} size={48} />
+          <div className="min-w-0">
+            <AppText variant="cardTitle" as="h2" className="truncate">
+              {skill.title}
+            </AppText>
+            <AppText variant="caption" muted>
+              with {skill.mentorName} · {skill.durationMins} mins
+            </AppText>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="sb-card p-5 flex flex-col gap-5">
+          {error && (
+            <div
+              role="alert"
+              className="px-4 py-3 rounded-lg"
+              style={{
+                backgroundColor: theme.statusDangerBg,
+                color: theme.statusDanger,
+                border: `${theme.borderWidth}px solid ${theme.statusDanger}`,
+                fontSize: `${scaled(13)}px`,
+              }}
+            >
+              {error}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-2">
+            <AppText variant="cardTitle" as="h3">
+              Exchange Type
+            </AppText>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                aria-pressed={isSwap}
+                onClick={() => setIsSwap(true)}
+                className="min-h-[48px] px-3 rounded-xl font-semibold cursor-pointer"
+                style={{
+                  backgroundColor: isSwap ? theme.brandPrimary : theme.bgSurface,
+                  color: isSwap ? '#FFFFFF' : theme.inkPrimary,
+                  border: `${theme.borderWidth}px solid ${isSwap ? theme.brandPrimary : theme.borderHairline}`,
+                  fontSize: `${scaled(14)}px`,
+                }}
+              >
+                Skill Swap
+              </button>
+              <button
+                type="button"
+                aria-pressed={!isSwap}
+                onClick={() => setIsSwap(false)}
+                className="min-h-[48px] px-3 rounded-xl font-semibold cursor-pointer"
+                style={{
+                  backgroundColor: !isSwap ? theme.brandPrimary : theme.bgSurface,
+                  color: !isSwap ? '#FFFFFF' : theme.inkPrimary,
+                  border: `${theme.borderWidth}px solid ${!isSwap ? theme.brandPrimary : theme.borderHairline}`,
+                  fontSize: `${scaled(14)}px`,
+                }}
+              >
+                Free Learning
+              </button>
+            </div>
+          </div>
+
+          {isSwap && (
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="swap-skill-input" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                Skill You Offer in Return
+              </label>
+              <input
+                id="swap-skill-input"
+                value={offeredSwapTitle}
+                onChange={(e) => setOfferedSwapTitle(e.target.value)}
+                placeholder="e.g. Figma UI Review or Python Basics"
+                className="sb-input w-full px-4"
+                style={{ fontSize: `${scaled(15)}px` }}
+              />
+            </div>
+          )}
+
+          <div className="flex flex-col gap-2">
+            <AppText variant="cardTitle" as="h3">
+              Choose a Proposed Time
+            </AppText>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {TIME_SLOTS.map((slot) => {
+                const selected = selectedSlot === slot.iso;
+                return (
+                  <button
+                    key={slot.iso}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setSelectedSlot(slot.iso)}
+                    className="min-h-[48px] px-3.5 rounded-xl font-medium text-left flex items-center gap-2 cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimarySoft : theme.bgSurface,
+                      color: selected ? theme.brandPrimary : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                      fontSize: `${scaled(13)}px`,
+                    }}
+                  >
+                    <Calendar size={16} aria-hidden="true" className="shrink-0" />
+                    <span>{slot.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <AppText variant="cardTitle" as="h3">
+              Session Mode
+            </AppText>
+            <div className="flex gap-2">
+              {(['ONLINE', 'IN_PERSON'] as SessionMode[]).map((m) => {
+                const selected = mode === m;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setMode(m)}
+                    className="flex-1 min-h-[48px] px-4 rounded-xl font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                      fontSize: `${scaled(14)}px`,
+                    }}
+                  >
+                    {formatModeLabel(m)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="session-note" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+              Intro Note &amp; Accessibility Preferences (Optional)
+            </label>
+            <textarea
+              id="session-note"
+              rows={3}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Share what you'd love to focus on or any captioning / pacing notes…"
+              className="sb-input w-full px-4 py-3"
+              style={{ fontSize: `${scaled(14)}px` }}
+            />
+          </div>
+
+          <AppButton type="submit" fullWidth size="lg" disabled={submitting}>
+            {submitting ? 'Sending Request…' : 'Send Session Request'}
+          </AppButton>
+        </form>
+      </main>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 11: Request Sent Confirmation                                       */
+/* -------------------------------------------------------------------------- */
+export function RequestSentConfirmationScreen({
+  session,
+  onViewSessions,
+  onBackToExplore,
+}: {
+  session: SessionItem;
+  onViewSessions: () => void;
+  onBackToExplore: () => void;
+}) {
+  const { theme } = useAccessibility();
+
+  return (
+    <main
+      className="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 py-10"
+      style={{ backgroundColor: theme.bgCanvas }}
+    >
+      <div className="w-full max-w-md sb-card p-6 flex flex-col items-center text-center gap-4">
+        <div
+          className="w-16 h-16 rounded-full flex items-center justify-center"
+          style={{ backgroundColor: theme.statusSuccessBg }}
+        >
+          <Check size={32} style={{ color: theme.statusSuccess }} aria-hidden="true" />
+        </div>
+        <AppText variant="screenTitle" as="h1">
+          Request Sent
+        </AppText>
+        <AppText variant="body" muted>
+          Your {session.isSwap ? 'skill swap' : 'session'} request for{' '}
+          <strong style={{ color: theme.inkPrimary }}>{session.skillTitle}</strong> has been sent to{' '}
+          <strong style={{ color: theme.inkPrimary }}>{session.mentorName}</strong>.
+        </AppText>
+
+        <div
+          className="w-full p-4 rounded-xl text-left flex flex-col gap-2"
+          style={{
+            backgroundColor: theme.bgCanvas,
+            border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <AppText variant="caption" muted>
+              Status
+            </AppText>
+            <StatusBadge status={session.status} />
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <AppText variant="caption" muted>
+              Proposed Time
+            </AppText>
+            <AppText variant="caption">{formatSessionDate(session.scheduledAt)}</AppText>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <AppText variant="caption" muted>
+              Mode
+            </AppText>
+            <AppText variant="caption">{formatModeLabel(session.mode)}</AppText>
+          </div>
+        </div>
+
+        <div className="w-full flex flex-col gap-2.5 mt-2">
+          <AppButton fullWidth size="lg" onClick={onViewSessions}>
+            View My Sessions
+          </AppButton>
+          <AppButton variant="secondary" fullWidth onClick={onBackToExplore}>
+            Back to Explore
+          </AppButton>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screens 14, 15, 30: My Sessions (Pending / Upcoming / Completed / Offline) */
+/* -------------------------------------------------------------------------- */
+type SessionTab = 'PENDING' | 'UPCOMING' | 'COMPLETED';
+
+export function MySessionsScreen({
+  initialTab = 'UPCOMING',
+  onOpenSession,
+  onOpenExplore,
+  onLeaveReview,
+  onSessionMutated,
+}: {
+  initialTab?: SessionTab;
+  onOpenSession: (sessionId: string) => void;
+  onOpenExplore: () => void;
+  onLeaveReview: (session: SessionItem) => void;
+  onSessionMutated: () => void;
+}) {
+  const { user } = useAuth();
+  const { theme, scaled } = useAccessibility();
+  const [tab, setTab] = useState<SessionTab>(initialTab);
+  const [sessions, setSessions] = useState<SessionItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [offlineMsg, setOfflineMsg] = useState<string | null>(null);
+  const [offlineToggle, setOfflineToggle] = useState(isSimulatedOffline());
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const loadSessions = useCallback(async () => {
+    setLoading(true);
+    setOfflineMsg(null);
+    try {
+      const data = await sessionsApi.list();
+      setSessions(data);
+    } catch (err) {
+      setOfflineMsg(
+        err instanceof ApiError ? err.message : "You're offline — showing saved data.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSessions();
+  }, [loadSessions]);
+
+  const handleToggleOfflinePreview = () => {
+    const next = !offlineToggle;
+    setSimulatedOffline(next);
+    setOfflineToggle(next);
+    void loadSessions();
+  };
+
+  const handleAction = async (
+    sessionId: string,
+    action: 'accept' | 'decline' | 'cancel',
+  ) => {
+    setBusyId(sessionId);
+    try {
+      if (action === 'accept') await sessionsApi.accept(sessionId);
+      if (action === 'decline') await sessionsApi.decline(sessionId);
+      if (action === 'cancel') await sessionsApi.cancel(sessionId);
+      await loadSessions();
+      onSessionMutated();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const pendingList = sessions.filter((s) => s.status === 'PENDING');
+  const upcomingList = sessions.filter((s) => s.status === 'ACCEPTED');
+  const completedList = sessions.filter(
+    (s) => s.status === 'COMPLETED' || s.status === 'DECLINED' || s.status === 'CANCELLED',
+  );
+
+  const visibleList =
+    tab === 'PENDING' ? pendingList : tab === 'UPCOMING' ? upcomingList : completedList;
+
+  return (
+    <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
+      <header
+        className="sticky top-0 z-20 px-4 sm:px-6 pt-3 pb-3"
+        style={{
+          backgroundColor: theme.bgCanvas,
+          borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+        }}
+      >
+        <div className="max-w-4xl mx-auto flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <AppText variant="screenTitle" as="h1">
+              My Sessions
+            </AppText>
+            <button
+              type="button"
+              onClick={handleToggleOfflinePreview}
+              aria-pressed={offlineToggle}
+              className="inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-full font-semibold cursor-pointer"
+              style={{
+                backgroundColor: offlineToggle ? theme.statusWarningBg : theme.bgSurface,
+                color: offlineToggle ? '#78350F' : theme.inkSecondary,
+                border: `${theme.borderWidth}px solid ${offlineToggle ? theme.statusWarning : theme.borderHairline}`,
+                fontSize: `${scaled(12)}px`,
+              }}
+            >
+              {offlineToggle ? <WifiOff size={15} aria-hidden="true" /> : <Wifi size={15} aria-hidden="true" />}
+              <span>{offlineToggle ? 'Offline Preview ON' : 'Test Offline'}</span>
+            </button>
+          </div>
+
+          <div
+            className="grid grid-cols-3 gap-1.5 p-1 rounded-xl"
+            role="tablist"
+            aria-label="Session status filter"
+            style={{
+              backgroundColor: theme.bgSurface,
+              border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+            }}
+          >
+            {(
+              [
+                { id: 'PENDING', label: `Pending (${pendingList.length})` },
+                { id: 'UPCOMING', label: `Upcoming (${upcomingList.length})` },
+                { id: 'COMPLETED', label: `Past (${completedList.length})` },
+              ] as { id: SessionTab; label: string }[]
+            ).map((item) => {
+              const selected = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setTab(item.id)}
+                  className="min-h-[44px] px-2 rounded-lg font-semibold cursor-pointer"
+                  style={{
+                    backgroundColor: selected ? theme.brandPrimary : 'transparent',
+                    color: selected ? '#FFFFFF' : theme.inkPrimary,
+                    fontSize: `${scaled(13)}px`,
+                  }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </header>
+
+      {offlineMsg && (
+        <OfflineBanner
+          message={offlineMsg}
+          onRetry={() => {
+            if (isSimulatedOffline()) {
+              setSimulatedOffline(false);
+              setOfflineToggle(false);
+            }
+            void loadSessions();
+          }}
+          retrying={loading}
+        />
+      )}
+
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-5">
+        {loading ? (
+          <div className="flex flex-col gap-4">
+            <div className="sb-card p-5 h-44 animate-pulse" />
+            <div className="sb-card p-5 h-44 animate-pulse" />
+          </div>
+        ) : visibleList.length === 0 ? (
+          <EmptyState
+            title={
+              tab === 'PENDING'
+                ? 'No pending requests'
+                : tab === 'UPCOMING'
+                  ? 'No upcoming sessions yet'
+                  : 'No completed sessions yet'
+            }
+            description="Explore skills from welcoming mentors in your community and propose a swap or free learning session."
+            actionLabel="Explore Skills"
+            onAction={onOpenExplore}
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {visibleList.map((session) => {
+              const isMentor = user?.id === session.mentorId;
+              const partnerName = isMentor ? session.learnerName : session.mentorName;
+              const partnerAvatar = isMentor ? session.learnerAvatar : session.mentorAvatar;
+
+              return (
+                <article key={session.id} className="sb-card p-5 flex flex-col justify-between gap-4">
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Avatar src={partnerAvatar} name={partnerName} size={44} />
+                        <div className="min-w-0">
+                          <span className="font-semibold block truncate" style={{ fontSize: `${scaled(14)}px` }}>
+                            {partnerName}
+                          </span>
+                          <AppText variant="caption" muted>
+                            {isMentor ? 'Learner' : 'Mentor'} · {session.isSwap ? 'Skill Swap' : 'Free Session'}
+                          </AppText>
+                        </div>
+                      </div>
+                      <StatusBadge status={session.status} />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onOpenSession(session.id)}
+                      className="text-left cursor-pointer"
+                    >
+                      <AppText variant="sectionHeader" as="h2">
+                        {session.skillTitle}
+                      </AppText>
+                    </button>
+
+                    <div className="flex flex-wrap gap-x-4 gap-y-1.5" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock size={15} aria-hidden="true" />
+                        {formatSessionDate(session.scheduledAt)}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Video size={15} aria-hidden="true" />
+                        {formatModeLabel(session.mode)}
+                      </span>
+                    </div>
+
+                    {session.offeredSwapTitle && (
+                      <AppText variant="caption" muted>
+                        Swap offered: <strong style={{ color: theme.inkPrimary }}>{session.offeredSwapTitle}</strong>
+                      </AppText>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 pt-3" style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}>
+                    {session.status === 'PENDING' && isMentor && (
+                      <>
+                        <AppButton
+                          fullWidth
+                          disabled={busyId === session.id}
+                          onClick={() => handleAction(session.id, 'accept')}
+                        >
+                          Accept
+                        </AppButton>
+                        <AppButton
+                          variant="secondary"
+                          fullWidth
+                          disabled={busyId === session.id}
+                          onClick={() => handleAction(session.id, 'decline')}
+                        >
+                          Decline
+                        </AppButton>
+                      </>
+                    )}
+
+                    {session.status === 'PENDING' && !isMentor && (
+                      <AppButton
+                        variant="secondary"
+                        fullWidth
+                        onClick={() => onOpenSession(session.id)}
+                      >
+                        View Request Details
+                      </AppButton>
+                    )}
+
+                    {session.status === 'ACCEPTED' && (
+                      <AppButton fullWidth onClick={() => onOpenSession(session.id)}>
+                        Open Session Details
+                      </AppButton>
+                    )}
+
+                    {session.status === 'COMPLETED' && !session.hasReview && !isMentor && (
+                      <AppButton variant="terracotta" fullWidth onClick={() => onLeaveReview(session)}>
+                        <Star size={16} aria-hidden="true" />
+                        <span>Leave a Review</span>
+                      </AppButton>
+                    )}
+
+                    {(session.status === 'COMPLETED' && (session.hasReview || isMentor)) ||
+                    session.status === 'DECLINED' ||
+                    session.status === 'CANCELLED' ? (
+                      <AppButton variant="secondary" fullWidth onClick={() => onOpenSession(session.id)}>
+                        View Summary
+                      </AppButton>
+                    ) : null}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 16: Session Details                                                 */
+/* -------------------------------------------------------------------------- */
+export function SessionDetailScreen({
+  sessionId,
+  onBack,
+  onOpenChat,
+  onOpenReschedule,
+  onLeaveReview,
+  onSessionMutated,
+}: {
+  sessionId: string;
+  onBack: () => void;
+  onOpenChat: (otherUserId: string) => void;
+  onOpenReschedule: (session: SessionItem) => void;
+  onLeaveReview: (session: SessionItem) => void;
+  onSessionMutated: () => void;
+}) {
+  const { user } = useAuth();
+  const { theme, scaled } = useAccessibility();
+  const [session, setSession] = useState<SessionItem | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+
+  const loadDetail = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await sessionsApi.getById(sessionId);
+      setSession(data);
+    } finally {
+      setLoading(false);
+    }
+  }, [sessionId]);
+
+  useEffect(() => {
+    void loadDetail();
+  }, [loadDetail]);
+
+  const mutate = async (fn: () => Promise<SessionItem>) => {
+    setBusy(true);
+    try {
+      const updated = await fn();
+      setSession(updated);
+      onSessionMutated();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading || !session) {
+    return (
+      <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+        <TopBar title="Session Details" onBack={onBack} />
+        <main className="max-w-2xl w-full mx-auto p-6">
+          <div className="sb-card p-6 h-64 animate-pulse" />
+        </main>
+      </div>
+    );
+  }
+
+  const isMentor = user?.id === session.mentorId;
+  const otherUserId = isMentor ? session.learnerId : session.mentorId;
+  const otherUserName = isMentor ? session.learnerName : session.mentorName;
+  const otherUserAvatar = isMentor ? session.learnerAvatar : session.mentorAvatar;
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar title="Session Details" onBack={onBack} />
+      <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+        <section className="sb-card p-5 flex flex-col gap-4">
+          <div className="flex items-start justify-between gap-2">
+            <AppText variant="screenTitle" as="h2">
+              {session.skillTitle}
+            </AppText>
+            <StatusBadge status={session.status} />
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Avatar src={otherUserAvatar} name={otherUserName} size={48} />
+            <div>
+              <span className="font-semibold block" style={{ fontSize: `${scaled(15)}px` }}>
+                {otherUserName}
+              </span>
+              <AppText variant="caption" muted>
+                {isMentor ? 'Learning from you' : 'Your mentor'}
+              </AppText>
+            </div>
+          </div>
+
+          <div
+            className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3"
+            style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+          >
+            <div>
+              <AppText variant="caption" muted>
+                Scheduled Time
+              </AppText>
+              <AppText variant="cardTitle">{formatSessionDate(session.scheduledAt)}</AppText>
+            </div>
+            <div>
+              <AppText variant="caption" muted>
+                Format &amp; Duration
+              </AppText>
+              <AppText variant="cardTitle">
+                {formatModeLabel(session.mode)} · {session.durationMins} mins
+              </AppText>
+            </div>
+          </div>
+
+          <div>
+            <AppText variant="caption" muted>
+              Accessibility &amp; Communication
+            </AppText>
+            <AppText variant="body">{session.accessibilitySummary}</AppText>
+          </div>
+
+          {session.note && (
+            <div>
+              <AppText variant="caption" muted>
+                Session Note
+              </AppText>
+              <AppText variant="body">{session.note}</AppText>
+            </div>
+          )}
+
+          {session.rescheduleNote && (
+            <div>
+              <AppText variant="caption" muted>
+                Reschedule Note
+              </AppText>
+              <AppText variant="body">{session.rescheduleNote}</AppText>
+            </div>
+          )}
+
+          {session.status === 'ACCEPTED' && session.meetingLink && isSafeUrl(session.meetingLink) && (
+            <div
+              className="p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              style={{
+                backgroundColor: theme.brandPrimarySoft,
+                border: `${theme.borderWidth}px solid ${theme.brandPrimary}`,
+              }}
+            >
+              <div>
+                <AppText variant="cardTitle">Ready to join your video room?</AppText>
+                <AppText variant="caption" muted>
+                  Live captions supported inside the meeting link.
+                </AppText>
+              </div>
+              <a
+                href={session.meetingLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-full font-semibold"
+                style={{ backgroundColor: theme.brandPrimary, color: '#FFFFFF', fontSize: `${scaled(14)}px` }}
+              >
+                <span>Join Video Room</span>
+                <ExternalLink size={16} aria-hidden="true" />
+              </a>
+            </div>
+          )}
+        </section>
+
+        <section className="flex flex-col gap-2.5">
+          <AppButton fullWidth onClick={() => onOpenChat(otherUserId)}>
+            <MessageSquare size={18} aria-hidden="true" />
+            <span>Open Chat with {otherUserName.split(' ')[0]}</span>
+          </AppButton>
+
+          {session.status === 'PENDING' && isMentor && (
+            <div className="grid grid-cols-2 gap-2.5">
+              <AppButton disabled={busy} onClick={() => mutate(() => sessionsApi.accept(session.id))}>
+                Accept Request
+              </AppButton>
+              <AppButton variant="danger" disabled={busy} onClick={() => mutate(() => sessionsApi.decline(session.id))}>
+                Decline
+              </AppButton>
+            </div>
+          )}
+
+          {(session.status === 'PENDING' || session.status === 'ACCEPTED') && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <AppButton variant="secondary" fullWidth onClick={() => onOpenReschedule(session)}>
+                <RefreshCw size={16} aria-hidden="true" />
+                <span>Reschedule</span>
+              </AppButton>
+              {session.status === 'ACCEPTED' ? (
+                <AppButton
+                  variant="terracotta"
+                  fullWidth
+                  disabled={busy}
+                  onClick={() => mutate(() => sessionsApi.complete(session.id))}
+                >
+                  <Check size={16} aria-hidden="true" />
+                  <span>Mark Completed</span>
+                </AppButton>
+              ) : (
+                <AppButton
+                  variant="danger"
+                  fullWidth
+                  disabled={busy}
+                  onClick={() => mutate(() => sessionsApi.cancel(session.id))}
+                >
+                  Cancel Request
+                </AppButton>
+              )}
+            </div>
+          )}
+
+          {session.status === 'COMPLETED' && !session.hasReview && !isMentor && (
+            <AppButton variant="terracotta" fullWidth onClick={() => onLeaveReview(session)}>
+              <Star size={18} aria-hidden="true" />
+              <span>Leave a Review for {session.mentorName.split(' ')[0]}</span>
+            </AppButton>
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 29: Reschedule Session                                              */
+/* -------------------------------------------------------------------------- */
+export function RescheduleSessionScreen({
+  session,
+  onBack,
+  onUpdated,
+}: {
+  session: SessionItem;
+  onBack: () => void;
+  onUpdated: (updated: SessionItem) => void;
+}) {
+  const { theme, scaled } = useAccessibility();
+  const [selectedSlot, setSelectedSlot] = useState(TIME_SLOTS[1].iso);
+  const [note, setNote] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const updated = await sessionsApi.reschedule(session.id, {
+        scheduledAt: selectedSlot,
+        rescheduleNote: note.trim() || undefined,
+      });
+      onUpdated(updated);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar title="Reschedule Session" onBack={onBack} />
+      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-5">
+        <form onSubmit={handleSave} className="sb-card p-5 flex flex-col gap-5">
+          <div>
+            <AppText variant="caption" muted>
+              Current time
+            </AppText>
+            <AppText variant="cardTitle">{formatSessionDate(session.scheduledAt)}</AppText>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <AppText variant="cardTitle" as="h2">
+              Propose a New Time
+            </AppText>
+            <div className="flex flex-col gap-2">
+              {TIME_SLOTS.map((slot) => {
+                const selected = selectedSlot === slot.iso;
+                return (
+                  <button
+                    key={slot.iso}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setSelectedSlot(slot.iso)}
+                    className="min-h-[48px] px-4 rounded-xl font-medium text-left flex items-center gap-2.5 cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimarySoft : theme.bgSurface,
+                      color: selected ? theme.brandPrimary : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                      fontSize: `${scaled(14)}px`,
+                    }}
+                  >
+                    <Calendar size={17} aria-hidden="true" />
+                    <span>{slot.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="reschedule-note" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+              Message to your partner (Optional)
+            </label>
+            <textarea
+              id="reschedule-note"
+              rows={3}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Let them know why this new slot works better…"
+              className="sb-input w-full px-4 py-3"
+              style={{ fontSize: `${scaled(14)}px` }}
+            />
+          </div>
+
+          <AppButton type="submit" fullWidth size="lg" disabled={saving}>
+            {saving ? 'Updating Time…' : 'Send New Time Proposal'}
+          </AppButton>
+        </form>
+      </main>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 17: Leave a Review                                                  */
+/* -------------------------------------------------------------------------- */
+const REVIEW_TAGS = [
+  'Patient Mentor',
+  'Clear Explanations',
+  'Accessible & Inclusive',
+  'Well Prepared',
+  'Great Pacing',
+];
+
+export function LeaveReviewScreen({
+  session,
+  onBack,
+  onSubmitted,
+}: {
+  session: SessionItem;
+  onBack: () => void;
+  onSubmitted: () => void;
+}) {
+  const { theme, scaled } = useAccessibility();
+  const [rating, setRating] = useState(5);
+  const [tags, setTags] = useState<string[]>(['Patient Mentor', 'Accessible & Inclusive']);
+  const [comment, setComment] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const toggleTag = (tag: string) => {
+    setTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await reviewsApi.create({
+        sessionId: session.id,
+        rating,
+        tags,
+        comment: comment.trim() || 'Warm, clear, and super helpful session!',
+      });
+      onSubmitted();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar title="Leave a Review" onBack={onBack} />
+      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-5">
+        <form onSubmit={handleSubmit} className="sb-card p-5 flex flex-col gap-5">
+          <div className="flex items-center gap-3">
+            <Avatar src={session.mentorAvatar} name={session.mentorName} size={52} />
+            <div>
+              <AppText variant="sectionHeader" as="h2">
+                {session.mentorName}
+              </AppText>
+              <AppText variant="caption" muted>
+                {session.skillTitle}
+              </AppText>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <AppText variant="cardTitle" as="h3">
+              How was your session?
+            </AppText>
+            <div className="flex items-center gap-2" role="radiogroup" aria-label="Star rating">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  role="radio"
+                  aria-checked={rating === star}
+                  aria-label={`${star} star${star > 1 ? 's' : ''}`}
+                  onClick={() => setRating(star)}
+                  className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-xl cursor-pointer"
+                  style={{
+                    backgroundColor: star <= rating ? theme.brandAccentSoft : theme.bgCanvas,
+                    border: `${theme.borderWidth}px solid ${star <= rating ? theme.brandAccent : theme.borderHairline}`,
+                  }}
+                >
+                  <Star
+                    size={24}
+                    fill={star <= rating ? theme.brandAccent : 'none'}
+                    color={star <= rating ? theme.brandAccent : theme.inkSecondary}
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <AppText variant="cardTitle" as="h3">
+              What stood out?
+            </AppText>
+            <div className="flex flex-wrap gap-2">
+              {REVIEW_TAGS.map((tag) => {
+                const selected = tags.includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => toggleTag(tag)}
+                    className="min-h-[42px] px-3.5 rounded-full font-medium cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                      fontSize: `${scaled(13)}px`,
+                    }}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="review-comment" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+              Share a few kind words
+            </label>
+            <textarea
+              id="review-comment"
+              rows={4}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="What helped you most during this session?"
+              className="sb-input w-full px-4 py-3"
+              style={{ fontSize: `${scaled(14)}px` }}
+            />
+          </div>
+
+          <AppButton type="submit" fullWidth size="lg" disabled={submitting}>
+            {submitting ? 'Submitting Review…' : 'Submit Review'}
+          </AppButton>
+        </form>
+      </main>
+    </div>
+  );
+}

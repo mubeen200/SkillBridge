@@ -11,7 +11,7 @@ export class SafetyService {
       throw new BadRequestException('You cannot report yourself');
     }
 
-    const report = await this.prisma.report.create({
+    await this.prisma.report.create({
       data: {
         reporterId,
         reportedUserId: dto.reportedUserId,
@@ -24,7 +24,7 @@ export class SafetyService {
       await this.blockUser(reporterId, dto.reportedUserId);
     }
 
-    return { message: 'Report submitted privately. Thank you for keeping SkillBridge safe.', report };
+    return { submitted: true, blocked: Boolean(dto.alsoBlock) };
   }
 
   async blockUser(blockerId: string, blockedId: string) {
@@ -38,12 +38,12 @@ export class SafetyService {
       create: { blockerId, blockedId },
     });
 
-    return { message: 'User blocked successfully' };
+    return { blocked: true };
   }
 
   async unblockUser(blockerId: string, blockedId: string) {
     await this.prisma.block.deleteMany({ where: { blockerId, blockedId } });
-    return { message: 'User unblocked' };
+    return { blocked: false };
   }
 
   async getBlockedUsers(blockerId: string) {
@@ -53,6 +53,11 @@ export class SafetyService {
         blocked: { select: { id: true, fullName: true, avatarUrl: true } },
       },
     });
-    return blocks.map((b) => ({ ...b.blocked, blockedAt: b.createdAt }));
+    return blocks.map((b) => ({
+      id: b.blocked.id,
+      fullName: b.blocked.fullName,
+      avatarUrl: b.blocked.avatarUrl ?? '',
+      blockedAt: b.createdAt,
+    }));
   }
 }

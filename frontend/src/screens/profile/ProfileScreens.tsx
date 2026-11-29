@@ -1,0 +1,1105 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Accessibility,
+  Award,
+  Bell,
+  Bookmark,
+  Captions,
+  Check,
+  ChevronRight,
+  Coins,
+  Edit3,
+  Globe,
+  LogOut,
+  Plus,
+  Repeat2,
+  Shield,
+  ShieldCheck,
+  Star,
+  Trash2,
+  UserX,
+} from 'lucide-react';
+import { safetyApi, skillsApi, usersApi } from '../../api/endpoints';
+import {
+  AppButton,
+  AppText,
+  Avatar,
+  EmptyState,
+  StatusBadge,
+  TopBar,
+} from '../../components/Primitives';
+import { SkillCard } from '../../components/SkillCard';
+import { useAccessibility } from '../../context/AccessibilityContext';
+import { useAuth } from '../../context/AuthContext';
+import type {
+  BlockedUser,
+  CreditSummary,
+  SkillListing,
+  TextScale,
+} from '../../types/api';
+import { formatRelativeTime } from '../../utils/logic';
+
+/* -------------------------------------------------------------------------- */
+/* Screen 21: Saved Skills                                                    */
+/* -------------------------------------------------------------------------- */
+export function SavedSkillsScreen({
+  onBack,
+  onSelectSkill,
+  onExplore,
+}: {
+  onBack: () => void;
+  onSelectSkill: (skill: SkillListing) => void;
+  onExplore: () => void;
+}) {
+  const { theme } = useAccessibility();
+  const [saved, setSaved] = useState<SkillListing[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadSaved = useCallback(async () => {
+    setLoading(true);
+    try {
+      const list = await skillsApi.getMyBookmarks();
+      setSaved(list);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSaved();
+  }, [loadSaved]);
+
+  const handleToggleBookmark = async (skillId: string) => {
+    await skillsApi.toggleBookmark(skillId);
+    setSaved((prev) => prev.filter((s) => s.id !== skillId));
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar title="Saved Skills" onBack={onBack} />
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-5">
+        {loading ? (
+          <div className="sb-card p-6 h-44 animate-pulse" />
+        ) : saved.length === 0 ? (
+          <EmptyState
+            title="No saved skills yet"
+            description="Bookmark skills from Explore so you can revisit mentors and propose a swap anytime."
+            actionLabel="Explore Skills"
+            onAction={onExplore}
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {saved.map((skill) => (
+              <SkillCard
+                key={skill.id}
+                skill={skill}
+                onSelect={onSelectSkill}
+                showBookmark
+                onToggleBookmark={handleToggleBookmark}
+              />
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 22: My Profile                                                      */
+/* -------------------------------------------------------------------------- */
+export function MyProfileScreen({
+  onOpenOfferSkill,
+  onOpenEditProfile,
+  onOpenSavedSkills,
+  onOpenCredits,
+  onOpenAccessibility,
+  onOpenNotifications,
+  onOpenSafety,
+  onSignOut,
+}: {
+  onOpenOfferSkill: () => void;
+  onOpenEditProfile: () => void;
+  onOpenSavedSkills: () => void;
+  onOpenCredits: () => void;
+  onOpenAccessibility: () => void;
+  onOpenNotifications: () => void;
+  onOpenSafety: () => void;
+  onSignOut: () => void;
+}) {
+  const { user, refreshMe } = useAuth();
+  const { theme, scaled } = useAccessibility();
+
+  useEffect(() => {
+    void refreshMe();
+  }, [refreshMe]);
+
+  if (!user) return null;
+
+  const menuRows = [
+    {
+      label: 'Edit Profile & Manage My Listings',
+      sub: 'Update bio, languages, and active skills',
+      icon: Edit3,
+      onClick: onOpenEditProfile,
+    },
+    {
+      label: 'Saved Skills',
+      sub: 'Your bookmarked mentors & sessions',
+      icon: Bookmark,
+      onClick: onOpenSavedSkills,
+    },
+    {
+      label: 'Community Impact & Skill Credits',
+      sub: `${user.availableCredits} credits available · View earned badges`,
+      icon: Coins,
+      onClick: onOpenCredits,
+    },
+    {
+      label: 'Accessibility & Display Settings',
+      sub: 'High-Contrast Mode, Large Text (1.0x–1.4x), Reduce Motion',
+      icon: Accessibility,
+      onClick: onOpenAccessibility,
+    },
+    {
+      label: 'Notifications',
+      sub: 'Session alerts and community updates',
+      icon: Bell,
+      onClick: onOpenNotifications,
+    },
+    {
+      label: 'Safety, Report & Blocked Users',
+      sub: 'Privacy controls and community guidelines',
+      icon: Shield,
+      onClick: onOpenSafety,
+    },
+  ];
+
+  return (
+    <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
+      <header
+        className="sticky top-0 z-20 px-4 sm:px-6 py-3"
+        style={{
+          backgroundColor: theme.bgCanvas,
+          borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+        }}
+      >
+        <div className="max-w-3xl mx-auto flex items-center justify-between gap-2">
+          <AppText variant="screenTitle" as="h1">
+            My Profile
+          </AppText>
+          <AppButton onClick={onOpenOfferSkill}>
+            <Plus size={16} aria-hidden="true" />
+            <span>Offer Skill</span>
+          </AppButton>
+        </div>
+      </header>
+
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+        <section className="sb-card p-5 flex flex-col gap-4">
+          <div className="flex items-center gap-4">
+            <Avatar src={user.avatarUrl} name={user.fullName} size={68} />
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <AppText variant="sectionHeader" as="h2">
+                  {user.fullName}
+                </AppText>
+                {user.verified && (
+                  <ShieldCheck size={19} style={{ color: theme.brandPrimary }} aria-label="Verified member" />
+                )}
+              </div>
+              <AppText variant="caption" muted>
+                {user.city} · {user.languages.join(', ')}
+              </AppText>
+            </div>
+          </div>
+
+          <AppText variant="body">{user.bio}</AppText>
+
+          <div
+            className="grid grid-cols-3 gap-2 pt-3 text-center"
+            style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+          >
+            <div>
+              <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px` }}>
+                {user.stats.taughtCount}
+              </div>
+              <AppText variant="caption" muted>
+                Taught
+              </AppText>
+            </div>
+            <div>
+              <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px` }}>
+                {user.stats.learnedCount}
+              </div>
+              <AppText variant="caption" muted>
+                Learned
+              </AppText>
+            </div>
+            <div>
+              <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px` }}>
+                {user.stats.rating.toFixed(1)}★
+              </div>
+              <AppText variant="caption" muted>
+                Rating
+              </AppText>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 pt-2">
+            <div>
+              <AppText variant="caption" muted>
+                Skills I Teach
+              </AppText>
+              <div className="flex flex-wrap gap-1.5 mt-1">
+                {user.teachSkills.map((s) => (
+                  <span
+                    key={s}
+                    className="px-3 py-1 rounded-full font-medium"
+                    style={{
+                      backgroundColor: theme.brandPrimarySoft,
+                      color: theme.brandPrimary,
+                      fontSize: `${scaled(12)}px`,
+                    }}
+                  >
+                    {s}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div>
+              <AppText variant="caption" muted>
+                Skills I Want to Learn
+              </AppText>
+              <div className="flex flex-wrap gap-1.5 mt-1">
+                {user.learnSkills.map((s) => (
+                  <span
+                    key={s}
+                    className="px-3 py-1 rounded-full font-medium"
+                    style={{
+                      backgroundColor: theme.brandAccentSoft,
+                      color: theme.brandAccentInk,
+                      fontSize: `${scaled(12)}px`,
+                    }}
+                  >
+                    {s}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="sb-card overflow-hidden flex flex-col">
+          {menuRows.map((row, idx) => {
+            const Icon = row.icon;
+            return (
+              <button
+                key={row.label}
+                type="button"
+                onClick={row.onClick}
+                className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left min-h-[64px] cursor-pointer transition-colors"
+                style={{
+                  borderTop: idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
+                }}
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}
+                  >
+                    <Icon size={20} aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-semibold" style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>
+                      {row.label}
+                    </div>
+                    <div className="truncate" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                      {row.sub}
+                    </div>
+                  </div>
+                </div>
+                <ChevronRight size={20} style={{ color: theme.inkSecondary }} className="shrink-0" aria-hidden="true" />
+              </button>
+            );
+          })}
+        </section>
+
+        <AppButton variant="secondary" fullWidth onClick={onSignOut}>
+          <LogOut size={18} aria-hidden="true" />
+          <span>Sign Out</span>
+        </AppButton>
+      </main>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 23: Edit Profile & Manage My Listings                               */
+/* -------------------------------------------------------------------------- */
+export function EditProfileScreen({
+  onBack,
+  onOpenOfferSkill,
+}: {
+  onBack: () => void;
+  onOpenOfferSkill: () => void;
+}) {
+  const { user, updateUserLocal } = useAuth();
+  const { theme, scaled } = useAccessibility();
+
+  const [fullName, setFullName] = useState(user?.fullName ?? '');
+  const [city, setCity] = useState(user?.city ?? '');
+  const [bio, setBio] = useState(user?.bio ?? '');
+  const [languagesText, setLanguagesText] = useState(user?.languages.join(', ') ?? 'English');
+  const [myListings, setMyListings] = useState<SkillListing[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  const loadData = useCallback(async () => {
+    const res = await usersApi.getMe();
+    setMyListings(res.skillListings);
+  }, []);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setSavedNotice(false);
+    try {
+      const langs = languagesText
+        .split(',')
+        .map((l) => l.trim())
+        .filter(Boolean);
+      const res = await usersApi.updateMe({
+        fullName: fullName.trim(),
+        city: city.trim(),
+        bio: bio.trim(),
+        languages: langs.length ? langs : ['English'],
+      });
+      updateUserLocal(res.user);
+      setSavedNotice(true);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleActive = async (listing: SkillListing) => {
+    const updated = await skillsApi.update(listing.id, { isActive: !listing.isActive });
+    setMyListings((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+  };
+
+  const handleDelete = async (listingId: string) => {
+    await skillsApi.remove(listingId);
+    setMyListings((prev) => prev.filter((item) => item.id !== listingId));
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar title="Edit Profile & Listings" onBack={onBack} />
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-6">
+        <form onSubmit={handleSaveProfile} className="sb-card p-5 flex flex-col gap-4">
+          <AppText variant="sectionHeader" as="h2">
+            Personal Details
+          </AppText>
+          {savedNotice && (
+            <div
+              role="status"
+              className="px-4 py-2.5 rounded-lg font-semibold"
+              style={{
+                backgroundColor: theme.statusSuccessBg,
+                color: theme.statusSuccess,
+                fontSize: `${scaled(13)}px`,
+              }}
+            >
+              ✓ Profile changes saved
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="edit-name" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                Full Name
+              </label>
+              <input
+                id="edit-name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className="sb-input w-full px-4"
+                style={{ fontSize: `${scaled(15)}px` }}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="edit-city" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                City
+              </label>
+              <input
+                id="edit-city"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="sb-input w-full px-4"
+                style={{ fontSize: `${scaled(15)}px` }}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="edit-langs" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+              Spoken Languages (comma-separated)
+            </label>
+            <input
+              id="edit-langs"
+              value={languagesText}
+              onChange={(e) => setLanguagesText(e.target.value)}
+              className="sb-input w-full px-4"
+              style={{ fontSize: `${scaled(15)}px` }}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="edit-bio" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+              Short Bio
+            </label>
+            <textarea
+              id="edit-bio"
+              rows={3}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              className="sb-input w-full px-4 py-3"
+              style={{ fontSize: `${scaled(14)}px` }}
+            />
+          </div>
+
+          <AppButton type="submit" fullWidth disabled={saving}>
+            {saving ? 'Saving Changes…' : 'Save Profile'}
+          </AppButton>
+        </form>
+
+        <section className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <AppText variant="sectionHeader" as="h2">
+              My Skill Listings ({myListings.length})
+            </AppText>
+            <AppButton variant="secondary" onClick={onOpenOfferSkill}>
+              <Plus size={16} aria-hidden="true" />
+              <span>Add Listing</span>
+            </AppButton>
+          </div>
+
+          {myListings.length === 0 ? (
+            <EmptyState
+              title="You haven't offered a skill yet"
+              description="Share a practical skill you enjoy to start earning credits and helping neighbors."
+              actionLabel="Offer a Skill"
+              onAction={onOpenOfferSkill}
+            />
+          ) : (
+            <div className="flex flex-col gap-3">
+              {myListings.map((listing) => (
+                <div
+                  key={listing.id}
+                  className="sb-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <AppText variant="cardTitle" as="h3">
+                      {listing.title}
+                    </AppText>
+                    <AppText variant="caption" muted>
+                      {listing.category} · {listing.durationMins} mins ·{' '}
+                      {listing.isActive ? 'Active in Explore' : 'Paused'}
+                    </AppText>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={listing.isActive}
+                      onClick={() => handleToggleActive(listing)}
+                      className="min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
+                      style={{
+                        backgroundColor: listing.isActive
+                          ? theme.statusSuccessBg
+                          : theme.bgCanvas,
+                        color: listing.isActive ? theme.statusSuccess : theme.inkSecondary,
+                        border: `${theme.borderWidth}px solid ${listing.isActive ? theme.statusSuccess : theme.borderHairline}`,
+                        fontSize: `${scaled(13)}px`,
+                      }}
+                    >
+                      {listing.isActive ? '✓ Active' : 'Paused'}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${listing.title}`}
+                      onClick={() => handleDelete(listing.id)}
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg cursor-pointer"
+                      style={{
+                        color: theme.statusDanger,
+                        border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+                      }}
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 24: Accessibility & Display Settings (Live Preview Card)            */
+/* -------------------------------------------------------------------------- */
+const TEXT_SCALES: { value: TextScale; label: string; sample: string }[] = [
+  { value: 1.0, label: 'Standard (1.0x)', sample: 'Aa' },
+  { value: 1.2, label: 'Large (1.2x)', sample: 'Aa' },
+  { value: 1.4, label: 'Extra Large (1.4x)', sample: 'Aa' },
+];
+
+const APP_LANGUAGES = ['English', 'Urdu', 'Arabic', 'Spanish', 'French'];
+const DEFAULT_A11Y_PREFS = [
+  'Captioned Video',
+  'Text-Chat Friendly',
+  'Flexible Pacing',
+  'Screen-Reader Friendly',
+  'Audio-Only Option',
+];
+
+export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) {
+  const { settings, theme, scaled, updateSettings } = useAccessibility();
+
+  const togglePref = (pref: string) => {
+    const exists = settings.defaultCommPrefs.includes(pref);
+    const next = exists
+      ? settings.defaultCommPrefs.filter((p) => p !== pref)
+      : [...settings.defaultCommPrefs, pref];
+    void updateSettings({ defaultCommPrefs: next });
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar title="Accessibility & Display" onBack={onBack} />
+      <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+        {/* Live Preview Card */}
+        <section className="sb-card p-5 flex flex-col gap-3" aria-label="Live display preview">
+          <div className="flex items-center justify-between gap-2">
+            <AppText variant="caption" muted>
+              LIVE PREVIEW
+            </AppText>
+            <StatusBadge status="ACCEPTED" customLabel="High Legibility" />
+          </div>
+          <AppText variant="sectionHeader" as="h2">
+            Conversational Arabic for Beginners
+          </AppText>
+          <AppText variant="body" muted>
+            Preview how SkillBridge headings, body copy, borders, and buttons adapt immediately across every screen.
+          </AppText>
+          <div className="pt-1">
+            <AppButton fullWidth onClick={() => undefined}>
+              Sample Primary Button
+            </AppButton>
+          </div>
+        </section>
+
+        {/* High Contrast Toggle */}
+        <section className="sb-card p-5 flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <AppText variant="cardTitle" as="h2">
+                High-Contrast Mode (WCAG AAA)
+              </AppText>
+              <AppText variant="caption" muted>
+                Pure white surfaces, black ink, bold 2px outlines, and larger touch targets.
+              </AppText>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={settings.highContrast}
+              aria-label="Toggle High-Contrast Mode"
+              onClick={() => void updateSettings({ highContrast: !settings.highContrast })}
+              className="min-w-[72px] min-h-[48px] px-4 rounded-full font-bold shrink-0 cursor-pointer"
+              style={{
+                backgroundColor: settings.highContrast ? theme.brandPrimary : theme.bgCanvas,
+                color: settings.highContrast ? '#FFFFFF' : theme.inkPrimary,
+                border: `${theme.borderWidth}px solid ${settings.highContrast ? theme.brandPrimary : theme.borderHairline}`,
+                fontSize: `${scaled(13)}px`,
+              }}
+            >
+              {settings.highContrast ? 'ON' : 'OFF'}
+            </button>
+          </div>
+
+          <div
+            className="pt-4 flex flex-col gap-2.5"
+            style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+          >
+            <AppText variant="cardTitle" as="h2">
+              Text Size
+            </AppText>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="radiogroup" aria-label="Text size scale">
+              {TEXT_SCALES.map((opt) => {
+                const selected = settings.textScale === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => void updateSettings({ textScale: opt.value })}
+                    className="min-h-[54px] px-3 py-2 rounded-xl font-semibold flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                      fontSize: `${scaled(13)}px`,
+                    }}
+                  >
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            className="pt-4 flex items-center justify-between gap-4"
+            style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+          >
+            <div>
+              <AppText variant="cardTitle" as="h2">
+                Reduce Motion
+              </AppText>
+              <AppText variant="caption" muted>
+                Minimize screen transitions and animated indicators.
+              </AppText>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={settings.reduceMotion}
+              aria-label="Toggle Reduce Motion"
+              onClick={() => void updateSettings({ reduceMotion: !settings.reduceMotion })}
+              className="min-w-[72px] min-h-[48px] px-4 rounded-full font-bold shrink-0 cursor-pointer"
+              style={{
+                backgroundColor: settings.reduceMotion ? theme.brandPrimary : theme.bgCanvas,
+                color: settings.reduceMotion ? '#FFFFFF' : theme.inkPrimary,
+                border: `${theme.borderWidth}px solid ${settings.reduceMotion ? theme.brandPrimary : theme.borderHairline}`,
+                fontSize: `${scaled(13)}px`,
+              }}
+            >
+              {settings.reduceMotion ? 'ON' : 'OFF'}
+            </button>
+          </div>
+        </section>
+
+        <section className="sb-card p-5 flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="a11y-lang" className="font-semibold" style={{ fontSize: `${scaled(15)}px` }}>
+              Preferred App Language
+            </label>
+            <select
+              id="a11y-lang"
+              value={settings.appLanguage}
+              onChange={(e) => void updateSettings({ appLanguage: e.target.value })}
+              className="sb-input w-full px-3"
+              style={{ fontSize: `${scaled(14)}px` }}
+            >
+              {APP_LANGUAGES.map((lang) => (
+                <option key={lang} value={lang}>
+                  {lang}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <AppText variant="cardTitle" as="h3">
+              Default Session Communication Support
+            </AppText>
+            <div className="flex flex-wrap gap-2">
+              {DEFAULT_A11Y_PREFS.map((pref) => {
+                const selected = settings.defaultCommPrefs.includes(pref);
+                return (
+                  <button
+                    key={pref}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => togglePref(pref)}
+                    className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full font-medium cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                      fontSize: `${scaled(13)}px`,
+                    }}
+                  >
+                    {selected && <Check size={14} aria-hidden="true" />}
+                    <span>{pref}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 25: Safety, Report & Blocked Users                                  */
+/* -------------------------------------------------------------------------- */
+const REPORT_REASONS = [
+  'Harassment or disrespectful messages',
+  'No-show or unreliable scheduling',
+  'Off-platform payment solicitation',
+  'Inappropriate or unsafe behavior',
+  'Other safety concern',
+];
+
+export function SafetyCenterScreen({
+  targetUserId,
+  targetUserName,
+  onBack,
+}: {
+  targetUserId?: string;
+  targetUserName?: string;
+  onBack: () => void;
+}) {
+  const { theme, scaled } = useAccessibility();
+  const [blocks, setBlocks] = useState<BlockedUser[]>([]);
+  const [reason, setReason] = useState(REPORT_REASONS[0]);
+  const [details, setDetails] = useState('');
+  const [alsoBlock, setAlsoBlock] = useState(true);
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const loadBlocks = useCallback(async () => {
+    const list = await safetyApi.getBlocks();
+    setBlocks(list);
+  }, []);
+
+  useEffect(() => {
+    void loadBlocks();
+  }, [loadBlocks]);
+
+  const handleSubmitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!targetUserId) return;
+    setSubmitting(true);
+    try {
+      await safetyApi.report({
+        reportedUserId: targetUserId,
+        reason,
+        details: details.trim() || undefined,
+        alsoBlock,
+      });
+      setSubmitted(true);
+      await loadBlocks();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleUnblock = async (uid: string) => {
+    await safetyApi.unblockUser(uid);
+    setBlocks((prev) => prev.filter((b) => b.id !== uid));
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar title="Safety & Privacy" onBack={onBack} />
+      <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+        {targetUserId && (
+          <form onSubmit={handleSubmitReport} className="sb-card p-5 flex flex-col gap-4">
+            <AppText variant="sectionHeader" as="h2">
+              Report {targetUserName ?? 'Member'}
+            </AppText>
+            <AppText variant="body" muted>
+              Your report is private. Our community team reviews every concern promptly.
+            </AppText>
+
+            {submitted ? (
+              <div
+                role="status"
+                className="p-4 rounded-xl font-semibold"
+                style={{
+                  backgroundColor: theme.statusSuccessBg,
+                  color: theme.statusSuccess,
+                  fontSize: `${scaled(14)}px`,
+                }}
+              >
+                ✓ Report submitted privately. {alsoBlock ? `${targetUserName ?? 'User'} has also been blocked.` : ''}
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-col gap-2" role="radiogroup" aria-label="Reason for report">
+                  {REPORT_REASONS.map((r) => {
+                    const selected = reason === r;
+                    return (
+                      <button
+                        key={r}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => setReason(r)}
+                        className="min-h-[48px] px-4 py-2.5 rounded-xl text-left font-medium cursor-pointer"
+                        style={{
+                          backgroundColor: selected ? theme.brandPrimarySoft : theme.bgSurface,
+                          color: selected ? theme.brandPrimary : theme.inkPrimary,
+                          border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                          fontSize: `${scaled(14)}px`,
+                        }}
+                      >
+                        {r}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="safety-details" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                    Additional details (Optional)
+                  </label>
+                  <textarea
+                    id="safety-details"
+                    rows={3}
+                    value={details}
+                    onChange={(e) => setDetails(e.target.value)}
+                    placeholder="Share context so we can take action…"
+                    className="sb-input w-full px-4 py-3"
+                    style={{ fontSize: `${scaled(14)}px` }}
+                  />
+                </div>
+
+                <label className="flex items-center gap-3 min-h-[48px] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={alsoBlock}
+                    onChange={(e) => setAlsoBlock(e.target.checked)}
+                    className="w-5 h-5 accent-[#115E59]"
+                  />
+                  <span style={{ fontSize: `${scaled(14)}px` }}>
+                    Also block {targetUserName ?? 'this user'} from messaging or viewing my listings
+                  </span>
+                </label>
+
+                <AppButton type="submit" variant="danger" fullWidth disabled={submitting}>
+                  {submitting ? 'Submitting Report…' : 'Submit Private Report'}
+                </AppButton>
+              </>
+            )}
+          </form>
+        )}
+
+        <section className="sb-card p-5 flex flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <UserX size={20} style={{ color: theme.brandPrimary }} aria-hidden="true" />
+            <AppText variant="sectionHeader" as="h2">
+              Blocked Users ({blocks.length})
+            </AppText>
+          </div>
+
+          {blocks.length === 0 ? (
+            <AppText variant="body" muted>
+              You have not blocked anyone. Blocked members cannot message you or appear in your Explore feed.
+            </AppText>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              {blocks.map((b) => (
+                <div
+                  key={b.id}
+                  className="p-3 rounded-xl flex items-center justify-between gap-3"
+                  style={{ border: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar src={b.avatarUrl} name={b.fullName} size={40} />
+                    <div className="min-w-0">
+                      <div className="font-semibold truncate" style={{ fontSize: `${scaled(14)}px` }}>
+                        {b.fullName}
+                      </div>
+                      <AppText variant="caption" muted>
+                        Blocked {formatRelativeTime(b.blockedAt)}
+                      </AppText>
+                    </div>
+                  </div>
+                  <AppButton variant="secondary" onClick={() => handleUnblock(b.id)}>
+                    Unblock
+                  </AppButton>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="sb-card p-5 flex flex-col gap-2.5">
+          <AppText variant="sectionHeader" as="h2">
+            Community Safety Tips
+          </AppText>
+          <ul className="list-disc pl-5 flex flex-col gap-1.5" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
+            <li>Keep session planning inside SkillBridge chat until you feel comfortable.</li>
+            <li>For in-person sessions, always meet in welcoming public spaces like libraries or cafes.</li>
+            <li>SkillBridge is completely community-driven — never pay money for a session.</li>
+          </ul>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 31: Community Impact & Skill Credits                                */
+/* -------------------------------------------------------------------------- */
+export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
+  const { theme, scaled } = useAccessibility();
+  const [summary, setSummary] = useState<CreditSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    usersApi
+      .getMyCredits()
+      .then(setSummary)
+      .finally(() => setLoading(false));
+  }, []);
+
+  const badgeIcon = (icon: CreditSummary['badges'][number]['icon']) => {
+    if (icon === 'swap') return Repeat2;
+    if (icon === 'captions') return Captions;
+    if (icon === 'star') return Star;
+    return Globe;
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar title="Skill Credits & Badges" onBack={onBack} />
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+        {loading || !summary ? (
+          <div className="sb-card p-6 h-56 animate-pulse" />
+        ) : (
+          <>
+            <section
+              className="sb-card p-6 flex flex-col gap-4"
+              style={{
+                backgroundColor: theme.brandPrimarySoft,
+                border: `${theme.borderWidth}px solid ${theme.brandPrimary}`,
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <AppText variant="cardTitle" as="h2">
+                  Available Skill Credits
+                </AppText>
+                <Coins size={24} style={{ color: theme.brandPrimary }} aria-hidden="true" />
+              </div>
+              <div
+                className="font-editorial font-semibold tabular-nums"
+                style={{ fontSize: `${scaled(42)}px`, color: theme.brandPrimary, lineHeight: 1.1 }}
+              >
+                {summary.availableCredits}
+              </div>
+              <AppText variant="body" muted>
+                Earn 1 credit every time you teach a community session. Spend credits anytime to learn new skills — zero fees.
+              </AppText>
+              <div className="grid grid-cols-2 gap-3 pt-2">
+                <div className="sb-card p-3.5 text-center">
+                  <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px`, color: theme.statusSuccess }}>
+                    +{summary.totalEarned}
+                  </div>
+                  <AppText variant="caption" muted>
+                    Total Earned
+                  </AppText>
+                </div>
+                <div className="sb-card p-3.5 text-center">
+                  <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px`, color: theme.brandAccentInk }}>
+                    -{summary.totalSpent}
+                  </div>
+                  <AppText variant="caption" muted>
+                    Total Spent
+                  </AppText>
+                </div>
+              </div>
+            </section>
+
+            <section className="flex flex-col gap-3">
+              <AppText variant="sectionHeader" as="h2">
+                Community Badges
+              </AppText>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {summary.badges.map((badge) => {
+                  const Icon = badgeIcon(badge.icon);
+                  return (
+                    <div
+                      key={badge.id}
+                      className="sb-card p-4 flex items-start gap-3"
+                      style={{ opacity: badge.earned ? 1 : 0.65 }}
+                    >
+                      <div
+                        className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+                        style={{
+                          backgroundColor: badge.earned ? theme.brandPrimarySoft : theme.bgCanvas,
+                          color: badge.earned ? theme.brandPrimary : theme.inkSecondary,
+                        }}
+                      >
+                        <Icon size={21} aria-hidden="true" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <AppText variant="cardTitle" as="h3">
+                            {badge.title}
+                          </AppText>
+                          {badge.earned && (
+                            <Award size={15} style={{ color: theme.brandPrimary }} aria-label="Earned" />
+                          )}
+                        </div>
+                        <AppText variant="caption" muted>
+                          {badge.description}
+                        </AppText>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="sb-card p-5 flex flex-col gap-3">
+              <AppText variant="sectionHeader" as="h2">
+                Credit History
+              </AppText>
+              {summary.history.map((item, idx) => (
+                <div
+                  key={item.id}
+                  className="pt-3 first:pt-0 flex items-center justify-between gap-3"
+                  style={{
+                    borderTop: idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
+                  }}
+                >
+                  <div className="min-w-0">
+                    <AppText variant="cardTitle">{item.title}</AppText>
+                    <AppText variant="caption" muted>
+                      {item.date}
+                    </AppText>
+                  </div>
+                  <span
+                    className="font-bold tabular-nums shrink-0"
+                    style={{
+                      color: item.delta >= 0 ? theme.statusSuccess : theme.brandAccentInk,
+                      fontSize: `${scaled(15)}px`,
+                    }}
+                  >
+                    {item.delta >= 0 ? `+${item.delta}` : item.delta}
+                  </span>
+                </div>
+              ))}
+            </section>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

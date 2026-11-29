@@ -1,0 +1,293 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Community Requests — SkillBridge</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#115E59',
+        'primary-hc': '#0B4642',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#00504B',
+        'primary-container': '#ABEFE8',
+        'on-primary-container': '#00201E',
+        'primary-soft': '#E6F4F1',
+        'on-primary-soft': '#115E59',
+        'terracotta': '#C2593F',
+        'on-terracotta': '#0A0A0A',
+        'terracotta-container': '#FFEDE9',
+        'on-terracotta-container': '#611201',
+        'surface': '#FAF8F5',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F2F0ED',
+        'on-surface': '#1C1917',
+        'on-surface-variant': '#57534E',
+        'outline': '#777775',
+        'outline-variant': '#E6E1D8',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'success': '#115E59',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'confirmed': '#15803D',
+        'confirmed-container': '#DCFCE7',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'display-md': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-10 bg-surface border-b border-outline-variant px-gutter-md py-gutter-xs flex items-center justify-between gap-gutter-xs">
+      <div class="flex items-center gap-1 min-w-0">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Back" class="inline-flex items-center justify-center min-w-[48px] min-h-[48px] -ml-2 rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change shrink-0">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+        </button>
+
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface leading-tight">Community Requests</h1>
+      </div>
+
+      <button type="button" class="inline-flex items-center gap-1 min-h-[48px] px-3 rounded-full bg-primary text-on-primary font-label text-label-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors shrink-0 whitespace-nowrap">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+        <span data-design-text-token="label-sm">Post Request</span>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md pb-gutter-xl">
+
+      <!-- Short Intro Banner -->
+      <div class="w-full px-gutter-md py-gutter-sm rounded-md bg-primary-soft border border-outline-variant flex items-start gap-gutter-sm">
+        <span class="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5" aria-hidden="true">volunteer_activism</span>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-primary-soft">
+          Looking to learn something not listed yet? Post a request so local or online mentors can offer to help.
+        </p>
+      </div>
+
+      <!-- 3 Flat Request Cards -->
+      <div class="flex flex-col gap-gutter-md">
+
+        <!-- Request Card 1 -->
+        <article class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrA5pZMk3zB-Re-nTqXRPN7ueIbNDh3iF8W_Qlit0LkgPgGpIkn7UnjSatiUVLLQbBJT5HE9klGxKx2B7GrowGDtMFyY8jymuwJf-3O2iRHTAaKrbDJJ6hxhU1o3pwV9_T2ltob3VBoetpu__cMsNvuwa9WpwLMwy1YY8-IVNuaUc7WVvAmHMcJ5eaC7jypfP28BFSX19Ect59RigyDxVk9t-vON_08Z9W_6N5nrAhlfOKwEz8gk" alt="Nadia Hussain" class="w-11 h-11 rounded-full object-cover border border-outline-variant shrink-0">
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Nadia Hussain</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Posted 2h ago</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">Looking to learn</span>
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface text-balance">
+              Basic Sign Language (PSL)
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm text-on-surface-variant font-label text-label-sm">
+            <span class="inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">closed_caption</span>
+              <span data-design-text-token="label-sm">Online • Captioned</span>
+            </span>
+
+            <span class="inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">translate</span>
+              <span data-design-text-token="label-sm">Urdu / English</span>
+            </span>
+          </div>
+
+          <p class="inline-flex items-center gap-1.5 text-on-surface font-label text-label-md pt-gutter-xs border-t border-outline-variant">
+            <span class="material-symbols-outlined text-[18px] text-terracotta shrink-0" aria-hidden="true">swap_horiz</span>
+            <span data-design-text-token="label-md">Can teach: Excel &amp; Data Entry</span>
+          </p>
+
+          <button type="button" class="teach-btn w-full inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full border border-primary bg-surface-container text-primary hover:bg-primary-soft font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors mt-1">
+            <span data-design-text-token="label-md">I Can Teach This</span>
+          </button>
+        </article>
+
+        <!-- Request Card 2 -->
+        <article class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCr2NkgEbJPHBHRkt2nNw_XXBKF_Dsp6orwwEg53iF1mUKeLwHbMdLEF5JUlIpcfy_yME3JulktYicc3D4PlOOV-6SUQlAnf0WSHC7M_S8Ppi207gV41huIVgii6O4FROxzAOicz4z5wTdC_KZ9MFXq9YNBp8fmI5UNHwtEGHQmxww9CQCOZYuPC7RPKU4cPN6IDEEFKW515DP_ftHJ0PEFo8ryc669M_gPg8Jrv0Km3cIfI_k_" alt="Daniel Okafor" class="w-11 h-11 rounded-full object-cover border border-outline-variant shrink-0">
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Daniel Okafor</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Posted 5h ago</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">Looking to learn</span>
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface text-balance">
+              Conversational Urdu
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm text-on-surface-variant font-label text-label-sm">
+            <span class="inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">chat</span>
+              <span data-design-text-token="label-sm">Online • Text-Friendly</span>
+            </span>
+
+            <span class="inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">translate</span>
+              <span data-design-text-token="label-sm">English</span>
+            </span>
+          </div>
+
+          <p class="inline-flex items-center gap-1.5 text-on-surface font-label text-label-md pt-gutter-xs border-t border-outline-variant">
+            <span class="material-symbols-outlined text-[18px] text-terracotta shrink-0" aria-hidden="true">swap_horiz</span>
+            <span data-design-text-token="label-md">Can teach: Python Programming Basics</span>
+          </p>
+
+          <button type="button" class="teach-btn w-full inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full border border-primary bg-surface-container text-primary hover:bg-primary-soft font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors mt-1">
+            <span data-design-text-token="label-md">I Can Teach This</span>
+          </button>
+        </article>
+
+        <!-- Request Card 3 -->
+        <article class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDNTr7_g3mk2S9mD-3690hpsbWCgfvG4QF5RRFSnRjcbRI7VFMKgDewy-FKgh8AZdrOQlDqzq-5hb_qm3-NyBhGH7mYR4G2r_10PfWtpwfECP3Vrp5jc6Xk_-Ai41Tl3GobLZg3qipZ_wsxgF1i5Ko7Mq6hDrdYHTZqNYN2FN-04TAe1feUlzc1hMQ23gCnRjdUfspV0Kp8jiUva1Im5vzx-lkr3JK7YI4TVn_OQXcLCLtJBY8" alt="Zara Khan" class="w-11 h-11 rounded-full object-cover border border-outline-variant shrink-0">
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Zara Khan</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Posted Yesterday</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">Looking to learn</span>
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface text-balance">
+              Screen Reader Testing (NVDA)
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm text-on-surface-variant font-label text-label-sm">
+            <span class="inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">closed_caption</span>
+              <span data-design-text-token="label-sm">Online • Captioned</span>
+            </span>
+
+            <span class="inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">translate</span>
+              <span data-design-text-token="label-sm">Urdu / English</span>
+            </span>
+          </div>
+
+          <p class="inline-flex items-center gap-1.5 text-on-surface font-label text-label-md pt-gutter-xs border-t border-outline-variant">
+            <span class="material-symbols-outlined text-[18px] text-terracotta shrink-0" aria-hidden="true">swap_horiz</span>
+            <span data-design-text-token="label-md">Can teach: Urdu Calligraphy</span>
+          </p>
+
+          <button type="button" class="teach-btn w-full inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full border border-primary bg-surface-container text-primary hover:bg-primary-soft font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors mt-1">
+            <span data-design-text-token="label-md">I Can Teach This</span>
+          </button>
+        </article>
+
+      </div>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('.teach-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          btn.classList.remove('bg-surface-container', 'text-primary', 'hover:bg-primary-soft');
+          btn.classList.add('bg-primary', 'text-on-primary');
+          btn.innerHTML = '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span><span class="font-label text-label-md">Offer Sent</span>';
+          btn.disabled = true;
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { serializeNotification } from '../common/serializers/api.serializers';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -12,7 +13,7 @@ export class NotificationsService {
       take: 40,
     });
     const unreadCount = items.filter((n) => !n.isRead).length;
-    return { unreadCount, items };
+    return { unreadCount, items: items.map(serializeNotification) };
   }
 
   async markAsRead(userId: string, id: string) {
@@ -20,7 +21,10 @@ export class NotificationsService {
       where: { id, userId },
       data: { isRead: true },
     });
-    return { message: 'Notification marked as read' };
+    const unreadCount = await this.prisma.notification.count({
+      where: { userId, isRead: false },
+    });
+    return { unreadCount };
   }
 
   async markAllRead(userId: string) {
@@ -28,6 +32,6 @@ export class NotificationsService {
       where: { userId, isRead: false },
       data: { isRead: true },
     });
-    return { message: 'All notifications marked as read' };
+    return { unreadCount: 0 };
   }
 }

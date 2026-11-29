@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { NotificationType, SessionStatus } from '@prisma/client';
+import { serializeReview } from '../common/serializers/api.serializers';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateReviewDto } from './dto/reviews.dto';
 
@@ -28,7 +29,7 @@ export class ReviewsService {
     if (session.status !== SessionStatus.COMPLETED) {
       throw new BadRequestException('You can only review a completed session');
     }
-    if ((session as any).review) {
+    if (session.review) {
       throw new ConflictException('This session has already been reviewed');
     }
 
@@ -56,17 +57,17 @@ export class ReviewsService {
       },
     });
 
-    return review;
+    return serializeReview(review);
   }
 
   async findForMentor(mentorId: string) {
-    return this.prisma.review.findMany({
+    const rows = await this.prisma.review.findMany({
       where: { mentorId },
       orderBy: { createdAt: 'desc' },
       include: {
         reviewer: { select: { id: true, fullName: true, avatarUrl: true } },
-        session: { select: { skillListing: { select: { title: true } } } },
       },
     });
+    return rows.map(serializeReview);
   }
 }

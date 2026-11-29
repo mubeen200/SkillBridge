@@ -1,0 +1,314 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guided Onboarding (Step 1 of 2) — SkillBridge</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#115E59',
+        'primary-hc': '#0B4642',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#00504B',
+        'primary-container': '#ABEFE8',
+        'on-primary-container': '#00201E',
+        'primary-soft': '#E6F4F1',
+        'on-primary-soft': '#115E59',
+        'terracotta': '#C2593F',
+        'on-terracotta': '#0A0A0A',
+        'terracotta-container': '#FFEDE9',
+        'on-terracotta-container': '#611201',
+        'surface': '#FAF8F5',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F2F0ED',
+        'on-surface': '#1C1917',
+        'on-surface-variant': '#57534E',
+        'outline': '#777775',
+        'outline-variant': '#E6E1D8',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'success': '#115E59',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'confirmed': '#15803D',
+        'confirmed-container': '#DCFCE7',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'display-md': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Navigation & Progress Header -->
+    <header class="px-page-margin pt-gutter-md pb-gutter-sm flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-sm -ml-gutter-sm rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Back</span>
+        </button>
+
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums">
+          Step 1 of 2
+        </span>
+      </div>
+
+      <!-- Progress Bar -->
+      <div role="progressbar" aria-valuenow="1" aria-valuemin="1" aria-valuemax="2" aria-label="Onboarding progress: Step 1 of 2" class="w-full h-2 rounded-full bg-outline-variant overflow-hidden">
+        <div class="w-1/2 h-full rounded-full bg-primary"></div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-page-margin pt-gutter-sm pb-gutter-md flex flex-col gap-gutter-lg">
+      <!-- Page Heading & Helper -->
+      <section class="flex flex-col gap-gutter-xs">
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">What can you teach or learn?</h1>
+        <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">Pick a few skills you&#39;d enjoy sharing with neighbors and the languages you&#39;re comfortable using.</p>
+      </section>
+
+      <!-- Section 1: Skills I Can Teach -->
+      <section aria-labelledby="skills-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 id="skills-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">
+            Skills I Can Teach
+          </h2>
+          <span id="skills-count" data-design-text-token="label-sm" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-primary-soft border border-primary font-label text-label-sm text-on-primary-soft tabular-nums">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+            <span>2 selected</span>
+          </span>
+        </div>
+
+        <!-- Search Input with Visible Label -->
+        <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="search" class="flex flex-col gap-gutter-xs w-full">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Search skills</span>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-gutter-md pointer-events-none" aria-hidden="true">search</span>
+            <input id="skill-search-input" type="search" placeholder="Try Python, Baking, or Guitar" class="w-full min-h-[48px] pl-11 pr-gutter-md rounded-md bg-surface-container border border-outline-variant text-body-lg text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors duration-state-change ease-state-change">
+          </div>
+        </label>
+
+        <!-- Selectable Skill Chips -->
+        <div id="skills-chip-group" role="group" aria-label="Skills I Can Teach" class="flex flex-wrap gap-gutter-sm">
+          <!-- Selected Chip 1: Python -->
+          <button type="button" data-chip-group="skills" data-skill-name="python" aria-pressed="true" class="skill-chip inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-primary-soft border border-primary text-on-primary-soft font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <span class="chip-check material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+            <span data-design-text-token="label-md">Python</span>
+          </button>
+
+          <!-- Unselected Chip: Guitar -->
+          <button type="button" data-chip-group="skills" data-skill-name="guitar" aria-pressed="false" class="skill-chip inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-low font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <span class="chip-check material-symbols-outlined text-[18px] hidden" aria-hidden="true">check</span>
+            <span data-design-text-token="label-md">Guitar</span>
+          </button>
+
+          <!-- Unselected Chip: UI Design -->
+          <button type="button" data-chip-group="skills" data-skill-name="ui design" aria-pressed="false" class="skill-chip inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-low font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <span class="chip-check material-symbols-outlined text-[18px] hidden" aria-hidden="true">check</span>
+            <span data-design-text-token="label-md">UI Design</span>
+          </button>
+
+          <!-- Selected Chip 2: Urdu Calligraphy -->
+          <button type="button" data-chip-group="skills" data-skill-name="urdu calligraphy" aria-pressed="true" class="skill-chip inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-primary-soft border border-primary text-on-primary-soft font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <span class="chip-check material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+            <span data-design-text-token="label-md">Urdu Calligraphy</span>
+          </button>
+
+          <!-- Unselected Chip: Cooking -->
+          <button type="button" data-chip-group="skills" data-skill-name="cooking" aria-pressed="false" class="skill-chip inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-low font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <span class="chip-check material-symbols-outlined text-[18px] hidden" aria-hidden="true">check</span>
+            <span data-design-text-token="label-md">Cooking</span>
+          </button>
+
+          <!-- Unselected Chip: Photography -->
+          <button type="button" data-chip-group="skills" data-skill-name="photography" aria-pressed="false" class="skill-chip inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-low font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <span class="chip-check material-symbols-outlined text-[18px] hidden" aria-hidden="true">check</span>
+            <span data-design-text-token="label-md">Photography</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Section 2: Languages I Speak -->
+      <section aria-labelledby="languages-heading" class="flex flex-col gap-gutter-md">
+        <h2 id="languages-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">
+          Languages I Speak
+        </h2>
+
+        <div id="languages-chip-group" role="group" aria-label="Languages I Speak" class="flex flex-wrap gap-gutter-sm">
+          <!-- Selected Language: English -->
+          <button type="button" data-chip-group="languages" aria-pressed="true" class="lang-chip inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-primary-soft border border-primary text-on-primary-soft font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <span class="chip-check material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+            <span data-design-text-token="label-md">English</span>
+          </button>
+
+          <!-- Unselected Language: Urdu -->
+          <button type="button" data-chip-group="languages" aria-pressed="false" class="lang-chip inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-low font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <span class="chip-check material-symbols-outlined text-[18px] hidden" aria-hidden="true">check</span>
+            <span data-design-text-token="label-md">Urdu</span>
+          </button>
+
+          <!-- Unselected Language: Punjabi -->
+          <button type="button" data-chip-group="languages" aria-pressed="false" class="lang-chip inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-low font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <span class="chip-check material-symbols-outlined text-[18px] hidden" aria-hidden="true">check</span>
+            <span data-design-text-token="label-md">Punjabi</span>
+          </button>
+
+          <!-- Unselected Language: Sign Language -->
+          <button type="button" data-chip-group="languages" aria-pressed="false" class="lang-chip inline-flex items-center justify-center gap-gutter-xs min-h-[48px] px-gutter-md rounded-full bg-surface-container border border-outline-variant text-on-surface hover:bg-surface-container-low font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+            <span class="chip-check material-symbols-outlined text-[18px] hidden" aria-hidden="true">check</span>
+            <span data-design-text-token="label-md">Sign Language</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Sticky Action Bar -->
+    <footer class="sticky bottom-0 z-10 bg-surface border-t border-outline-variant px-page-margin pt-gutter-md pb-gutter-md flex flex-col items-center gap-gutter-xs">
+      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[52px] px-gutter-lg rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+        <span data-design-text-token="label-lg">Continue</span>
+      </button>
+
+      <button type="button" class="inline-flex items-center justify-center min-h-[48px] px-gutter-md rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+        <span data-design-text-token="label-md">Skip for now</span>
+      </button>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      function toggleChip(chip) {
+        var isSelected = chip.getAttribute('aria-pressed') === 'true';
+        var nextState = !isSelected;
+        chip.setAttribute('aria-pressed', nextState ? 'true' : 'false');
+
+        var checkIcon = chip.querySelector('.chip-check');
+        if (nextState) {
+          chip.classList.remove('bg-surface-container', 'border-outline-variant', 'text-on-surface', 'hover:bg-surface-container-low');
+          chip.classList.add('bg-primary-soft', 'border-primary', 'text-on-primary-soft');
+          if (checkIcon) checkIcon.classList.remove('hidden');
+        } else {
+          chip.classList.remove('bg-primary-soft', 'border-primary', 'text-on-primary-soft');
+          chip.classList.add('bg-surface-container', 'border-outline-variant', 'text-on-surface', 'hover:bg-surface-container-low');
+          if (checkIcon) checkIcon.classList.add('hidden');
+        }
+      }
+
+      function updateSkillsCount() {
+        var selected = document.querySelectorAll('.skill-chip[aria-pressed="true"]').length;
+        var badge = document.getElementById('skills-count');
+        if (badge) {
+          var textSpan = badge.querySelector('span:last-child');
+          if (textSpan) textSpan.textContent = selected + ' selected';
+        }
+      }
+
+      document.querySelectorAll('.skill-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          toggleChip(chip);
+          updateSkillsCount();
+        });
+      });
+
+      document.querySelectorAll('.lang-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          toggleChip(chip);
+        });
+      });
+
+      var searchInput = document.getElementById('skill-search-input');
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          var query = searchInput.value.trim().toLowerCase();
+          document.querySelectorAll('.skill-chip').forEach(function (chip) {
+            var name = chip.getAttribute('data-skill-name') || '';
+            if (!query || name.indexOf(query) !== -1) {
+              chip.classList.remove('hidden');
+            } else {
+              chip.classList.add('hidden');
+            }
+          });
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

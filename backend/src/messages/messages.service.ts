@@ -1,5 +1,6 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { NotificationType } from '@prisma/client';
+import { serializeMessage, serializeSession } from '../common/serializers/api.serializers';
 import { PrismaService } from '../prisma/prisma.service';
 import { SendMessageDto } from './dto/messages.dto';
 
@@ -18,6 +19,7 @@ export class MessagesService {
           select: {
             id: true,
             scheduledAt: true,
+            isSwap: true,
             status: true,
             skillListing: { select: { title: true } },
           },
@@ -30,10 +32,21 @@ export class MessagesService {
       const other = msg.senderId === userId ? msg.receiver : msg.sender;
       if (!threadsMap.has(other.id)) {
         threadsMap.set(other.id, {
-          otherUser: other,
-          lastMessage: msg.body,
-          lastMessageAt: msg.createdAt,
-          session: msg.session,
+          otherUser: {
+            id: other.id,
+            fullName: other.fullName,
+            avatarUrl: other.avatarUrl ?? '',
+          },
+          lastMessage: serializeMessage(msg),
+          session: msg.session
+            ? {
+                id: msg.session.id,
+                skillTitle: msg.session.skillListing?.title ?? 'Skill Session',
+                scheduledAt: msg.session.scheduledAt,
+                isSwap: Boolean(msg.session.isSwap),
+                status: msg.session.status,
+              }
+            : undefined,
           unreadCount: 0,
         });
       }
@@ -46,23 +59,55 @@ export class MessagesService {
   }
 
   async getThread(userId: string, otherUserId: string) {
+    const otherUser = await this.prisma.user.findUnique({
+      where: { id: otherUserId },
+      select: { id: true, fullName: true, avatarUrl: true },
+    });
+    if (!otherUser) throw new NotFoundException('User not found');
+
     await this.prisma.message.updateMany({
       where: { senderId: otherUserId, receiverId: userId, isRead: false },
       data: { isRead: true },
     });
 
-    return this.prisma.message.findMany({
-      where: {
-        OR: [
-          { senderId: userId, receiverId: otherUserId },
-          { senderId: otherUserId, receiverId: userId },
-        ],
+    const [messages, latestSession] = await Promise.all([
+      this.prisma.message.findMany({
+        where: {
+          OR: [
+            { senderId: userId, receiverId: otherUserId },
+            { senderId: otherUserId, receiverId: userId },
+          ],
+        },
+        orderBy: { createdAt: 'asc' },
+      }),
+      this.prisma.session.findFirst({
+        where: {
+          OR: [
+            { mentorId: userId, learnerId: otherUserId },
+            { mentorId: otherUserId, learnerId: userId },
+          ],
+        },
+        orderBy: { scheduledAt: 'desc' },
+        include: {
+          skillListing: {
+            select: { id: true, title: true, durationMins: true, accessibilityTags: true },
+          },
+          mentor: { select: { id: true, fullName: true, avatarUrl: true } },
+          learner: { select: { id: true, fullName: true, avatarUrl: true } },
+          review: { select: { id: true } },
+        },
+      }),
+    ]);
+
+    return {
+      otherUser: {
+        id: otherUser.id,
+        fullName: otherUser.fullName,
+        avatarUrl: otherUser.avatarUrl ?? '',
       },
-      orderBy: { createdAt: 'asc' },
-      include: {
-        sender: { select: { id: true, fullName: true, avatarUrl: true } },
-      },
-    });
+      session: latestSession ? serializeSession(latestSession) : undefined,
+      messages: messages.map(serializeMessage),
+    };
   }
 
   async sendMessage(senderId: string, dto: SendMessageDto) {
@@ -90,9 +135,6 @@ export class MessagesService {
         sessionId: dto.sessionId,
         body: dto.body.trim(),
       },
-      include: {
-        sender: { select: { id: true, fullName: true, avatarUrl: true } },
-      },
     });
 
     await this.prisma.notification.create({
@@ -105,6 +147,6 @@ export class MessagesService {
       },
     });
 
-    return message;
+    return serializeMessage(message);
   }
 }

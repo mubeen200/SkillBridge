@@ -1,4 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  serializeBadge,
+  serializeReview,
+  serializeSkillListing,
+  serializeUser,
+} from '../common/serializers/api.serializers';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateAccessibilityDto, UpdateProfileDto } from './dto/users.dto';
 
@@ -10,7 +16,20 @@ export class UsersService {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
-        skillListings: { orderBy: { createdAt: 'desc' } },
+        skillListings: {
+          orderBy: { createdAt: 'desc' },
+          include: {
+            mentor: {
+              select: {
+                id: true,
+                fullName: true,
+                avatarUrl: true,
+                bio: true,
+                isVerified: true,
+              },
+            },
+          },
+        },
         badges: { orderBy: { earnedAt: 'desc' } },
         _count: {
           select: {
@@ -24,38 +43,47 @@ export class UsersService {
     if (!user) throw new NotFoundException('User not found');
 
     const avgRating = await this.getAverageRating(userId);
-    const { passwordHash, ...safe } = user;
+    const stats = {
+      taughtCount: user._count.sessionsAsMentor,
+      learnedCount: user._count.sessionsAsLearner,
+      rating: avgRating.average,
+      reviewCount: avgRating.count,
+    };
+
+    const serializedUser = serializeUser(user, stats);
+    const skillListings = user.skillListings.map((l) =>
+      serializeSkillListing(l, {
+        mentorRating: avgRating.average,
+        mentorSessionsCount: user._count.sessionsAsMentor,
+      }),
+    );
 
     return {
-      ...safe,
-      stats: {
-        sessionsTaught: user._count.sessionsAsMentor,
-        sessionsLearned: user._count.sessionsAsLearner,
-        savedSkillsCount: user._count.bookmarks,
-        averageRating: avgRating.average,
-        reviewsCount: avgRating.count,
-      },
+      user: serializedUser,
+      skillListings,
+      badges: user.badges.map(serializeBadge),
+      stats,
     };
   }
 
   async getPublicProfile(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: {
-        id: true,
-        fullName: true,
-        bio: true,
-        avatarUrl: true,
-        city: true,
-        isVerified: true,
-        languages: true,
-        teachSkills: true,
-        learnSkills: true,
-        defaultCommPrefs: true,
-        createdAt: true,
+      include: {
         skillListings: {
           where: { isActive: true },
           orderBy: { createdAt: 'desc' },
+          include: {
+            mentor: {
+              select: {
+                id: true,
+                fullName: true,
+                avatarUrl: true,
+                bio: true,
+                isVerified: true,
+              },
+            },
+          },
         },
         reviewsReceived: {
           orderBy: { createdAt: 'desc' },
@@ -76,25 +104,51 @@ export class UsersService {
 
     if (!user) throw new NotFoundException('Mentor profile not found');
     const avgRating = await this.getAverageRating(userId);
+    const stats = {
+      taughtCount: user._count.sessionsAsMentor,
+      learnedCount: user._count.sessionsAsLearner,
+      rating: avgRating.average,
+      reviewCount: avgRating.count,
+    };
 
     return {
-      ...user,
-      stats: {
-        sessionsTaught: user._count.sessionsAsMentor,
-        sessionsLearned: user._count.sessionsAsLearner,
-        averageRating: avgRating.average,
-        reviewsCount: avgRating.count,
-      },
+      user: serializeUser(user, stats),
+      listings: user.skillListings.map((l) =>
+        serializeSkillListing(l, {
+          mentorRating: avgRating.average,
+          mentorSessionsCount: user._count.sessionsAsMentor,
+        }),
+      ),
+      reviews: user.reviewsReceived.map(serializeReview),
+      badges: user.badges.map(serializeBadge),
     };
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
+    const { onboardingCompleted: _ignore, ...data } = dto;
     const user = await this.prisma.user.update({
       where: { id: userId },
-      data: dto,
+      data,
     });
-    const { passwordHash, ...safe } = user;
-    return safe;
+    const avgRating = await this.getAverageRating(userId);
+    const counts = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        _count: {
+          select: {
+            sessionsAsMentor: { where: { status: 'COMPLETED' } },
+            sessionsAsLearner: { where: { status: 'COMPLETED' } },
+          },
+        },
+      },
+    });
+    const stats = {
+      taughtCount: counts?._count.sessionsAsMentor ?? 0,
+      learnedCount: counts?._count.sessionsAsLearner ?? 0,
+      rating: avgRating.average,
+      reviewCount: avgRating.count,
+    };
+    return { user: serializeUser(user, stats) };
   }
 
   async updateAccessibility(userId: string, dto: UpdateAccessibilityDto) {
@@ -102,7 +156,6 @@ export class UsersService {
       where: { id: userId },
       data: dto,
       select: {
-        id: true,
         highContrast: true,
         textScale: true,
         reduceMotion: true,
@@ -110,7 +163,7 @@ export class UsersService {
         defaultCommPrefs: true,
       },
     });
-    return user;
+    return { accessibility: user };
   }
 
   async getCreditsAndBadges(userId: string) {
@@ -141,8 +194,13 @@ export class UsersService {
       availableCredits: user?.skillCredits ?? 0,
       totalEarned: earned,
       totalSpent: spent,
-      badges,
-      history: transactions,
+      badges: badges.map(serializeBadge),
+      history: transactions.map((t) => ({
+        id: t.id,
+        title: t.reason,
+        date: t.createdAt,
+        delta: t.delta,
+      })),
     };
   }
 

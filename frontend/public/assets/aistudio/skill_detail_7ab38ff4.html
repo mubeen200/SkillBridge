@@ -1,0 +1,277 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skill Detail — SkillBridge</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#115E59',
+        'primary-hc': '#0B4642',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#00504B',
+        'primary-container': '#ABEFE8',
+        'on-primary-container': '#00201E',
+        'primary-soft': '#E6F4F1',
+        'on-primary-soft': '#115E59',
+        'terracotta': '#C2593F',
+        'on-terracotta': '#0A0A0A',
+        'terracotta-container': '#FFEDE9',
+        'on-terracotta-container': '#611201',
+        'surface': '#FAF8F5',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F2F0ED',
+        'on-surface': '#1C1917',
+        'on-surface-variant': '#57534E',
+        'outline': '#777775',
+        'outline-variant': '#E6E1D8',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'success': '#115E59',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'confirmed': '#15803D',
+        'confirmed-container': '#DCFCE7',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'display-md': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-10 bg-surface border-b border-outline-variant px-page-margin py-gutter-xs flex items-center justify-between gap-gutter-sm">
+      <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-xs min-h-[48px] px-gutter-sm -ml-gutter-sm rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Back</span>
+      </button>
+
+      <div class="flex items-center gap-gutter-xs -mr-gutter-sm">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Share skill" class="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">share</span>
+        </button>
+
+        <button id="bookmark-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Save skill" aria-pressed="false" class="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+          <span id="bookmark-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">bookmark_border</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-lg">
+
+      <!-- Category Pill + Skill Title -->
+      <section class="flex flex-col items-start gap-gutter-sm">
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-primary-soft border border-primary text-on-primary-soft font-label text-label-sm">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">palette</span>
+          <span data-design-text-token="label-sm">Design</span>
+        </span>
+
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">Practical Figma &amp; UI Foundations</h1>
+      </section>
+
+      <!-- Mentor Strip -->
+      <section aria-label="Mentor information" class="py-gutter-md border-y border-outline-variant flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCyN85aFDs-nRDIW076GsJoW9qisltvwJy96IE-u-Bv1y2s2iD8uCFuTgPtTA5RmDGPSMc8LbHizlME_IFabIzmCdo-MsK8Ow36QkbhZRUo4S8KTlvMt5qCxJVtgzA6AmlHMSigTPDvAj1O_MlkYGnu152VokDXyFKz2WRv_wpdkxcpyS7HI0gcGy0Ohn31XDD5oMawu-uwZGApxFrOBgijKlN83kuaa4ZV9_0zOj_8HcLrU3ST" alt="Amina Tariq" class="w-12 h-12 rounded-full object-cover border border-outline-variant shrink-0">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex flex-wrap items-center gap-gutter-xs">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Amina Tariq</span>
+              <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-primary-soft text-on-primary-soft font-label text-label-sm">
+                <span class="material-symbols-outlined text-[14px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+                <span data-design-text-token="label-sm">Verified Member</span>
+              </span>
+            </div>
+            <div class="flex items-center gap-gutter-xs text-on-surface-variant">
+              <span class="material-symbols-outlined text-[16px] text-terracotta" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md tabular-nums">4.9 ★ (18 sessions completed)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Clean Info Rows with Icons -->
+      <section aria-label="Session details" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">videocam</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Online • 45 mins</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">translate</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">English, Urdu</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">closed_caption</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Captioned Video • Text-Chat Friendly</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">signal_cellular_alt_1_bar</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Beginner friendly</span>
+        </div>
+      </section>
+
+      <!-- What You'll Learn -->
+      <section aria-labelledby="learn-heading" class="flex flex-col gap-gutter-sm">
+        <h2 id="learn-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">
+          What you&#39;ll learn
+        </h2>
+        <ul class="flex flex-col gap-gutter-sm">
+          <li class="flex items-start gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-primary mt-0.5 shrink-0" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">Set up clean Auto Layout frames and responsive spacing.</span>
+          </li>
+          <li class="flex items-start gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-primary mt-0.5 shrink-0" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">Build reusable buttons, cards, and accessible form inputs.</span>
+          </li>
+          <li class="flex items-start gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-primary mt-0.5 shrink-0" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">Check color contrast and organize components for handoff.</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Recent Reviews -->
+      <section aria-labelledby="reviews-heading" class="flex flex-col gap-gutter-sm">
+        <h2 id="reviews-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">
+          Recent Reviews
+        </h2>
+
+        <article class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Sana Malik</span>
+            <span class="inline-flex items-center gap-gutter-xs text-on-surface-variant font-label text-label-sm tabular-nums">
+              <span class="material-symbols-outlined text-[15px] text-terracotta" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span data-design-text-token="label-sm">5.0</span>
+            </span>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+            Amina explained Auto Layout step by step and shared captioned notes afterward. Really patient and welcoming!
+          </p>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Sticky Bottom Action Bar -->
+    <footer class="sticky bottom-0 z-10 bg-surface-container border-t border-outline-variant px-page-margin py-gutter-md">
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <button type="button" class="inline-flex items-center justify-center min-h-[52px] px-gutter-md rounded-full bg-surface-container border border-terracotta text-on-terracotta-container font-label text-label-lg hover:bg-terracotta-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-lg">Propose Swap</span>
+        </button>
+
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center min-h-[52px] px-gutter-md rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-lg">Request Session</span>
+        </button>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      var bookmarkBtn = document.getElementById('bookmark-btn');
+      var bookmarkIcon = document.getElementById('bookmark-icon');
+      if (bookmarkBtn && bookmarkIcon) {
+        bookmarkBtn.addEventListener('click', function () {
+          var isSaved = bookmarkBtn.getAttribute('aria-pressed') === 'true';
+          var next = !isSaved;
+          bookmarkBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
+          bookmarkBtn.setAttribute('aria-label', next ? 'Remove saved skill' : 'Save skill');
+          bookmarkIcon.textContent = next ? 'bookmark' : 'bookmark_border';
+          bookmarkIcon.style.fontVariationSettings = next ? "'FILL' 1" : "'FILL' 0";
+          if (next) {
+            bookmarkBtn.classList.add('text-primary');
+            bookmarkBtn.classList.remove('text-on-surface-variant');
+          } else {
+            bookmarkBtn.classList.remove('text-primary');
+            bookmarkBtn.classList.add('text-on-surface-variant');
+          }
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

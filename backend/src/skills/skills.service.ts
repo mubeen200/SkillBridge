@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { serializeSkillListing } from '../common/serializers/api.serializers';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateSkillListingDto,
@@ -51,6 +52,7 @@ export class SkillsService {
             id: true,
             fullName: true,
             avatarUrl: true,
+            bio: true,
             city: true,
             isVerified: true,
             reviewsReceived: { select: { rating: true } },
@@ -61,26 +63,11 @@ export class SkillsService {
       },
     });
 
-    return listings.map((item) => {
-      const ratings = item.mentor.reviewsReceived.map((r) => r.rating);
-      const avgRating = ratings.length
-        ? Number((ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1))
-        : 0;
-
-      return {
-        ...item,
+    return listings.map((item) =>
+      serializeSkillListing(item, {
         isBookmarked: Array.isArray(item.bookmarks) ? item.bookmarks.length > 0 : false,
-        mentor: {
-          id: item.mentor.id,
-          fullName: item.mentor.fullName,
-          avatarUrl: item.mentor.avatarUrl,
-          city: item.mentor.city,
-          isVerified: item.mentor.isVerified,
-          averageRating: avgRating,
-          completedSessions: item.mentor._count.sessionsAsMentor,
-        },
-      };
-    });
+      }),
+    );
   }
 
   async findOne(id: string, currentUserId?: string) {
@@ -110,29 +97,29 @@ export class SkillsService {
 
     if (!listing) throw new NotFoundException('Skill listing not found');
 
-    const ratings = listing.mentor.reviewsReceived.map((r) => r.rating);
-    const avgRating = ratings.length
-      ? Number((ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1))
-      : 0;
-
-    return {
-      ...listing,
+    return serializeSkillListing(listing, {
       isBookmarked: Array.isArray(listing.bookmarks) ? listing.bookmarks.length > 0 : false,
-      mentor: {
-        ...listing.mentor,
-        averageRating: avgRating,
-        completedSessions: listing.mentor._count.sessionsAsMentor,
-      },
-    };
+    });
   }
 
   async create(mentorId: string, dto: CreateSkillListingDto) {
-    return this.prisma.skillListing.create({
+    const availabilityTime = Array.isArray(dto.availabilityTime)
+      ? dto.availabilityTime.join(', ')
+      : dto.availabilityTime;
+
+    const created = await this.prisma.skillListing.create({
       data: {
         mentorId,
         ...dto,
+        availabilityTime: availabilityTime ?? 'Evening',
+      },
+      include: {
+        mentor: {
+          select: { id: true, fullName: true, avatarUrl: true, bio: true, isVerified: true },
+        },
       },
     });
+    return serializeSkillListing(created);
   }
 
   async update(id: string, mentorId: string, dto: UpdateSkillListingDto) {
@@ -141,7 +128,22 @@ export class SkillsService {
     if (listing.mentorId !== mentorId) {
       throw new ForbiddenException('You can only edit your own skill listings');
     }
-    return this.prisma.skillListing.update({ where: { id }, data: dto });
+    const { availabilityTime: rawTime, ...rest } = dto;
+    const availabilityTime = Array.isArray(rawTime) ? rawTime.join(', ') : rawTime;
+
+    const updated = await this.prisma.skillListing.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(availabilityTime !== undefined ? { availabilityTime } : {}),
+      },
+      include: {
+        mentor: {
+          select: { id: true, fullName: true, avatarUrl: true, bio: true, isVerified: true },
+        },
+      },
+    });
+    return serializeSkillListing(updated);
   }
 
   async remove(id: string, mentorId: string) {
@@ -151,7 +153,7 @@ export class SkillsService {
       throw new ForbiddenException('You can only delete your own skill listings');
     }
     await this.prisma.skillListing.delete({ where: { id } });
-    return { message: 'Skill listing deleted' };
+    return { deleted: true };
   }
 
   async toggleBookmark(userId: string, skillListingId: string) {
@@ -175,11 +177,21 @@ export class SkillsService {
       include: {
         skillListing: {
           include: {
-            mentor: { select: { id: true, fullName: true, avatarUrl: true, isVerified: true } },
+            mentor: {
+              select: {
+                id: true,
+                fullName: true,
+                avatarUrl: true,
+                bio: true,
+                isVerified: true,
+                reviewsReceived: { select: { rating: true } },
+                _count: { select: { sessionsAsMentor: { where: { status: 'COMPLETED' } } } },
+              },
+            },
           },
         },
       },
     });
-    return bookmarks.map((b) => ({ ...b.skillListing, bookmarkedAt: b.createdAt }));
+    return bookmarks.map((b) => serializeSkillListing(b.skillListing, { isBookmarked: true }));
   }
 }

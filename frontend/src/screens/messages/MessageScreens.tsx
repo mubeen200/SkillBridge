@@ -1,0 +1,523 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Bell,
+  Calendar,
+  CheckCheck,
+  Flag,
+  Search,
+  Send,
+  Star,
+} from 'lucide-react';
+import { messagesApi, notificationsApi } from '../../api/endpoints';
+import { ApiError } from '../../api/client';
+import {
+  AppButton,
+  AppText,
+  Avatar,
+  EmptyState,
+  OfflineBanner,
+  StatusBadge,
+  TopBar,
+} from '../../components/Primitives';
+import { useAccessibility } from '../../context/AccessibilityContext';
+import { useAuth } from '../../context/AuthContext';
+import type {
+  ConversationSummary,
+  MessageItem,
+  NotificationItem,
+  SessionItem,
+} from '../../types/api';
+import { formatRelativeTime, formatSessionDate } from '../../utils/logic';
+
+/* -------------------------------------------------------------------------- */
+/* Screen 18: Messages Inbox                                                  */
+/* -------------------------------------------------------------------------- */
+export function MessagesInboxScreen({
+  onOpenThread,
+  onExplore,
+}: {
+  onOpenThread: (otherUserId: string) => void;
+  onExplore: () => void;
+}) {
+  const { theme, scaled } = useAccessibility();
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadInbox = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await messagesApi.getInbox();
+      setConversations(data);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to load messages.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadInbox();
+  }, [loadInbox]);
+
+  const filtered = conversations.filter((conv) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      conv.otherUser.fullName.toLowerCase().includes(q) ||
+      conv.lastMessage.body.toLowerCase().includes(q) ||
+      (conv.session?.skillTitle.toLowerCase().includes(q) ?? false)
+    );
+  });
+
+  return (
+    <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
+      <header
+        className="sticky top-0 z-20 px-4 sm:px-6 pt-3 pb-3"
+        style={{
+          backgroundColor: theme.bgCanvas,
+          borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+        }}
+      >
+        <div className="max-w-3xl mx-auto flex flex-col gap-3">
+          <AppText variant="screenTitle" as="h1">
+            Messages
+          </AppText>
+          <div className="relative">
+            <Search
+              size={18}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2"
+              style={{ color: theme.inkSecondary }}
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              aria-label="Search conversations"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search people or skills…"
+              className="sb-input w-full pl-11 pr-4"
+              style={{ fontSize: `${scaled(14)}px` }}
+            />
+          </div>
+        </div>
+      </header>
+
+      {error && <OfflineBanner message={error} onRetry={loadInbox} retrying={loading} />}
+
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-4">
+        {loading ? (
+          <div className="flex flex-col gap-3">
+            <div className="sb-card p-4 h-24 animate-pulse" />
+            <div className="sb-card p-4 h-24 animate-pulse" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            title="No messages yet"
+            description="When you propose a swap or message a mentor, your conversation appears right here."
+            actionLabel="Explore Skills"
+            onAction={onExplore}
+          />
+        ) : (
+          <div className="flex flex-col gap-3">
+            {filtered.map((conv) => (
+              <button
+                key={conv.otherUser.id}
+                type="button"
+                onClick={() => onOpenThread(conv.otherUser.id)}
+                className="sb-card p-4 flex items-start gap-3.5 text-left cursor-pointer min-h-[76px]"
+              >
+                <Avatar src={conv.otherUser.avatarUrl} name={conv.otherUser.fullName} size={48} />
+                <div className="flex-1 min-w-0 flex flex-col gap-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold truncate" style={{ fontSize: `${scaled(15)}px` }}>
+                      {conv.otherUser.fullName}
+                    </span>
+                    <span className="shrink-0" style={{ fontSize: `${scaled(12)}px`, color: theme.inkSecondary }}>
+                      {formatRelativeTime(conv.lastMessage.createdAt)}
+                    </span>
+                  </div>
+
+                  {conv.session && (
+                    <span
+                      className="self-start px-2.5 py-0.5 rounded-full font-medium truncate max-w-full"
+                      style={{
+                        backgroundColor: theme.brandPrimarySoft,
+                        color: theme.brandPrimary,
+                        fontSize: `${scaled(12)}px`,
+                      }}
+                    >
+                      {conv.session.skillTitle}
+                    </span>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2">
+                    <p
+                      className="truncate"
+                      style={{
+                        fontSize: `${scaled(14)}px`,
+                        color: conv.unreadCount > 0 ? theme.inkPrimary : theme.inkSecondary,
+                        fontWeight: conv.unreadCount > 0 ? 600 : 400,
+                      }}
+                    >
+                      {conv.lastMessage.body}
+                    </p>
+                    {conv.unreadCount > 0 && (
+                      <span
+                        className="min-w-[22px] h-[22px] px-1.5 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                        style={{ backgroundColor: theme.brandAccent, color: '#FFFFFF' }}
+                      >
+                        {conv.unreadCount}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 19: In-App Chat Thread                                              */
+/* -------------------------------------------------------------------------- */
+export function ChatThreadScreen({
+  otherUserId,
+  onBack,
+  onOpenSession,
+  onReportUser,
+  onReadMessages,
+}: {
+  otherUserId: string;
+  onBack: () => void;
+  onOpenSession: (sessionId: string) => void;
+  onReportUser: (userId: string, fullName: string) => void;
+  onReadMessages: () => void;
+}) {
+  const { user } = useAuth();
+  const { theme, scaled } = useAccessibility();
+  const [otherUser, setOtherUser] = useState<{ id: string; fullName: string; avatarUrl: string } | null>(null);
+  const [session, setSession] = useState<SessionItem | undefined>(undefined);
+  const [messages, setMessages] = useState<MessageItem[]>([]);
+  const [draft, setDraft] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  const loadThread = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await messagesApi.getThread(otherUserId);
+      setOtherUser(data.otherUser);
+      setSession(data.session);
+      setMessages(data.messages);
+      onReadMessages();
+    } finally {
+      setLoading(false);
+    }
+  }, [otherUserId, onReadMessages]);
+
+  useEffect(() => {
+    void loadThread();
+  }, [loadThread]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages.length]);
+
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = draft.trim();
+    if (!trimmed || sending) return;
+    setSending(true);
+    try {
+      const sent = await messagesApi.send({
+        receiverId: otherUserId,
+        sessionId: session?.id,
+        body: trimmed,
+      });
+      setMessages((prev) => [...prev, sent]);
+      setDraft('');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar
+        title={otherUser?.fullName ?? 'Conversation'}
+        onBack={onBack}
+        rightAction={
+          otherUser && (
+            <button
+              type="button"
+              onClick={() => onReportUser(otherUser.id, otherUser.fullName)}
+              aria-label={`Safety options for ${otherUser.fullName}`}
+              className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-lg cursor-pointer"
+              style={{ color: theme.inkSecondary }}
+            >
+              <Flag size={20} />
+            </button>
+          )
+        }
+      />
+
+      {session && (
+        <div
+          className="px-4 sm:px-6 py-2.5"
+          style={{
+            backgroundColor: theme.brandPrimarySoft,
+            borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+          }}
+        >
+          <div className="max-w-3xl mx-auto flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2 min-w-0">
+              <Calendar size={17} style={{ color: theme.brandPrimary }} className="shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="font-semibold truncate" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                  {session.skillTitle}
+                </div>
+                <div style={{ fontSize: `${scaled(12)}px`, color: theme.inkSecondary }}>
+                  {formatSessionDate(session.scheduledAt)}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <StatusBadge status={session.status} />
+              <button
+                type="button"
+                onClick={() => onOpenSession(session.id)}
+                className="min-h-[38px] px-3 rounded-full font-semibold cursor-pointer"
+                style={{
+                  backgroundColor: theme.bgSurface,
+                  color: theme.brandPrimary,
+                  border: `${theme.borderWidth}px solid ${theme.brandPrimary}`,
+                  fontSize: `${scaled(12)}px`,
+                }}
+              >
+                Details
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-3 overflow-y-auto">
+        {loading ? (
+          <AppText variant="body" muted>
+            Loading conversation…
+          </AppText>
+        ) : messages.length === 0 ? (
+          <div className="my-auto text-center py-8">
+            <AppText variant="body" muted>
+              Say hello to {otherUser?.fullName ?? 'your community partner'} and share your learning goals or accessibility preferences.
+            </AppText>
+          </div>
+        ) : (
+          messages.map((msg) => {
+            const isMine = msg.senderId === user?.id;
+            return (
+              <div
+                key={msg.id}
+                className={`flex flex-col max-w-[85%] sm:max-w-[72%] ${
+                  isMine ? 'self-end items-end' : 'self-start items-start'
+                }`}
+              >
+                <div
+                  className="px-4 py-3 rounded-2xl"
+                  style={{
+                    backgroundColor: isMine ? theme.brandPrimary : theme.bgSurface,
+                    color: isMine ? '#FFFFFF' : theme.inkPrimary,
+                    border: isMine
+                      ? `${theme.borderWidth}px solid ${theme.brandPrimary}`
+                      : `${theme.borderWidth}px solid ${theme.borderHairline}`,
+                    fontSize: `${scaled(15)}px`,
+                    lineHeight: 1.45,
+                  }}
+                >
+                  {msg.body}
+                </div>
+                <span className="mt-1 px-1" style={{ fontSize: `${scaled(11)}px`, color: theme.inkSecondary }}>
+                  {formatRelativeTime(msg.createdAt)}
+                </span>
+              </div>
+            );
+          })
+        )}
+        <div ref={bottomRef} />
+      </main>
+
+      <form
+        onSubmit={handleSend}
+        className="sticky bottom-0 z-20 px-4 sm:px-6 py-3"
+        style={{
+          backgroundColor: theme.bgSurface,
+          borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+        }}
+      >
+        <div className="max-w-3xl mx-auto flex items-center gap-2">
+          <input
+            type="text"
+            aria-label="Write a message"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Write a kind, clear message…"
+            className="sb-input flex-1 px-4"
+            style={{ fontSize: `${scaled(15)}px` }}
+          />
+          <AppButton type="submit" disabled={!draft.trim() || sending} ariaLabel="Send message">
+            <Send size={18} aria-hidden="true" />
+            <span className="hidden sm:inline">Send</span>
+          </AppButton>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 20: Notifications Feed                                              */
+/* -------------------------------------------------------------------------- */
+export function NotificationsScreen({
+  onBack,
+  onNavigateFromNotification,
+  onCountChanged,
+}: {
+  onBack: () => void;
+  onNavigateFromNotification: (item: NotificationItem) => void;
+  onCountChanged: (unreadCount: number) => void;
+}) {
+  const { theme, scaled } = useAccessibility();
+  const [items, setItems] = useState<NotificationItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadNotifications = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await notificationsApi.list();
+      setItems(res.items);
+      onCountChanged(res.unreadCount);
+    } finally {
+      setLoading(false);
+    }
+  }, [onCountChanged]);
+
+  useEffect(() => {
+    void loadNotifications();
+  }, [loadNotifications]);
+
+  const handleMarkAll = async () => {
+    const res = await notificationsApi.markAllRead();
+    setItems((prev) => prev.map((i) => ({ ...i, read: true })));
+    onCountChanged(res.unreadCount);
+  };
+
+  const handleTap = async (item: NotificationItem) => {
+    if (!item.read) {
+      const res = await notificationsApi.markRead(item.id);
+      setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, read: true } : i)));
+      onCountChanged(res.unreadCount);
+    }
+    onNavigateFromNotification(item);
+  };
+
+  const today = items.filter((i) => i.group === 'Today');
+  const earlier = items.filter((i) => i.group !== 'Today');
+
+  const renderGroup = (label: string, groupItems: NotificationItem[]) => {
+    if (!groupItems.length) return null;
+    return (
+      <section className="flex flex-col gap-2.5">
+        <AppText variant="cardTitle" as="h2" muted>
+          {label}
+        </AppText>
+        {groupItems.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => handleTap(item)}
+            className="sb-card p-4 flex items-start gap-3 text-left cursor-pointer min-h-[68px]"
+            style={{
+              backgroundColor: item.read ? theme.bgSurface : theme.brandPrimarySoft,
+              border: `${theme.borderWidth}px solid ${item.read ? theme.borderHairline : theme.brandPrimary}`,
+            }}
+          >
+            <div
+              className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: theme.bgSurface,
+                border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+                color: theme.brandPrimary,
+              }}
+            >
+              {item.type === 'REVIEW' ? (
+                <Star size={18} aria-hidden="true" />
+              ) : item.type === 'ACCEPTED' || item.type === 'REMINDER' ? (
+                <Calendar size={18} aria-hidden="true" />
+              ) : (
+                <Bell size={18} aria-hidden="true" />
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                  {item.title}
+                </span>
+                <span className="shrink-0" style={{ fontSize: `${scaled(12)}px`, color: theme.inkSecondary }}>
+                  {formatRelativeTime(item.createdAt)}
+                </span>
+              </div>
+              <AppText variant="body" muted className="mt-0.5">
+                {item.subtitle}
+              </AppText>
+            </div>
+          </button>
+        ))}
+      </section>
+    );
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar
+        title="Notifications"
+        onBack={onBack}
+        rightAction={
+          items.some((i) => !i.read) ? (
+            <button
+              type="button"
+              onClick={handleMarkAll}
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 font-semibold cursor-pointer"
+              style={{ color: theme.brandPrimary, fontSize: `${scaled(13)}px` }}
+            >
+              <CheckCheck size={17} aria-hidden="true" />
+              <span>Mark all read</span>
+            </button>
+          ) : null
+        }
+      />
+
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-6">
+        {loading ? (
+          <div className="sb-card p-6 h-40 animate-pulse" />
+        ) : items.length === 0 ? (
+          <EmptyState
+            title="All caught up"
+            description="Session updates, swap requests, and learner reviews will appear here."
+          />
+        ) : (
+          <>
+            {renderGroup('Today', today)}
+            {renderGroup('Earlier', earlier)}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

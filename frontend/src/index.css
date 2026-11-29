@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+:root {
+  --sb-canvas: #FAF8F5;
+  --sb-surface: #FFFFFF;
+  --sb-subtle: #F2EFE9;
+  --sb-border: #E6E1D8;
+  --sb-border-width: 1px;
+  --sb-ink-primary: #1C1917;
+  --sb-ink-secondary: #57534E;
+  --sb-brand-primary: #115E59;
+  --sb-brand-primary-hover: #0D4B47;
+  --sb-brand-primary-soft: #E6F4F1;
+  --sb-brand-accent: #C2593F;
+  --sb-brand-accent-soft: #FFEDE9;
+  --sb-brand-accent-ink: #611201;
+  --sb-status-success: #15803D;
+  --sb-status-success-bg: #DCFCE7;
+  --sb-status-warning: #B45309;
+  --sb-status-warning-bg: #FEF3C7;
+  --sb-status-danger: #B91C1C;
+  --sb-status-danger-bg: #FEE2E2;
+  --sb-text-scale: 1;
+}
+
+html.hc-mode {
+  --sb-canvas: #FFFFFF;
+  --sb-surface: #FFFFFF;
+  --sb-subtle: #F5F5F4;
+  --sb-border: #1C1917;
+  --sb-border-width: 2px;
+  --sb-ink-primary: #000000;
+  --sb-ink-secondary: #1C1917;
+  --sb-brand-primary: #0B4642;
+  --sb-brand-primary-hover: #062D2A;
+  --sb-brand-primary-soft: #E6F4F1;
+  --sb-brand-accent: #9A3412;
+  --sb-brand-accent-soft: #FFEDE9;
+  --sb-brand-accent-ink: #000000;
+  --sb-status-success: #0F5132;
+  --sb-status-success-bg: #DCFCE7;
+  --sb-status-warning: #78350F;
+  --sb-status-warning-bg: #FEF3C7;
+  --sb-status-danger: #991B1B;
+  --sb-status-danger-bg: #FEE2E2;
+}
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--sb-canvas);
+    color: var(--sb-ink-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--sb-canvas);
+    color: var(--sb-ink-primary);
+  }
+}
+
+.font-editorial {
+  font-family: 'Fraunces', Georgia, serif;
+}
+
+.font-ui {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.sb-card {
+  background-color: var(--sb-surface);
+  border: var(--sb-border-width) solid var(--sb-border);
+  border-radius: 12px;
+}
+
+.sb-input {
+  background-color: var(--sb-surface);
+  border: var(--sb-border-width) solid var(--sb-border);
+  border-radius: 12px;
+  color: var(--sb-ink-primary);
+}
+
+.sb-input:focus {
+  outline: none;
+  border-color: var(--sb-brand-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sb-brand-primary) 22%, transparent);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

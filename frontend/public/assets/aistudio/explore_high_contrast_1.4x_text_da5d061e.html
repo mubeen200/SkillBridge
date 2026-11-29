@@ -1,0 +1,263 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explore (High-Contrast Mode) — SkillBridge</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#115E59',
+        'primary-hc': '#0B4642',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#00504B',
+        'primary-container': '#ABEFE8',
+        'on-primary-container': '#00201E',
+        'primary-soft': '#E6F4F1',
+        'on-primary-soft': '#115E59',
+        'terracotta': '#C2593F',
+        'on-terracotta': '#0A0A0A',
+        'terracotta-container': '#FFEDE9',
+        'on-terracotta-container': '#611201',
+        'surface': '#FAF8F5',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F2F0ED',
+        'on-surface': '#1C1917',
+        'on-surface-variant': '#57534E',
+        'outline': '#777775',
+        'outline-variant': '#E6E1D8',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'success': '#115E59',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'confirmed': '#15803D',
+        'confirmed-container': '#DCFCE7',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'display-md': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-white text-black font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-white flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header + High-Contrast Search & Filter -->
+    <header class="bg-white border-b-2 border-on-surface px-gutter-md pt-gutter-md pb-gutter-md flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <h1 class="font-headline text-[30px] leading-tight font-semibold text-black">
+          Explore
+        </h1>
+
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-hc text-white border-2 border-on-surface font-label text-[14px] font-bold shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">contrast</span>
+          <span>AAA • 1.4x</span>
+        </span>
+      </div>
+
+      <!-- High-Contrast Search Bar + Filter Button (56px touch targets) -->
+      <div class="flex items-center gap-gutter-sm">
+        <div class="relative flex-1 min-w-0">
+          <label for="hc-search" class="sr-only">Search skills or mentors</label>
+          <span class="material-symbols-outlined text-[24px] text-black absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+          <input id="hc-search" type="search" placeholder="Search skills..." class="w-full min-h-[56px] pl-12 pr-3 rounded-md bg-white border-2 border-on-surface font-body text-[18px] leading-snug font-medium text-black placeholder:text-black focus:outline-none focus:ring-4 focus:ring-primary-hc">
+        </div>
+
+        <button type="button" class="inline-flex items-center justify-center gap-1.5 min-h-[56px] px-4 rounded-md bg-primary-hc text-white border-2 border-on-surface font-label text-[17px] font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black shrink-0">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">tune</span>
+          <span>Filter</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content: 2 Large Readable Skill Cards -->
+    <main class="flex-1 px-gutter-md py-gutter-md flex flex-col gap-gutter-md">
+
+      <!-- Card 1 -->
+      <article class="w-full bg-white border-2 border-on-surface rounded-md p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDKc82JzHK4lzKKkQnrQyh6yBe7O08vDgofypNB_N0SrAg_jqncCh4qR5M_fynp3lEIPiGGDrFjpd7Zbkzs8Rx26lZe-aEZNh5vfEvQgVAxv2sh5PrLvmATAJLkzEMqgor8bep_tV5vnEWnqs1PKF73a1owJJeSTYqGtibXzEldgkQjOmNDK9CNyTKGKsBLDqGes4GtRFFkfOsme8ods2ey5fc2JJxQX-6t5_bAETIMRomy9pfB" alt="Amina Tariq" class="w-14 h-14 rounded-full object-cover border-2 border-on-surface shrink-0">
+          <div class="flex flex-col min-w-0">
+            <span class="font-title text-[19px] leading-snug font-bold text-black">Amina Tariq</span>
+            <span class="inline-flex items-center gap-1 font-label text-[16px] leading-snug font-bold text-black">
+              <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span>4.9 • 14 sessions</span>
+            </span>
+          </div>
+        </div>
+
+        <h2 class="font-headline text-[24px] leading-snug font-semibold text-black">
+          Intro to Figma Auto Layout
+        </h2>
+
+        <!-- Bold High-Contrast Tags -->
+        <div class="flex flex-wrap gap-2 pt-gutter-sm border-t-2 border-on-surface">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border-2 border-on-surface font-label text-[16px] font-bold text-black">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">videocam</span>
+            <span>Online</span>
+          </span>
+
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border-2 border-on-surface font-label text-[16px] font-bold text-black">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">closed_caption</span>
+            <span>Captioned Video</span>
+          </span>
+
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border-2 border-on-surface font-label text-[16px] font-bold text-black">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">translate</span>
+            <span>Urdu / English</span>
+          </span>
+        </div>
+
+        <button type="button" class="w-full inline-flex items-center justify-center gap-2 min-h-[56px] px-4 rounded-md bg-primary-hc text-white border-2 border-on-surface font-label text-[18px] font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black">
+          <span>View Skill Details</span>
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_forward</span>
+        </button>
+      </article>
+
+      <!-- Card 2 -->
+      <article class="w-full bg-white border-2 border-on-surface rounded-md p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCr2NkgEbJPHBHRkt2nNw_XXBKF_Dsp6orwwEg53iF1mUKeLwHbMdLEF5JUlIpcfy_yME3JulktYicc3D4PlOOV-6SUQlAnf0WSHC7M_S8Ppi207gV41huIVgii6O4FROxzAOicz4z5wTdC_KZ9MFXq9YNBp8fmI5UNHwtEGHQmxww9CQCOZYuPC7RPKU4cPN6IDEEFKW515DP_ftHJ0PEFo8ryc669M_gPg8Jrv0Km3cIfI_k_" alt="Daniel Okafor" class="w-14 h-14 rounded-full object-cover border-2 border-on-surface shrink-0">
+          <div class="flex flex-col min-w-0">
+            <span class="font-title text-[19px] leading-snug font-bold text-black">Daniel Okafor</span>
+            <span class="inline-flex items-center gap-1 font-label text-[16px] leading-snug font-bold text-black">
+              <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span>4.8 • 22 sessions</span>
+            </span>
+          </div>
+        </div>
+
+        <h2 class="font-headline text-[24px] leading-snug font-semibold text-black">
+          Python Programming Basics
+        </h2>
+
+        <!-- Bold High-Contrast Tags -->
+        <div class="flex flex-wrap gap-2 pt-gutter-sm border-t-2 border-on-surface">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border-2 border-on-surface font-label text-[16px] font-bold text-black">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">videocam</span>
+            <span>Online</span>
+          </span>
+
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border-2 border-on-surface font-label text-[16px] font-bold text-black">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chat</span>
+            <span>Text-Friendly</span>
+          </span>
+
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border-2 border-on-surface font-label text-[16px] font-bold text-black">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">translate</span>
+            <span>English</span>
+          </span>
+        </div>
+
+        <button type="button" class="w-full inline-flex items-center justify-center gap-2 min-h-[56px] px-4 rounded-md bg-primary-hc text-white border-2 border-on-surface font-label text-[18px] font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black">
+          <span>View Skill Details</span>
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_forward</span>
+        </button>
+      </article>
+
+    </main>
+
+    <!-- 4-Tab Bottom Navigation Bar with Bold Outlines (56px touch targets) -->
+    <nav aria-label="Main navigation" class="bg-white border-t-2 border-on-surface px-2 py-2">
+      <div class="grid grid-cols-4 gap-1.5 items-center">
+        <a href="#explore" aria-current="page" class="flex flex-col items-center justify-center gap-1 min-h-[56px] rounded-md bg-primary-hc text-white border-2 border-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-black">
+          <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">explore</span>
+          <span class="font-label text-[13px] font-bold">Explore</span>
+        </a>
+
+        <a href="#sessions" class="flex flex-col items-center justify-center gap-1 min-h-[56px] rounded-md bg-white text-black border-2 border-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-hc">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">calendar_month</span>
+          <span class="font-label text-[13px] font-bold">Sessions</span>
+        </a>
+
+        <a href="#messages" class="flex flex-col items-center justify-center gap-1 min-h-[56px] rounded-md bg-white text-black border-2 border-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-hc">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">chat_bubble_outline</span>
+          <span class="font-label text-[13px] font-bold">Messages</span>
+        </a>
+
+        <a href="#profile" class="flex flex-col items-center justify-center gap-1 min-h-[56px] rounded-md bg-white text-black border-2 border-on-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary-hc">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">person</span>
+          <span class="font-label text-[13px] font-bold">Profile</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+
+</body></html>

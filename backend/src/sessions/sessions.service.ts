@@ -5,12 +5,28 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { NotificationType, SessionStatus } from '@prisma/client';
+import { serializeSession } from '../common/serializers/api.serializers';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateSessionDto,
   FilterSessionsQueryDto,
   RescheduleSessionDto,
 } from './dto/sessions.dto';
+
+const SESSION_INCLUDE = {
+  skillListing: {
+    select: {
+      id: true,
+      title: true,
+      category: true,
+      durationMins: true,
+      accessibilityTags: true,
+    },
+  },
+  mentor: { select: { id: true, fullName: true, avatarUrl: true } },
+  learner: { select: { id: true, fullName: true, avatarUrl: true } },
+  review: { select: { id: true, rating: true } },
+};
 
 @Injectable()
 export class SessionsService {
@@ -42,11 +58,7 @@ export class SessionsService {
         mode: dto.mode ?? listing.mode,
         note: dto.note,
       },
-      include: {
-        skillListing: { select: { id: true, title: true, durationMins: true } },
-        mentor: { select: { id: true, fullName: true, avatarUrl: true } },
-        learner: { select: { id: true, fullName: true, avatarUrl: true } },
-      },
+      include: SESSION_INCLUDE,
     });
 
     await this.prisma.notification.create({
@@ -54,47 +66,39 @@ export class SessionsService {
         userId: listing.mentorId,
         type: NotificationType.SESSION_REQUEST,
         title: `New ${dto.isSwap ? 'skill swap' : 'session'} request from ${learner?.fullName ?? 'a learner'}`,
-        body: dto.isSwap && dto.offeredSwapTitle
-          ? `${listing.title} ↔ ${dto.offeredSwapTitle}`
-          : listing.title,
+        body:
+          dto.isSwap && dto.offeredSwapTitle
+            ? `${listing.title} ↔ ${dto.offeredSwapTitle}`
+            : listing.title,
         referenceId: session.id,
       },
     });
 
-    return session;
+    return serializeSession(session);
   }
 
   async findMine(userId: string, query: FilterSessionsQueryDto) {
-    return this.prisma.session.findMany({
+    const rows = await this.prisma.session.findMany({
       where: {
         OR: [{ mentorId: userId }, { learnerId: userId }],
         ...(query.status ? { status: query.status } : {}),
       },
       orderBy: { scheduledAt: 'asc' },
-      include: {
-        skillListing: { select: { id: true, title: true, category: true, durationMins: true, accessibilityTags: true } },
-        mentor: { select: { id: true, fullName: true, avatarUrl: true } },
-        learner: { select: { id: true, fullName: true, avatarUrl: true } },
-        review: { select: { id: true, rating: true } },
-      },
+      include: SESSION_INCLUDE,
     });
+    return rows.map(serializeSession);
   }
 
   async findOne(id: string, userId: string) {
     const session = await this.prisma.session.findUnique({
       where: { id },
-      include: {
-        skillListing: true,
-        mentor: { select: { id: true, fullName: true, avatarUrl: true, city: true } },
-        learner: { select: { id: true, fullName: true, avatarUrl: true, city: true } },
-        review: true,
-      },
+      include: SESSION_INCLUDE,
     });
     if (!session) throw new NotFoundException('Session not found');
     if (session.mentorId !== userId && session.learnerId !== userId) {
       throw new ForbiddenException('You do not have access to this session');
     }
-    return session;
+    return serializeSession(session);
   }
 
   async accept(id: string, mentorId: string) {
@@ -107,10 +111,12 @@ export class SessionsService {
       where: { id },
       data: {
         status: SessionStatus.ACCEPTED,
-        meetingLink: session.mode !== 'IN_PERSON'
-          ? `https://meet.jit.si/skillbridge-${session.id.slice(-8)}`
-          : null,
+        meetingLink:
+          session.mode !== 'IN_PERSON'
+            ? `https://meet.jit.si/skillbridge-${session.id.slice(-8)}`
+            : null,
       },
+      include: SESSION_INCLUDE,
     });
 
     await this.prisma.notification.create({
@@ -123,7 +129,7 @@ export class SessionsService {
       },
     });
 
-    return updated;
+    return serializeSession(updated);
   }
 
   async decline(id: string, mentorId: string) {
@@ -135,6 +141,7 @@ export class SessionsService {
     const updated = await this.prisma.session.update({
       where: { id },
       data: { status: SessionStatus.DECLINED },
+      include: SESSION_INCLUDE,
     });
 
     await this.prisma.notification.create({
@@ -147,7 +154,7 @@ export class SessionsService {
       },
     });
 
-    return updated;
+    return serializeSession(updated);
   }
 
   async reschedule(id: string, userId: string, dto: RescheduleSessionDto) {
@@ -158,6 +165,7 @@ export class SessionsService {
         scheduledAt: new Date(dto.scheduledAt),
         rescheduleNote: dto.rescheduleNote,
       },
+      include: SESSION_INCLUDE,
     });
 
     const otherUserId = session.mentorId === userId ? session.learnerId : session.mentorId;
@@ -171,22 +179,22 @@ export class SessionsService {
       },
     });
 
-    return updated;
+    return serializeSession(updated);
   }
 
   async complete(id: string, userId: string) {
     const session = await this.getOwnedSession(id, userId, 'either');
     if (session.status === SessionStatus.COMPLETED) {
-      return session;
+      return serializeSession(session);
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const done = await tx.session.update({
         where: { id },
         data: { status: SessionStatus.COMPLETED },
+        include: SESSION_INCLUDE,
       });
 
-      // Award +1 Skill Credit to Mentor
       await tx.user.update({
         where: { id: session.mentorId },
         data: { skillCredits: { increment: 1 } },
@@ -200,7 +208,6 @@ export class SessionsService {
         },
       });
 
-      // Deduct 1 Skill Credit from Learner if not a direct 1-on-1 swap
       if (!session.isSwap) {
         await tx.user.update({
           where: { id: session.learnerId },
@@ -216,7 +223,6 @@ export class SessionsService {
         });
       }
 
-      // Award "First Swap" badge if applicable
       if (session.isSwap) {
         await tx.userBadge.upsert({
           where: { userId_badgeKey: { userId: session.mentorId, badgeKey: 'FIRST_SWAP' } },
@@ -243,25 +249,23 @@ export class SessionsService {
       },
     });
 
-    return updated;
+    return serializeSession(updated);
   }
 
   async cancel(id: string, userId: string) {
     await this.getOwnedSession(id, userId, 'either');
-    return this.prisma.session.update({
+    const updated = await this.prisma.session.update({
       where: { id },
       data: { status: SessionStatus.CANCELLED },
+      include: SESSION_INCLUDE,
     });
+    return serializeSession(updated);
   }
 
   private async getOwnedSession(id: string, userId: string, role: 'mentor' | 'learner' | 'either') {
     const session = await this.prisma.session.findUnique({
       where: { id },
-      include: {
-        mentor: { select: { id: true, fullName: true } },
-        learner: { select: { id: true, fullName: true } },
-        skillListing: { select: { id: true, title: true } },
-      },
+      include: SESSION_INCLUDE,
     });
     if (!session) throw new NotFoundException('Session not found');
     if (role === 'mentor' && session.mentorId !== userId) {

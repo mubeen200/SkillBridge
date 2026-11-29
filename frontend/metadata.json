@@ -1,0 +1,6 @@
+{
+  "name": "SkillBridge",
+  "description": "Community Skill-Sharing and Learning Platform with inclusive accessibility modes, 1-on-1 skill swaps, in-app messaging, and community requests.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

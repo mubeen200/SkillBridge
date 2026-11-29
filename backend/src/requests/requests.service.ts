@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { RequestStatus } from '@prisma/client';
+import { serializeCommunityRequest } from '../common/serializers/api.serializers';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateCommunityRequestDto,
@@ -11,7 +12,7 @@ export class RequestsService {
   constructor(private prisma: PrismaService) {}
 
   async findAllOpen() {
-    return this.prisma.communityRequest.findMany({
+    const rows = await this.prisma.communityRequest.findMany({
       where: { status: RequestStatus.OPEN },
       orderBy: { createdAt: 'desc' },
       include: {
@@ -20,15 +21,17 @@ export class RequestsService {
         },
       },
     });
+    return rows.map(serializeCommunityRequest);
   }
 
   async create(learnerId: string, dto: CreateCommunityRequestDto) {
-    return this.prisma.communityRequest.create({
+    const created = await this.prisma.communityRequest.create({
       data: { learnerId, ...dto },
       include: {
         learner: { select: { id: true, fullName: true, avatarUrl: true } },
       },
     });
+    return serializeCommunityRequest(created);
   }
 
   async updateStatus(id: string, userId: string, dto: UpdateCommunityRequestStatusDto) {
@@ -37,6 +40,13 @@ export class RequestsService {
     if (req.learnerId !== userId) {
       throw new ForbiddenException('Only the requester can update status');
     }
-    return this.prisma.communityRequest.update({ where: { id }, data: { status: dto.status } });
+    const updated = await this.prisma.communityRequest.update({
+      where: { id },
+      data: { status: dto.status },
+      include: {
+        learner: { select: { id: true, fullName: true, avatarUrl: true } },
+      },
+    });
+    return serializeCommunityRequest(updated);
   }
 }

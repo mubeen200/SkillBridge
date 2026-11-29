@@ -1,0 +1,1706 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ArrowRight,
+  Award,
+  Bell,
+  Bookmark,
+  Captions,
+  Check,
+  Clock,
+  Flag,
+  Globe,
+  HandHeart,
+  MapPin,
+  MessageSquare,
+  Plus,
+  Search,
+  ShieldCheck,
+  SlidersHorizontal,
+  Star,
+  Video,
+  X,
+} from 'lucide-react';
+import { requestsApi, skillsApi, usersApi } from '../../api/endpoints';
+import { ApiError } from '../../api/client';
+import {
+  AppButton,
+  AppText,
+  Avatar,
+  EmptyState,
+  OfflineBanner,
+  TopBar,
+} from '../../components/Primitives';
+import { SkillCard } from '../../components/SkillCard';
+import { useAccessibility } from '../../context/AccessibilityContext';
+import { useAuth } from '../../context/AuthContext';
+import type {
+  CommunityRequest,
+  MentorPublicProfile,
+  SessionMode,
+  SkillLevel,
+  SkillListing,
+} from '../../types/api';
+import { formatLevelLabel, formatModeLabel, formatRelativeTime } from '../../utils/logic';
+
+export interface ExploreFiltersState {
+  search: string;
+  category: string;
+  mode: SessionMode | '';
+  level: SkillLevel | '';
+  language: string;
+  accessibilityTag: string;
+}
+
+const CATEGORIES = ['All', 'Design', 'Coding', 'Languages', 'Music', 'Cooking', 'Crafts'];
+const ACCESSIBILITY_OPTIONS = [
+  'Captioned Video',
+  'Text-Chat Friendly',
+  'Flexible Pacing',
+  'Screen-Reader Friendly',
+  'Audio-Only Option',
+  'Wheelchair Accessible',
+];
+const LANGUAGES = ['English', 'Urdu', 'Arabic', 'Spanish', 'French'];
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const TIMES = ['Morning', 'Afternoon', 'Evening'];
+
+/* -------------------------------------------------------------------------- */
+/* Screens 3 & 28: Explore Home Feed (adapts live to High-Contrast 1.4x)      */
+/* -------------------------------------------------------------------------- */
+export function ExploreHomeScreen({
+  filters,
+  onChangeFilters,
+  onOpenFilterModal,
+  onOpenSearch,
+  onSelectSkill,
+  onOpenCommunityRequests,
+  onOpenOfferSkill,
+  onOpenNotifications,
+  unreadNotifications,
+}: {
+  filters: ExploreFiltersState;
+  onChangeFilters: (next: ExploreFiltersState) => void;
+  onOpenFilterModal: () => void;
+  onOpenSearch: () => void;
+  onSelectSkill: (skill: SkillListing) => void;
+  onOpenCommunityRequests: () => void;
+  onOpenOfferSkill: () => void;
+  onOpenNotifications: () => void;
+  unreadNotifications: number;
+}) {
+  const { user } = useAuth();
+  const { theme, settings, scaled } = useAccessibility();
+  const [skills, setSkills] = useState<SkillListing[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [offlineError, setOfflineError] = useState<string | null>(null);
+
+  const loadSkills = useCallback(async () => {
+    setLoading(true);
+    setOfflineError(null);
+    try {
+      const data = await skillsApi.list({
+        search: filters.search || undefined,
+        category: filters.category === 'All' ? undefined : filters.category,
+        mode: filters.mode || undefined,
+        level: filters.level || undefined,
+        language: filters.language || undefined,
+        accessibilityTag: filters.accessibilityTag || undefined,
+      });
+      setSkills(data);
+    } catch (err) {
+      setOfflineError(err instanceof ApiError ? err.message : 'Unable to load skills.');
+    } finally {
+      setLoading(false);
+    }
+  }, [filters]);
+
+  useEffect(() => {
+    void loadSkills();
+  }, [loadSkills]);
+
+  const activeFilterCount = [
+    filters.mode,
+    filters.level,
+    filters.language,
+    filters.accessibilityTag,
+  ].filter(Boolean).length;
+
+  const isHC = settings.highContrast;
+
+  return (
+    <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
+      <header
+        className="sticky top-0 z-20 px-4 sm:px-6 pt-3 pb-3"
+        style={{
+          backgroundColor: theme.bgCanvas,
+          borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+        }}
+      >
+        <div className="max-w-5xl mx-auto flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <AppText variant="screenTitle" as="h1">
+                Explore Skills
+              </AppText>
+              <AppText variant="caption" muted>
+                Hi {user?.fullName.split(' ')[0] ?? 'there'} — discover mentors &amp; skill swaps
+              </AppText>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={onOpenOfferSkill}
+                className="inline-flex items-center gap-1.5 min-h-[48px] px-4 rounded-full font-semibold cursor-pointer"
+                style={{
+                  backgroundColor: theme.brandPrimary,
+                  color: '#FFFFFF',
+                  border: isHC ? '2px solid #1C1917' : 'none',
+                  fontSize: `${scaled(13)}px`,
+                }}
+              >
+                <Plus size={17} aria-hidden="true" />
+                <span>Offer Skill</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenNotifications}
+                aria-label={`Notifications${unreadNotifications > 0 ? ` (${unreadNotifications} unread)` : ''}`}
+                className="relative min-w-[48px] min-h-[48px] rounded-full flex items-center justify-center cursor-pointer"
+                style={{
+                  backgroundColor: theme.bgSurface,
+                  color: theme.inkPrimary,
+                  border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+                }}
+              >
+                <Bell size={20} aria-hidden="true" />
+                {unreadNotifications > 0 && (
+                  <span
+                    className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[11px] font-bold"
+                    style={{ backgroundColor: theme.brandAccent, color: '#FFFFFF' }}
+                  >
+                    {unreadNotifications}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onOpenSearch}
+              aria-label="Search skills, mentors, or topics"
+              className="sb-input flex-1 min-w-0 overflow-hidden flex items-center gap-2.5 px-3.5 text-left cursor-pointer"
+              style={{ color: filters.search ? theme.inkPrimary : theme.inkSecondary, fontSize: `${Math.min(18, scaled(15))}px` }}
+            >
+              <Search size={18} className="shrink-0" style={{ color: theme.inkSecondary }} aria-hidden="true" />
+              <span className="truncate block min-w-0">
+                {filters.search || 'Search skills, mentors, or languages…'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenFilterModal}
+              aria-label={`Filter skills${activeFilterCount ? ` (${activeFilterCount} active)` : ''}`}
+              className="relative inline-flex items-center justify-center gap-1.5 min-w-[48px] min-h-[48px] px-3.5 rounded-xl font-semibold cursor-pointer shrink-0"
+              style={{
+                backgroundColor: activeFilterCount > 0 ? theme.brandPrimary : theme.bgSurface,
+                color: activeFilterCount > 0 ? '#FFFFFF' : theme.inkPrimary,
+                border: `${theme.borderWidth}px solid ${activeFilterCount > 0 ? theme.brandPrimary : theme.borderHairline}`,
+                fontSize: `${scaled(14)}px`,
+              }}
+            >
+              <SlidersHorizontal size={18} aria-hidden="true" />
+              <span className="hidden sm:inline">Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full text-xs font-bold bg-white text-[#115E59]">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1" role="tablist" aria-label="Skill categories">
+            {CATEGORIES.map((cat) => {
+              const selected = filters.category === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => onChangeFilters({ ...filters, category: cat })}
+                  className="min-h-[40px] px-4 rounded-full font-semibold whitespace-nowrap cursor-pointer shrink-0"
+                  style={{
+                    backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+                    color: selected ? '#FFFFFF' : theme.inkPrimary,
+                    border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                    fontSize: `${scaled(13)}px`,
+                  }}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </header>
+
+      {offlineError && <OfflineBanner message={offlineError} onRetry={loadSkills} retrying={loading} />}
+
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+        <div
+          className="sb-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          style={{
+            backgroundColor: isHC ? '#FFFFFF' : theme.brandPrimarySoft,
+            border: `${theme.borderWidth}px solid ${isHC ? '#1C1917' : theme.brandPrimary}`,
+          }}
+        >
+          <div className="flex items-start gap-3">
+            <HandHeart size={22} style={{ color: theme.brandPrimary }} className="shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <AppText variant="cardTitle" as="h2">
+                Community Skill Requests
+              </AppText>
+              <AppText variant="caption" muted>
+                See what neighbors want to learn and offer to teach a session.
+              </AppText>
+            </div>
+          </div>
+          <AppButton variant={isHC ? 'primary' : 'secondary'} onClick={onOpenCommunityRequests}>
+            <span>Browse Requests</span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </AppButton>
+        </div>
+
+        {activeFilterCount > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <AppText variant="caption" muted>
+              Active filters:
+            </AppText>
+            {filters.mode && (
+              <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}>
+                {formatModeLabel(filters.mode)}
+              </span>
+            )}
+            {filters.level && (
+              <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}>
+                {formatLevelLabel(filters.level)}
+              </span>
+            )}
+            {filters.language && (
+              <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}>
+                {filters.language}
+              </span>
+            )}
+            {filters.accessibilityTag && (
+              <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}>
+                {filters.accessibilityTag}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                onChangeFilters({
+                  search: '',
+                  category: 'All',
+                  mode: '',
+                  level: '',
+                  language: '',
+                  accessibilityTag: '',
+                })
+              }
+              className="min-h-[36px] px-2.5 underline font-semibold cursor-pointer"
+              style={{ color: theme.brandAccentInk, fontSize: `${scaled(13)}px` }}
+            >
+              Reset all
+            </button>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-busy="true">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="sb-card p-5 h-52 animate-pulse" />
+            ))}
+          </div>
+        ) : skills.length === 0 ? (
+          <EmptyState
+            title="No skills match these filters"
+            description="Try clearing a filter or post a Community Request so local mentors know what you'd like to learn."
+            actionLabel="Post a Skill Request"
+            onAction={onOpenCommunityRequests}
+          />
+        ) : (
+          <section aria-label="Skill listings">
+            <div className="flex items-center justify-between mb-3">
+              <AppText variant="sectionHeader" as="h2">
+                {filters.category === 'All' ? 'Recommended for You' : `${filters.category} Skills`}
+              </AppText>
+              <AppText variant="caption" muted>
+                {skills.length} {skills.length === 1 ? 'skill' : 'skills'}
+              </AppText>
+            </div>
+            <div className={`grid grid-cols-1 ${isHC ? '' : 'md:grid-cols-2'} gap-4`}>
+              {skills.map((skill) => (
+                <SkillCard key={skill.id} skill={skill} onSelect={onSelectSkill} />
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 4: Inclusive Filter Modal                                           */
+/* -------------------------------------------------------------------------- */
+export function ExploreFilterModal({
+  filters,
+  onApply,
+  onClose,
+}: {
+  filters: ExploreFiltersState;
+  onApply: (next: ExploreFiltersState) => void;
+  onClose: () => void;
+}) {
+  const { theme, scaled } = useAccessibility();
+  const [draft, setDraft] = useState<ExploreFiltersState>(filters);
+
+  const modes: { value: SessionMode | ''; label: string }[] = [
+    { value: '', label: 'Any Mode' },
+    { value: 'ONLINE', label: 'Online' },
+    { value: 'IN_PERSON', label: 'In-Person' },
+    { value: 'BOTH', label: 'Online & In-Person' },
+  ];
+
+  const levels: { value: SkillLevel | ''; label: string }[] = [
+    { value: '', label: 'Any Level' },
+    { value: 'BEGINNER', label: 'Beginner' },
+    { value: 'INTERMEDIATE', label: 'Intermediate' },
+    { value: 'ADVANCED', label: 'Advanced' },
+    { value: 'ALL_LEVELS', label: 'All Levels' },
+  ];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="filter-modal-title"
+    >
+      <div
+        className="w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl overflow-hidden"
+        style={{
+          backgroundColor: theme.bgCanvas,
+          border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+        }}
+      >
+        <div
+          className="px-5 py-3 flex items-center justify-between"
+          style={{ borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+        >
+          <AppText id="filter-modal-title" variant="sectionHeader" as="h2">
+            Inclusive Filters
+          </AppText>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close filters"
+            className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-lg cursor-pointer"
+            style={{ color: theme.inkPrimary }}
+          >
+            <X size={22} />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-5">
+          <div className="flex flex-col gap-2">
+            <AppText variant="cardTitle" as="h3">
+              Session Mode
+            </AppText>
+            <div className="flex flex-wrap gap-2">
+              {modes.map((m) => {
+                const selected = draft.mode === m.value;
+                return (
+                  <button
+                    key={m.label}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setDraft({ ...draft, mode: m.value })}
+                    className="min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                      fontSize: `${scaled(13)}px`,
+                    }}
+                  >
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <AppText variant="cardTitle" as="h3">
+              Skill Level
+            </AppText>
+            <div className="flex flex-wrap gap-2">
+              {levels.map((l) => {
+                const selected = draft.level === l.value;
+                return (
+                  <button
+                    key={l.label}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setDraft({ ...draft, level: l.value })}
+                    className="min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                      fontSize: `${scaled(13)}px`,
+                    }}
+                  >
+                    {l.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <AppText variant="cardTitle" as="h3">
+              Spoken Language
+            </AppText>
+            <div className="flex flex-wrap gap-2">
+              {['', ...LANGUAGES].map((lang) => {
+                const selected = draft.language === lang;
+                return (
+                  <button
+                    key={lang || 'any'}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setDraft({ ...draft, language: lang })}
+                    className="min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                      fontSize: `${scaled(13)}px`,
+                    }}
+                  >
+                    {lang || 'Any Language'}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <AppText variant="cardTitle" as="h3">
+              Accessibility &amp; Communication Support
+            </AppText>
+            <div className="flex flex-wrap gap-2">
+              {['', ...ACCESSIBILITY_OPTIONS].map((tag) => {
+                const selected = draft.accessibilityTag === tag;
+                return (
+                  <button
+                    key={tag || 'any-a11y'}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setDraft({ ...draft, accessibilityTag: tag })}
+                    className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                      fontSize: `${scaled(13)}px`,
+                    }}
+                  >
+                    {selected && <Check size={14} aria-hidden="true" />}
+                    <span>{tag || 'Any Support'}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div
+          className="px-5 py-4 flex items-center gap-3"
+          style={{
+            backgroundColor: theme.bgSurface,
+            borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+          }}
+        >
+          <AppButton
+            variant="secondary"
+            onClick={() =>
+              setDraft({
+                ...draft,
+                mode: '',
+                level: '',
+                language: '',
+                accessibilityTag: '',
+              })
+            }
+          >
+            Reset
+          </AppButton>
+          <AppButton
+            fullWidth
+            onClick={() => {
+              onApply(draft);
+              onClose();
+            }}
+          >
+            Show Matching Skills
+          </AppButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 8: Active Search & Results                                          */
+/* -------------------------------------------------------------------------- */
+export function ActiveSearchScreen({
+  initialQuery,
+  onBack,
+  onSelectSkill,
+  onOpenCommunityRequests,
+}: {
+  initialQuery: string;
+  onBack: () => void;
+  onSelectSkill: (skill: SkillListing) => void;
+  onOpenCommunityRequests: () => void;
+}) {
+  const { theme, scaled } = useAccessibility();
+  const [query, setQuery] = useState(initialQuery);
+  const [results, setResults] = useState<SkillListing[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const quickChips = ['Figma', 'Arabic', 'Python', 'Guitar', 'Captioned Video', 'Urdu'];
+
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      try {
+        const data = await skillsApi.list({ search: query.trim() || undefined });
+        if (active) setResults(data);
+      } catch {
+        if (active) setResults([]);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }, 180);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [query]);
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar title="Search Skills" onBack={onBack} />
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
+        <div className="relative">
+          <Search
+            size={18}
+            className="absolute left-3.5 top-1/2 -translate-y-1/2"
+            style={{ color: theme.inkSecondary }}
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            autoFocus
+            aria-label="Search skills, mentors, or accessibility options"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search Python, Figma, Urdu, Guitar…"
+            className="sb-input w-full pl-11 pr-12"
+            style={{ fontSize: `${scaled(15)}px` }}
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
+              style={{ color: theme.inkSecondary }}
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {quickChips.map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              onClick={() => setQuery(chip)}
+              className="min-h-[40px] px-3.5 rounded-full font-medium cursor-pointer"
+              style={{
+                backgroundColor: theme.bgSurface,
+                color: theme.inkPrimary,
+                border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+                fontSize: `${scaled(13)}px`,
+              }}
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
+
+        {loading ? (
+          <AppText variant="body" muted>
+            Searching community listings…
+          </AppText>
+        ) : results.length === 0 ? (
+          <EmptyState
+            title={`No results for "${query}"`}
+            description="Can't find what you're hoping to learn? Post a request so community mentors can reach out."
+            actionLabel="Request This Skill"
+            onAction={onOpenCommunityRequests}
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {results.map((skill) => (
+              <SkillCard key={skill.id} skill={skill} onSelect={onSelectSkill} />
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 5: Skill Detail                                                     */
+/* -------------------------------------------------------------------------- */
+export function SkillDetailScreen({
+  skillId,
+  onBack,
+  onOpenMentor,
+  onRequestSession,
+}: {
+  skillId: string;
+  onBack: () => void;
+  onOpenMentor: (mentorId: string) => void;
+  onRequestSession: (skill: SkillListing, isSwap: boolean) => void;
+}) {
+  const { user } = useAuth();
+  const { theme, scaled } = useAccessibility();
+  const [skill, setSkill] = useState<SkillListing | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [bookmarkBusy, setBookmarkBusy] = useState(false);
+
+  const loadDetail = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await skillsApi.getById(skillId);
+      setSkill(data);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to load skill details.');
+    } finally {
+      setLoading(false);
+    }
+  }, [skillId]);
+
+  useEffect(() => {
+    void loadDetail();
+  }, [loadDetail]);
+
+  const handleBookmark = async () => {
+    if (!skill || bookmarkBusy) return;
+    setBookmarkBusy(true);
+    try {
+      const res = await skillsApi.toggleBookmark(skill.id);
+      setSkill({ ...skill, isBookmarked: res.bookmarked });
+    } finally {
+      setBookmarkBusy(false);
+    }
+  };
+
+  const isOwnListing = skill && user && skill.mentorId === user.id;
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar
+        title="Skill Details"
+        onBack={onBack}
+        rightAction={
+          skill && (
+            <button
+              type="button"
+              onClick={handleBookmark}
+              aria-label={skill.isBookmarked ? 'Remove from saved skills' : 'Save this skill'}
+              aria-pressed={Boolean(skill.isBookmarked)}
+              className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-lg cursor-pointer"
+              style={{ color: theme.brandPrimary }}
+            >
+              <Bookmark size={22} fill={skill.isBookmarked ? theme.brandPrimary : 'none'} />
+            </button>
+          )
+        }
+      />
+
+      {error && <OfflineBanner message={error} onRetry={loadDetail} retrying={loading} />}
+
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 pb-28 flex flex-col gap-5">
+        {loading || !skill ? (
+          <div className="sb-card p-6 h-72 animate-pulse" />
+        ) : (
+          <>
+            <section className="sb-card p-5 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="px-3 py-1 rounded-full font-semibold"
+                  style={{
+                    backgroundColor: theme.brandPrimarySoft,
+                    color: theme.brandPrimary,
+                    fontSize: `${scaled(12)}px`,
+                  }}
+                >
+                  {skill.category}
+                </span>
+                <span
+                  className="px-3 py-1 rounded-full font-semibold"
+                  style={{
+                    backgroundColor: theme.brandAccentSoft,
+                    color: theme.brandAccentInk,
+                    fontSize: `${scaled(12)}px`,
+                  }}
+                >
+                  {formatLevelLabel(skill.level)}
+                </span>
+              </div>
+
+              <AppText variant="screenTitle" as="h2">
+                {skill.title}
+              </AppText>
+
+              <button
+                type="button"
+                onClick={() => onOpenMentor(skill.mentorId)}
+                className="flex items-center justify-between gap-3 pt-3 mt-1 text-left cursor-pointer min-h-[56px]"
+                style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <Avatar src={skill.mentorAvatar} name={skill.mentorName} size={48} />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-semibold truncate" style={{ fontSize: `${scaled(15)}px` }}>
+                        {skill.mentorName}
+                      </span>
+                      {skill.mentorVerified && (
+                        <ShieldCheck size={16} style={{ color: theme.brandPrimary }} aria-label="Verified mentor" />
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                      <Star size={14} fill={theme.brandAccent} color={theme.brandAccent} aria-hidden="true" />
+                      <span>
+                        {skill.mentorRating.toFixed(1)} · {skill.mentorSessionsCount} sessions completed
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <span className="font-semibold shrink-0" style={{ color: theme.brandPrimary, fontSize: `${scaled(13)}px` }}>
+                  View Profile
+                </span>
+              </button>
+            </section>
+
+            <section className="sb-card p-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="flex items-start gap-2.5">
+                {skill.mode === 'IN_PERSON' ? (
+                  <MapPin size={19} style={{ color: theme.brandPrimary }} className="shrink-0 mt-0.5" aria-hidden="true" />
+                ) : (
+                  <Video size={19} style={{ color: theme.brandPrimary }} className="shrink-0 mt-0.5" aria-hidden="true" />
+                )}
+                <div>
+                  <AppText variant="caption" muted>
+                    Format
+                  </AppText>
+                  <AppText variant="cardTitle">{formatModeLabel(skill.mode)}</AppText>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <Clock size={19} style={{ color: theme.brandPrimary }} className="shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <AppText variant="caption" muted>
+                    Duration
+                  </AppText>
+                  <AppText variant="cardTitle">{skill.durationMins} mins</AppText>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <Globe size={19} style={{ color: theme.brandPrimary }} className="shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <AppText variant="caption" muted>
+                    Languages
+                  </AppText>
+                  <AppText variant="cardTitle">{skill.languages.join(', ')}</AppText>
+                </div>
+              </div>
+            </section>
+
+            <section className="sb-card p-5 flex flex-col gap-3">
+              <AppText variant="sectionHeader" as="h3">
+                What you will learn
+              </AppText>
+              <AppText variant="body">{skill.description}</AppText>
+              {skill.highlights?.length > 0 && (
+                <ul className="flex flex-col gap-2 mt-1">
+                  {skill.highlights.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Check size={17} style={{ color: theme.brandPrimary }} className="shrink-0 mt-1" aria-hidden="true" />
+                      <AppText variant="body">{item}</AppText>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="sb-card p-5 flex flex-col gap-3">
+              <div className="flex items-center gap-2">
+                <Captions size={20} style={{ color: theme.brandPrimary }} aria-hidden="true" />
+                <AppText variant="sectionHeader" as="h3">
+                  Accessibility &amp; Availability
+                </AppText>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {skill.accessibilityTags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="px-3 py-1.5 rounded-full font-medium"
+                    style={{
+                      backgroundColor: theme.brandPrimarySoft,
+                      color: theme.brandPrimary,
+                      fontSize: `${scaled(13)}px`,
+                    }}
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+              <AppText variant="caption" muted>
+                Usually available: {skill.availabilityDays.join(', ')} ({skill.availabilityTime.join(' / ')})
+              </AppText>
+            </section>
+
+            {skill.reviews && skill.reviews.length > 0 && (
+              <section className="sb-card p-5 flex flex-col gap-4">
+                <AppText variant="sectionHeader" as="h3">
+                  Learner Reviews ({skill.reviews.length})
+                </AppText>
+                {skill.reviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="pt-3 first:pt-0 flex flex-col gap-1.5"
+                    style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                        {rev.reviewerName}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-semibold" style={{ fontSize: `${scaled(13)}px` }}>
+                        <Star size={14} fill={theme.brandAccent} color={theme.brandAccent} aria-hidden="true" />
+                        {rev.rating.toFixed(1)}
+                      </span>
+                    </div>
+                    <AppText variant="body" muted>
+                      {rev.comment}
+                    </AppText>
+                  </div>
+                ))}
+              </section>
+            )}
+          </>
+        )}
+      </main>
+
+      {skill && !isOwnListing && (
+        <div
+          className="fixed bottom-0 left-0 right-0 z-30 px-4 py-3"
+          style={{
+            backgroundColor: theme.bgSurface,
+            borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+          }}
+        >
+          <div className="max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <AppButton variant="terracotta" fullWidth onClick={() => onRequestSession(skill, true)}>
+              Propose Skill Swap
+            </AppButton>
+            <AppButton fullWidth onClick={() => onRequestSession(skill, false)}>
+              Request Free Session
+            </AppButton>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 9: Public Mentor Profile                                            */
+/* -------------------------------------------------------------------------- */
+export function MentorProfileScreen({
+  mentorId,
+  onBack,
+  onSelectSkill,
+  onMessageMentor,
+  onReportMentor,
+}: {
+  mentorId: string;
+  onBack: () => void;
+  onSelectSkill: (skill: SkillListing) => void;
+  onMessageMentor: (mentorId: string, mentorName: string) => void;
+  onReportMentor: (mentorId: string, mentorName: string) => void;
+}) {
+  const { theme, scaled } = useAccessibility();
+  const [profile, setProfile] = useState<MentorPublicProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    usersApi
+      .getPublicProfile(mentorId)
+      .then((data) => {
+        if (active) setProfile(data);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [mentorId]);
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar
+        title="Mentor Profile"
+        onBack={onBack}
+        rightAction={
+          profile && (
+            <button
+              type="button"
+              onClick={() => onReportMentor(profile.user.id, profile.user.fullName)}
+              aria-label={`Report or block ${profile.user.fullName}`}
+              className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-lg cursor-pointer"
+              style={{ color: theme.inkSecondary }}
+            >
+              <Flag size={20} />
+            </button>
+          )
+        }
+      />
+
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+        {loading || !profile ? (
+          <div className="sb-card p-6 h-64 animate-pulse" />
+        ) : (
+          <>
+            <section className="sb-card p-5 flex flex-col gap-4">
+              <div className="flex items-center gap-4">
+                <Avatar src={profile.user.avatarUrl} name={profile.user.fullName} size={68} />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <AppText variant="screenTitle" as="h2">
+                      {profile.user.fullName}
+                    </AppText>
+                    {profile.user.verified && (
+                      <ShieldCheck size={20} style={{ color: theme.brandPrimary }} aria-label="Verified mentor" />
+                    )}
+                  </div>
+                  <AppText variant="caption" muted>
+                    {profile.user.city} · Speaks {profile.user.languages.join(', ')}
+                  </AppText>
+                </div>
+              </div>
+
+              <AppText variant="body">{profile.user.bio}</AppText>
+
+              <div
+                className="grid grid-cols-3 gap-2 pt-3 text-center"
+                style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+              >
+                <div>
+                  <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px` }}>
+                    {profile.user.stats.taughtCount}
+                  </div>
+                  <AppText variant="caption" muted>
+                    Taught
+                  </AppText>
+                </div>
+                <div>
+                  <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px` }}>
+                    {profile.user.stats.learnedCount}
+                  </div>
+                  <AppText variant="caption" muted>
+                    Learned
+                  </AppText>
+                </div>
+                <div>
+                  <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px` }}>
+                    {profile.user.stats.rating.toFixed(1)}★
+                  </div>
+                  <AppText variant="caption" muted>
+                    Rating
+                  </AppText>
+                </div>
+              </div>
+
+              <AppButton
+                fullWidth
+                onClick={() => onMessageMentor(profile.user.id, profile.user.fullName)}
+              >
+                <MessageSquare size={18} aria-hidden="true" />
+                <span>Message {profile.user.fullName.split(' ')[0]}</span>
+              </AppButton>
+            </section>
+
+            {profile.badges.length > 0 && (
+              <section className="sb-card p-5 flex flex-col gap-3">
+                <AppText variant="sectionHeader" as="h3">
+                  Community Badges
+                </AppText>
+                <div className="flex flex-wrap gap-2">
+                  {profile.badges
+                    .filter((b) => b.earned)
+                    .map((b) => (
+                      <span
+                        key={b.id}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold"
+                        style={{
+                          backgroundColor: theme.brandPrimarySoft,
+                          color: theme.brandPrimary,
+                          fontSize: `${scaled(13)}px`,
+                        }}
+                      >
+                        <Award size={15} aria-hidden="true" />
+                        <span>{b.title}</span>
+                      </span>
+                    ))}
+                </div>
+              </section>
+            )}
+
+            <section className="flex flex-col gap-3">
+              <AppText variant="sectionHeader" as="h3">
+                Skills Offered ({profile.listings.length})
+              </AppText>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {profile.listings.map((skill) => (
+                  <SkillCard key={skill.id} skill={skill} onSelect={onSelectSkill} />
+                ))}
+              </div>
+            </section>
+
+            {profile.reviews.length > 0 && (
+              <section className="sb-card p-5 flex flex-col gap-3">
+                <AppText variant="sectionHeader" as="h3">
+                  Reviews ({profile.reviews.length})
+                </AppText>
+                {profile.reviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="pt-3 first:pt-0 flex flex-col gap-1"
+                    style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                        {rev.reviewerName}
+                      </span>
+                      <span className="font-semibold" style={{ color: theme.brandAccentInk, fontSize: `${scaled(13)}px` }}>
+                        {rev.rating.toFixed(1)} ★
+                      </span>
+                    </div>
+                    <AppText variant="body" muted>
+                      {rev.comment}
+                    </AppText>
+                  </div>
+                ))}
+              </section>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screen 27: Community Skill Requests                                        */
+/* -------------------------------------------------------------------------- */
+export function CommunityRequestsScreen({
+  onBack,
+  onOpenChat,
+}: {
+  onBack: () => void;
+  onOpenChat: (otherUserId: string) => void;
+}) {
+  const { user } = useAuth();
+  const { theme, scaled } = useAccessibility();
+  const [requests, setRequests] = useState<CommunityRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showPostForm, setShowPostForm] = useState(false);
+  const [wantedSkill, setWantedSkill] = useState('');
+  const [category, setCategory] = useState('Languages');
+  const [offeredSwapSkill, setOfferedSwapSkill] = useState('');
+  const [mode, setMode] = useState<SessionMode>('ONLINE');
+  const [notes, setNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const loadRequests = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await requestsApi.list();
+      setRequests(data);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadRequests();
+  }, [loadRequests]);
+
+  const handlePostRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!wantedSkill.trim()) return;
+    setSubmitting(true);
+    try {
+      await requestsApi.create({
+        wantedSkill: wantedSkill.trim(),
+        category,
+        offeredSwapSkill: offeredSwapSkill.trim() || undefined,
+        mode,
+        languages: user?.languages ?? ['English'],
+        accessibilityNeeds: ['Captioned Video'],
+        notes: notes.trim() || undefined,
+      });
+      setWantedSkill('');
+      setOfferedSwapSkill('');
+      setNotes('');
+      setShowPostForm(false);
+      await loadRequests();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleOfferToTeach = async (req: CommunityRequest) => {
+    await requestsApi.updateStatus(req.id, 'MATCHED');
+    await loadRequests();
+    if (req.requesterId !== user?.id) {
+      onOpenChat(req.requesterId);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar
+        title="Community Requests"
+        onBack={onBack}
+        rightAction={
+          <AppButton onClick={() => setShowPostForm((p) => !p)}>
+            <Plus size={16} aria-hidden="true" />
+            <span>{showPostForm ? 'Cancel' : 'Post Request'}</span>
+          </AppButton>
+        }
+      />
+
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+        {showPostForm && (
+          <form onSubmit={handlePostRequest} className="sb-card p-5 flex flex-col gap-4">
+            <AppText variant="sectionHeader" as="h2">
+              Ask the community to teach a skill
+            </AppText>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="req-wanted" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                What do you want to learn?
+              </label>
+              <input
+                id="req-wanted"
+                required
+                value={wantedSkill}
+                onChange={(e) => setWantedSkill(e.target.value)}
+                placeholder="e.g. Conversational Urdu for beginners"
+                className="sb-input w-full px-4"
+                style={{ fontSize: `${scaled(15)}px` }}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="req-cat" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                  Category
+                </label>
+                <select
+                  id="req-cat"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="sb-input w-full px-3"
+                  style={{ fontSize: `${scaled(14)}px` }}
+                >
+                  {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="req-mode" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                  Preferred Mode
+                </label>
+                <select
+                  id="req-mode"
+                  value={mode}
+                  onChange={(e) => setMode(e.target.value as SessionMode)}
+                  className="sb-input w-full px-3"
+                  style={{ fontSize: `${scaled(14)}px` }}
+                >
+                  <option value="ONLINE">Online</option>
+                  <option value="IN_PERSON">In-Person</option>
+                  <option value="BOTH">Online &amp; In-Person</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="req-swap" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                Skill you can offer in return (Optional)
+              </label>
+              <input
+                id="req-swap"
+                value={offeredSwapSkill}
+                onChange={(e) => setOfferedSwapSkill(e.target.value)}
+                placeholder="e.g. Figma Portfolio Review"
+                className="sb-input w-full px-4"
+                style={{ fontSize: `${scaled(15)}px` }}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="req-notes" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                Helpful notes or pacing preferences
+              </label>
+              <textarea
+                id="req-notes"
+                rows={3}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Share your goals or preferred schedule…"
+                className="sb-input w-full px-4 py-3"
+                style={{ fontSize: `${scaled(14)}px` }}
+              />
+            </div>
+
+            <AppButton type="submit" fullWidth disabled={submitting}>
+              {submitting ? 'Publishing Request…' : 'Publish Community Request'}
+            </AppButton>
+          </form>
+        )}
+
+        {loading ? (
+          <div className="sb-card p-6 h-40 animate-pulse" />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {requests.map((req) => (
+              <article key={req.id} className="sb-card p-5 flex flex-col justify-between gap-4">
+                <div className="flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Avatar src={req.requesterAvatar} name={req.requesterName} size={40} />
+                      <div className="min-w-0">
+                        <div className="font-semibold truncate" style={{ fontSize: `${scaled(14)}px` }}>
+                          {req.requesterName}
+                        </div>
+                        <AppText variant="caption" muted>
+                          {formatRelativeTime(req.createdAt)} · {formatModeLabel(req.mode)}
+                        </AppText>
+                      </div>
+                    </div>
+                    <span
+                      className="px-2.5 py-1 rounded-full text-xs font-semibold shrink-0"
+                      style={{
+                        backgroundColor:
+                          req.status === 'MATCHED' ? theme.statusSuccessBg : theme.brandAccentSoft,
+                        color: req.status === 'MATCHED' ? theme.statusSuccess : theme.brandAccentInk,
+                      }}
+                    >
+                      {req.status === 'MATCHED' ? '✓ Matched' : 'Open'}
+                    </span>
+                  </div>
+
+                  <AppText variant="sectionHeader" as="h3">
+                    {req.wantedSkill}
+                  </AppText>
+
+                  {req.offeredSwapSkill && (
+                    <AppText variant="caption" muted>
+                      Can swap: <strong style={{ color: theme.inkPrimary }}>{req.offeredSwapSkill}</strong>
+                    </AppText>
+                  )}
+
+                  {req.notes && <AppText variant="body" muted>{req.notes}</AppText>}
+                </div>
+
+                {req.status === 'OPEN' && req.requesterId !== user?.id && (
+                  <AppButton variant="secondary" fullWidth onClick={() => handleOfferToTeach(req)}>
+                    I Can Teach This
+                  </AppButton>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Screens 12 & 13: Offer a Skill (Step 1 of 2 & Step 2 of 2)                 */
+/* -------------------------------------------------------------------------- */
+export function OfferSkillScreen({
+  onBack,
+  onCreated,
+}: {
+  onBack: () => void;
+  onCreated: (created: SkillListing) => void;
+}) {
+  const { theme, scaled } = useAccessibility();
+  const [step, setStep] = useState<1 | 2>(1);
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('Design');
+  const [level, setLevel] = useState<SkillLevel>('BEGINNER');
+  const [description, setDescription] = useState('');
+  const [mode, setMode] = useState<SessionMode>('ONLINE');
+  const [durationMins, setDurationMins] = useState(45);
+  const [languages, setLanguages] = useState<string[]>(['English']);
+  const [accessibilityTags, setAccessibilityTags] = useState<string[]>(['Captioned Video', 'Flexible Pacing']);
+  const [availabilityDays, setAvailabilityDays] = useState<string[]>(['Tue', 'Thu', 'Sat']);
+  const [availabilityTime, setAvailabilityTime] = useState<string[]>(['Evening']);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const toggle = (list: string[], value: string, setter: (v: string[]) => void) => {
+    setter(list.includes(value) ? list.filter((i) => i !== value) : [...list, value]);
+  };
+
+  const handleNext = () => {
+    setError(null);
+    if (!title.trim() || !description.trim()) {
+      setError('Please provide both a skill title and a brief description.');
+      return;
+    }
+    setStep(2);
+  };
+
+  const handlePublish = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const created = await skillsApi.create({
+        title: title.trim(),
+        category,
+        level,
+        description: description.trim(),
+        mode,
+        durationMins,
+        languages: languages.length ? languages : ['English'],
+        accessibilityTags,
+        availabilityDays: availabilityDays.length ? availabilityDays : ['Sat'],
+        availabilityTime: availabilityTime.length ? availabilityTime : ['Evening'],
+      });
+      onCreated(created);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to publish listing.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar
+        title={`Offer a Skill (${step} of 2)`}
+        onBack={step === 2 ? () => setStep(1) : onBack}
+      />
+      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+        <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: theme.borderHairline }}>
+          <div
+            className="h-full transition-all"
+            style={{ width: step === 1 ? '50%' : '100%', backgroundColor: theme.brandPrimary }}
+          />
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="px-4 py-3 rounded-lg"
+            style={{
+              backgroundColor: theme.statusDangerBg,
+              color: theme.statusDanger,
+              border: `${theme.borderWidth}px solid ${theme.statusDanger}`,
+              fontSize: `${scaled(13)}px`,
+            }}
+          >
+            {error}
+          </div>
+        )}
+
+        {step === 1 ? (
+          <div className="sb-card p-5 flex flex-col gap-4">
+            <AppText variant="sectionHeader" as="h2">
+              Basic Skill Details
+            </AppText>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="offer-title" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                Skill Title
+              </label>
+              <input
+                id="offer-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Accessible Web Forms Workshop"
+                className="sb-input w-full px-4"
+                style={{ fontSize: `${scaled(15)}px` }}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="offer-cat" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                  Category
+                </label>
+                <select
+                  id="offer-cat"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="sb-input w-full px-3"
+                  style={{ fontSize: `${scaled(14)}px` }}
+                >
+                  {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="offer-level" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                  Level
+                </label>
+                <select
+                  id="offer-level"
+                  value={level}
+                  onChange={(e) => setLevel(e.target.value as SkillLevel)}
+                  className="sb-input w-full px-3"
+                  style={{ fontSize: `${scaled(14)}px` }}
+                >
+                  <option value="BEGINNER">Beginner</option>
+                  <option value="INTERMEDIATE">Intermediate</option>
+                  <option value="ADVANCED">Advanced</option>
+                  <option value="ALL_LEVELS">All Levels</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="offer-desc" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                What will learners take away?
+              </label>
+              <textarea
+                id="offer-desc"
+                rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Describe your teaching style and what a learner will practice during the session…"
+                className="sb-input w-full px-4 py-3"
+                style={{ fontSize: `${scaled(14)}px` }}
+              />
+            </div>
+
+            <AppButton fullWidth size="lg" onClick={handleNext}>
+              <span>Next: Format &amp; Accessibility</span>
+              <ArrowRight size={18} aria-hidden="true" />
+            </AppButton>
+          </div>
+        ) : (
+          <form onSubmit={handlePublish} className="sb-card p-5 flex flex-col gap-5">
+            <AppText variant="sectionHeader" as="h2">
+              Format, Languages &amp; Accessibility
+            </AppText>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="offer-mode" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                  Session Mode
+                </label>
+                <select
+                  id="offer-mode"
+                  value={mode}
+                  onChange={(e) => setMode(e.target.value as SessionMode)}
+                  className="sb-input w-full px-3"
+                  style={{ fontSize: `${scaled(14)}px` }}
+                >
+                  <option value="ONLINE">Online</option>
+                  <option value="IN_PERSON">In-Person</option>
+                  <option value="BOTH">Online &amp; In-Person</option>
+                </select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="offer-duration" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+                  Session Length
+                </label>
+                <select
+                  id="offer-duration"
+                  value={durationMins}
+                  onChange={(e) => setDurationMins(Number(e.target.value))}
+                  className="sb-input w-full px-3"
+                  style={{ fontSize: `${scaled(14)}px` }}
+                >
+                  <option value={30}>30 minutes</option>
+                  <option value={45}>45 minutes</option>
+                  <option value={60}>60 minutes</option>
+                  <option value={90}>90 minutes</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <AppText variant="cardTitle" as="h3">
+                Languages
+              </AppText>
+              <div className="flex flex-wrap gap-2">
+                {LANGUAGES.map((lang) => {
+                  const selected = languages.includes(lang);
+                  return (
+                    <button
+                      key={lang}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => toggle(languages, lang, setLanguages)}
+                      className="min-h-[42px] px-3.5 rounded-full font-medium cursor-pointer"
+                      style={{
+                        backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+                        color: selected ? '#FFFFFF' : theme.inkPrimary,
+                        border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                        fontSize: `${scaled(13)}px`,
+                      }}
+                    >
+                      {lang}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <AppText variant="cardTitle" as="h3">
+                Accessibility Support Offered
+              </AppText>
+              <div className="flex flex-wrap gap-2">
+                {ACCESSIBILITY_OPTIONS.map((tag) => {
+                  const selected = accessibilityTags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => toggle(accessibilityTags, tag, setAccessibilityTags)}
+                      className="min-h-[42px] px-3.5 rounded-full font-medium cursor-pointer"
+                      style={{
+                        backgroundColor: selected ? theme.brandPrimarySoft : theme.bgSurface,
+                        color: selected ? theme.brandPrimary : theme.inkPrimary,
+                        border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                        fontSize: `${scaled(13)}px`,
+                      }}
+                    >
+                      {tag}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <AppText variant="cardTitle" as="h3">
+                Available Days &amp; Times
+              </AppText>
+              <div className="flex flex-wrap gap-1.5">
+                {DAYS.map((day) => {
+                  const selected = availabilityDays.includes(day);
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => toggle(availabilityDays, day, setAvailabilityDays)}
+                      className="min-w-[48px] min-h-[42px] px-3 rounded-lg font-semibold cursor-pointer"
+                      style={{
+                        backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+                        color: selected ? '#FFFFFF' : theme.inkPrimary,
+                        border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                        fontSize: `${scaled(13)}px`,
+                      }}
+                    >
+                      {day}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap gap-2 mt-1">
+                {TIMES.map((time) => {
+                  const selected = availabilityTime.includes(time);
+                  return (
+                    <button
+                      key={time}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => toggle(availabilityTime, time, setAvailabilityTime)}
+                      className="min-h-[42px] px-4 rounded-full font-medium cursor-pointer"
+                      style={{
+                        backgroundColor: selected ? theme.brandPrimarySoft : theme.bgSurface,
+                        color: selected ? theme.brandPrimary : theme.inkPrimary,
+                        border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                        fontSize: `${scaled(13)}px`,
+                      }}
+                    >
+                      {time}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <AppButton type="submit" fullWidth size="lg" disabled={submitting}>
+              {submitting ? 'Publishing Skill…' : 'Publish Skill Listing'}
+            </AppButton>
+          </form>
+        )}
+      </main>
+    </div>
+  );
+}

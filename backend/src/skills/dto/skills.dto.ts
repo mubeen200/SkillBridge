@@ -61,8 +61,7 @@ export class CreateSkillListingDto {
 
   @ApiPropertyOptional({ example: 'Evening' })
   @IsOptional()
-  @IsString()
-  availabilityTime?: string;
+  availabilityTime?: string | string[];
 }
 
 export class UpdateSkillListingDto {
@@ -118,8 +117,7 @@ export class UpdateSkillListingDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
-  availabilityTime?: string;
+  availabilityTime?: string | string[];
 
   @ApiPropertyOptional({ example: true })
   @IsOptional()

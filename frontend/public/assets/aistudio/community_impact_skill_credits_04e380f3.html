@@ -1,0 +1,256 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Community Impact — SkillBridge</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#115E59',
+        'primary-hc': '#0B4642',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#00504B',
+        'primary-container': '#ABEFE8',
+        'on-primary-container': '#00201E',
+        'primary-soft': '#E6F4F1',
+        'on-primary-soft': '#115E59',
+        'terracotta': '#C2593F',
+        'on-terracotta': '#0A0A0A',
+        'terracotta-container': '#FFEDE9',
+        'on-terracotta-container': '#611201',
+        'surface': '#FAF8F5',
+        'surface-container': '#FFFFFF',
+        'surface-container-low': '#F2F0ED',
+        'on-surface': '#1C1917',
+        'on-surface-variant': '#57534E',
+        'outline': '#777775',
+        'outline-variant': '#E6E1D8',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'success': '#115E59',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'confirmed': '#15803D',
+        'confirmed-container': '#DCFCE7',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'display-md': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-10 bg-surface border-b border-outline-variant px-page-margin py-gutter-xs flex items-center gap-gutter-xs">
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Back" class="inline-flex items-center justify-center min-w-[48px] min-h-[48px] -ml-gutter-sm rounded-md text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change shrink-0">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
+      </button>
+
+      <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Community Impact</h1>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-lg pb-gutter-xl">
+
+      <!-- Top Summary Card -->
+      <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="w-full bg-surface-container border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-1">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-primary">
+            4 Skill Credits Available
+          </h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+            Earn 1 credit every time you teach a session. Spend 1 credit to learn any skill.
+          </p>
+        </div>
+
+        <!-- Balanced Stat Blocks Separated by Hairline Divider -->
+        <div class="pt-gutter-sm border-t border-outline-variant grid grid-cols-2 divide-x divide-outline-variant">
+          <div class="flex flex-col gap-0.5 pr-gutter-sm">
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">12 Credits Earned</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Taught</span>
+          </div>
+          <div class="flex flex-col gap-0.5 pl-gutter-md">
+            <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">8 Credits Spent</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Learned</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Inclusive Community Badges (2-Column Flat Grid) -->
+      <section aria-labelledby="badges-heading" class="flex flex-col gap-gutter-sm">
+        <h2 id="badges-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">
+          Inclusive Community Badges
+        </h2>
+
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <!-- Badge 1 -->
+          <div class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="w-9 h-9 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">swap_horiz</span>
+            </span>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">First Swap</h3>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">
+              Completed your first 1-on-1 skill exchange
+            </p>
+          </div>
+
+          <!-- Badge 2 -->
+          <div class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="w-9 h-9 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">closed_caption</span>
+            </span>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Accessible Mentor</h3>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">
+              Hosted 5+ captioned or text-friendly sessions
+            </p>
+          </div>
+
+          <!-- Badge 3 -->
+          <div class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="w-9 h-9 rounded-full bg-terracotta-container text-terracotta flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+            </span>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">5-Star Helper</h3>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">
+              Maintained a 4.8+ community rating
+            </p>
+          </div>
+
+          <!-- Badge 4 -->
+          <div class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="w-9 h-9 rounded-full bg-primary-soft text-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">translate</span>
+            </span>
+            <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Multilingual Bridge</h3>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">
+              Taught in 2+ community languages
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recent Credit History -->
+      <section aria-labelledby="history-heading" class="flex flex-col gap-gutter-sm">
+        <h2 id="history-heading" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">
+          Recent Credit History
+        </h2>
+
+        <ul class="w-full bg-surface-container border border-outline-variant rounded-lg divide-y divide-outline-variant overflow-hidden">
+          <li class="px-gutter-md py-gutter-sm min-h-[56px] flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-confirmed shrink-0" aria-hidden="true">add_circle</span>
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Taught Python Basics</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Nov 27</span>
+              </div>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-confirmed shrink-0 tabular-nums">+1 Credit</span>
+          </li>
+
+          <li class="px-gutter-md py-gutter-sm min-h-[56px] flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-terracotta shrink-0" aria-hidden="true">remove_circle</span>
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Learned Figma Foundations</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Nov 24</span>
+              </div>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-terracotta-container shrink-0 tabular-nums">-1 Credit</span>
+          </li>
+
+          <li class="px-gutter-md py-gutter-sm min-h-[56px] flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-[20px] text-confirmed shrink-0" aria-hidden="true">add_circle</span>
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Taught Web Accessibility</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Nov 20</span>
+              </div>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-confirmed shrink-0 tabular-nums">+1 Credit</span>
+          </li>
+        </ul>
+      </section>
+
+    </main>
+
+  </div>
+
+
+</body></html>
