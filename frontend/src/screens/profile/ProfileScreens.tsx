@@ -128,7 +128,8 @@ export function MyProfileScreen({
   onSignOut: () => void;
 }) {
   const { user, refreshMe } = useAuth();
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
+  const isHC = settings.highContrast;
 
   useEffect(() => {
     void refreshMe();
@@ -141,36 +142,40 @@ export function MyProfileScreen({
       label: 'Edit Profile & Manage My Listings',
       sub: 'Update bio, languages, and active skills',
       icon: Edit3,
+      bg: '#E6F4F1',
+      fg: '#115E59',
       onClick: onOpenEditProfile,
     },
     {
       label: 'Saved Skills',
       sub: 'Your bookmarked mentors & sessions',
       icon: Bookmark,
+      bg: '#FFEDE9',
+      fg: '#C2593F',
       onClick: onOpenSavedSkills,
-    },
-    {
-      label: 'Community Impact & Skill Credits',
-      sub: `${user.availableCredits} credits available · View earned badges`,
-      icon: Coins,
-      onClick: onOpenCredits,
     },
     {
       label: 'Accessibility & Display Settings',
       sub: 'High-Contrast Mode, Large Text (1.0x–1.4x), Reduce Motion',
       icon: Accessibility,
+      bg: '#E0F2FE',
+      fg: '#0369A1',
       onClick: onOpenAccessibility,
     },
     {
       label: 'Notifications',
       sub: 'Session alerts and community updates',
       icon: Bell,
+      bg: '#FEF3C7',
+      fg: '#B45309',
       onClick: onOpenNotifications,
     },
     {
       label: 'Safety, Report & Blocked Users',
       sub: 'Privacy controls and community guidelines',
       icon: Shield,
+      bg: '#F2EFE9',
+      fg: '#1C1917',
       onClick: onOpenSafety,
     },
   ];
@@ -289,6 +294,46 @@ export function MyProfileScreen({
           </div>
         </section>
 
+        {/* Skill Credits Wallet Pass Card */}
+        <button
+          type="button"
+          onClick={onOpenCredits}
+          className="sb-card sb-card-interactive p-5 flex items-center justify-between gap-4 text-left cursor-pointer"
+          style={{
+            backgroundColor: isHC ? '#FFFFFF' : theme.brandPrimary,
+            color: isHC ? '#000000' : '#FFFFFF',
+            border: isHC ? '2px solid #1C1917' : '1px solid #0D4B47',
+          }}
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div
+              className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: isHC ? '#E6F4F1' : 'rgba(255,255,255,0.16)',
+                color: isHC ? '#000000' : '#FFFFFF',
+              }}
+            >
+              <Coins size={24} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold uppercase tracking-wider opacity-80">
+                Skill Credits Balance
+              </div>
+              <div
+                className="font-editorial font-bold leading-tight tabular-nums"
+                style={{ fontSize: `${scaled(22)}px` }}
+              >
+                {user.availableCredits} Credits Available
+              </div>
+              <div className="text-xs opacity-85 truncate mt-0.5">
+                View community impact &amp; earned badges
+              </div>
+            </div>
+          </div>
+          <ChevronRight size={22} className="shrink-0 opacity-90" aria-hidden="true" />
+        </button>
+
+        {/* iOS-Settings-Style Grouped Menu */}
         <section className="sb-card overflow-hidden flex flex-col">
           {menuRows.map((row, idx) => {
             const Icon = row.icon;
@@ -297,7 +342,7 @@ export function MyProfileScreen({
                 key={row.label}
                 type="button"
                 onClick={row.onClick}
-                className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left min-h-[64px] cursor-pointer transition-colors"
+                className="sb-pressable w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left min-h-[64px] cursor-pointer transition-colors"
                 style={{
                   borderTop: idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
                 }}
@@ -305,7 +350,11 @@ export function MyProfileScreen({
                 <div className="flex items-center gap-3.5 min-w-0">
                   <div
                     className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}
+                    style={{
+                      backgroundColor: isHC ? '#FFFFFF' : row.bg,
+                      color: isHC ? '#000000' : row.fg,
+                      border: isHC ? '2px solid #1C1917' : 'none',
+                    }}
                   >
                     <Icon size={20} aria-hidden="true" />
                   </div>

@@ -149,15 +149,16 @@ export function SignInScreen({
         <button
           type="button"
           onClick={onOpenAccessibility}
-          className="inline-flex items-center gap-2 min-h-[48px] px-3.5 rounded-full font-semibold cursor-pointer"
+          className="sb-pressable inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-full font-semibold cursor-pointer"
           style={{
             backgroundColor: theme.bgSurface,
             color: theme.brandPrimary,
             border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+            boxShadow: 'var(--sb-shadow-card)',
             fontSize: `${scaled(13)}px`,
           }}
         >
-          <Accessibility size={18} aria-hidden="true" />
+          <Accessibility size={17} aria-hidden="true" />
           <span>Display &amp; Text Size</span>
         </button>
       </div>
@@ -165,25 +166,26 @@ export function SignInScreen({
       <div className="w-full max-w-md mx-auto my-6">
         <div className="flex flex-col items-center text-center gap-3 mb-7">
           <div
-            className="w-16 h-16 rounded-2xl flex items-center justify-center"
+            className="w-18 h-18 rounded-3xl flex items-center justify-center"
             style={{
               backgroundColor: theme.bgSurface,
               border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+              boxShadow: 'var(--sb-shadow-float)',
             }}
           >
-            <SkillBridgeLogo size={42} />
+            <SkillBridgeLogo size={48} />
           </div>
           <AppText variant="screenTitle" as="h1">
             Welcome to SkillBridge
           </AppText>
-          <AppText variant="body" muted>
+          <AppText variant="body" muted className="max-w-xs">
             Swap practical skills and learn with welcoming community mentors — no fees, just shared craft.
           </AppText>
         </div>
 
         <form
           onSubmit={handleSubmit}
-          className="sb-card p-5 sm:p-6 flex flex-col gap-4"
+          className="flex flex-col gap-4"
           noValidate
         >
           {error && (
