@@ -120,33 +120,42 @@ export function MessagesInboxScreen({
             onAction={onExplore}
           />
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="sb-card overflow-hidden divide-y" style={{ borderColor: theme.borderHairline }}>
             {filtered.map((conv) => (
               <button
                 key={conv.otherUser.id}
                 type="button"
                 onClick={() => onOpenThread(conv.otherUser.id)}
-                className="sb-card p-4 flex items-start gap-3.5 text-left cursor-pointer min-h-[76px]"
+                className="sb-pressable w-full p-4 flex items-center gap-3.5 text-left cursor-pointer min-h-[78px] transition-colors"
+                style={{
+                  backgroundColor: conv.unreadCount > 0 ? theme.brandPrimarySoft : theme.bgSurface,
+                  borderColor: theme.borderHairline,
+                }}
               >
-                <Avatar src={conv.otherUser.avatarUrl} name={conv.otherUser.fullName} size={48} />
-                <div className="flex-1 min-w-0 flex flex-col gap-1">
+                <div className="relative shrink-0">
+                  <Avatar src={conv.otherUser.avatarUrl} name={conv.otherUser.fullName} size={50} />
+                  {conv.unreadCount > 0 && (
+                    <span
+                      className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white"
+                      style={{ backgroundColor: theme.brandAccent }}
+                      aria-hidden="true"
+                    />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold truncate" style={{ fontSize: `${scaled(15)}px` }}>
+                    <span className="font-semibold truncate" style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>
                       {conv.otherUser.fullName}
                     </span>
-                    <span className="shrink-0" style={{ fontSize: `${scaled(12)}px`, color: theme.inkSecondary }}>
+                    <span className="shrink-0 tabular-nums" style={{ fontSize: `${scaled(12)}px`, color: conv.unreadCount > 0 ? theme.brandPrimary : theme.inkSecondary, fontWeight: conv.unreadCount > 0 ? 600 : 400 }}>
                       {formatRelativeTime(conv.lastMessage.createdAt)}
                     </span>
                   </div>
 
                   {conv.session && (
                     <span
-                      className="self-start px-2.5 py-0.5 rounded-full font-medium truncate max-w-full"
-                      style={{
-                        backgroundColor: theme.brandPrimarySoft,
-                        color: theme.brandPrimary,
-                        fontSize: `${scaled(12)}px`,
-                      }}
+                      className="text-xs font-semibold truncate"
+                      style={{ color: theme.brandPrimary }}
                     >
                       {conv.session.skillTitle}
                     </span>
@@ -156,7 +165,7 @@ export function MessagesInboxScreen({
                     <p
                       className="truncate"
                       style={{
-                        fontSize: `${scaled(14)}px`,
+                        fontSize: `${scaled(13.5)}px`,
                         color: conv.unreadCount > 0 ? theme.inkPrimary : theme.inkSecondary,
                         fontWeight: conv.unreadCount > 0 ? 600 : 400,
                       }}
@@ -165,7 +174,7 @@ export function MessagesInboxScreen({
                     </p>
                     {conv.unreadCount > 0 && (
                       <span
-                        className="min-w-[22px] h-[22px] px-1.5 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                        className="min-w-[20px] h-[20px] px-1.5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
                         style={{ backgroundColor: theme.brandAccent, color: '#FFFFFF' }}
                       >
                         {conv.unreadCount}
@@ -333,25 +342,28 @@ export function ChatThreadScreen({
             return (
               <div
                 key={msg.id}
-                className={`flex flex-col max-w-[85%] sm:max-w-[72%] ${
+                className={`flex flex-col max-w-[82%] sm:max-w-[70%] ${
                   isMine ? 'self-end items-end' : 'self-start items-start'
                 }`}
               >
                 <div
-                  className="px-4 py-3 rounded-2xl"
+                  className={`px-4 py-2.5 ${
+                    isMine ? 'rounded-2xl rounded-br-sm' : 'rounded-2xl rounded-bl-sm'
+                  }`}
                   style={{
                     backgroundColor: isMine ? theme.brandPrimary : theme.bgSurface,
                     color: isMine ? '#FFFFFF' : theme.inkPrimary,
                     border: isMine
                       ? `${theme.borderWidth}px solid ${theme.brandPrimary}`
                       : `${theme.borderWidth}px solid ${theme.borderHairline}`,
+                    boxShadow: 'var(--sb-shadow-card)',
                     fontSize: `${scaled(15)}px`,
                     lineHeight: 1.45,
                   }}
                 >
                   {msg.body}
                 </div>
-                <span className="mt-1 px-1" style={{ fontSize: `${scaled(11)}px`, color: theme.inkSecondary }}>
+                <span className="mt-1 px-1.5" style={{ fontSize: `${scaled(11)}px`, color: theme.inkSecondary }}>
                   {formatRelativeTime(msg.createdAt)}
                 </span>
               </div>
@@ -363,20 +375,19 @@ export function ChatThreadScreen({
 
       <form
         onSubmit={handleSend}
-        className="sticky bottom-0 z-20 px-4 sm:px-6 py-3"
+        className="sb-header-glass sticky bottom-0 z-20 px-4 sm:px-6 pt-2.5 pb-safe"
         style={{
-          backgroundColor: theme.bgSurface,
           borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}`,
         }}
       >
-        <div className="max-w-3xl mx-auto flex items-center gap-2">
+        <div className="max-w-3xl mx-auto flex items-center gap-2 pb-1">
           <input
             type="text"
             aria-label="Write a message"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Write a kind, clear message…"
-            className="sb-input flex-1 px-4"
+            placeholder="Message…"
+            className="sb-input flex-1 px-4 rounded-full!"
             style={{ fontSize: `${scaled(15)}px` }}
           />
           <AppButton type="submit" disabled={!draft.trim() || sending} ariaLabel="Send message">

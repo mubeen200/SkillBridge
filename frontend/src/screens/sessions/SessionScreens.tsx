@@ -28,11 +28,37 @@ import type { SessionItem, SessionMode, SkillListing } from '../../types/api';
 import { formatModeLabel, formatSessionDate, isSafeUrl } from '../../utils/logic';
 
 const TIME_SLOTS = [
-  { label: 'Thu, May 14 · 6:00 PM', iso: '2026-05-14T18:00:00.000Z' },
-  { label: 'Sat, May 16 · 11:00 AM', iso: '2026-05-16T11:00:00.000Z' },
-  { label: 'Sun, May 17 · 4:30 PM', iso: '2026-05-17T16:30:00.000Z' },
-  { label: 'Tue, May 19 · 7:00 PM', iso: '2026-05-19T19:00:00.000Z' },
+  { label: '10:00 AM', hour: 10, minute: 0 },
+  { label: '2:00 PM', hour: 14, minute: 0 },
+  { label: '5:30 PM', hour: 17, minute: 30 },
+  { label: '7:30 PM', hour: 19, minute: 30 },
 ];
+
+function getUpcomingDays(count = 5) {
+  const days: { key: string; weekday: string; dayNum: string; monthShort: string; date: Date }[] = [];
+  const base = new Date();
+  for (let i = 1; i <= count; i++) {
+    const d = new Date(base);
+    d.setDate(base.getDate() + i);
+    days.push({
+      key: d.toISOString().slice(0, 10),
+      weekday: d.toLocaleDateString('en-US', { weekday: 'short' }),
+      dayNum: String(d.getDate()).padStart(2, '0'),
+      monthShort: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+      date: d,
+    });
+  }
+  return days;
+}
+
+function getDateBadgeParts(iso: string) {
+  const d = new Date(iso);
+  return {
+    month: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+    day: String(d.getDate()).padStart(2, '0'),
+    time: d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+  };
+}
 
 /* -------------------------------------------------------------------------- */
 /* Screen 10: Request Session / Propose Skill Swap                            */
@@ -51,11 +77,13 @@ export function RequestSessionScreen({
   const { user } = useAuth();
   const { theme, scaled } = useAccessibility();
 
+  const upcomingDays = React.useMemo(() => getUpcomingDays(5), []);
   const [isSwap, setIsSwap] = useState(initialIsSwap);
   const [offeredSwapTitle, setOfferedSwapTitle] = useState(
     user?.teachSkills[0] ?? 'Figma UI Design Basics',
   );
-  const [selectedSlot, setSelectedSlot] = useState(TIME_SLOTS[0].iso);
+  const [selectedDayKey, setSelectedDayKey] = useState(upcomingDays[0].key);
+  const [selectedTimeIdx, setSelectedTimeIdx] = useState(2); // 5:30 PM default
   const [mode, setMode] = useState<SessionMode>(
     skill.mode === 'IN_PERSON' ? 'IN_PERSON' : 'ONLINE',
   );
@@ -70,13 +98,18 @@ export function RequestSessionScreen({
       setError('Please tell the mentor which skill you can share in return.');
       return;
     }
+    const dayObj = upcomingDays.find((d) => d.key === selectedDayKey) ?? upcomingDays[0];
+    const slotObj = TIME_SLOTS[selectedTimeIdx] ?? TIME_SLOTS[0];
+    const scheduled = new Date(dayObj.date);
+    scheduled.setHours(slotObj.hour, slotObj.minute, 0, 0);
+
     setSubmitting(true);
     try {
       const created = await sessionsApi.create({
         skillListingId: skill.id,
         isSwap,
         offeredSwapTitle: isSwap ? offeredSwapTitle.trim() : undefined,
-        scheduledAt: selectedSlot,
+        scheduledAt: scheduled.toISOString(),
         mode,
         note: note.trim() || undefined,
       });
@@ -172,28 +205,61 @@ export function RequestSessionScreen({
             </div>
           )}
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             <AppText variant="cardTitle" as="h3">
-              Choose a Proposed Time
+              Pick a Date
             </AppText>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {TIME_SLOTS.map((slot) => {
-                const selected = selectedSlot === slot.iso;
+            <div className="grid grid-cols-5 gap-2">
+              {upcomingDays.map((day) => {
+                const selected = selectedDayKey === day.key;
                 return (
                   <button
-                    key={slot.iso}
+                    key={day.key}
                     type="button"
                     aria-pressed={selected}
-                    onClick={() => setSelectedSlot(slot.iso)}
-                    className="min-h-[48px] px-3.5 rounded-xl font-medium text-left flex items-center gap-2 cursor-pointer"
+                    onClick={() => setSelectedDayKey(day.key)}
+                    className="sb-pressable flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                    }}
+                  >
+                    <span className="text-[11px] font-semibold uppercase opacity-80">
+                      {day.weekday}
+                    </span>
+                    <span className="font-editorial font-bold text-lg leading-tight tabular-nums">
+                      {day.dayNum}
+                    </span>
+                    <span className="text-[10px] font-medium opacity-75">
+                      {day.monthShort}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <AppText variant="cardTitle" as="h3" className="mt-1">
+              Pick a Time Slot
+            </AppText>
+            <div className="grid grid-cols-2 gap-2">
+              {TIME_SLOTS.map((slot, idx) => {
+                const selected = selectedTimeIdx === idx;
+                return (
+                  <button
+                    key={slot.label}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setSelectedTimeIdx(idx)}
+                    className="sb-pressable min-h-[48px] px-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 cursor-pointer"
                     style={{
                       backgroundColor: selected ? theme.brandPrimarySoft : theme.bgSurface,
                       color: selected ? theme.brandPrimary : theme.inkPrimary,
                       border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                      fontSize: `${scaled(13)}px`,
+                      fontSize: `${scaled(13.5)}px`,
                     }}
                   >
-                    <Calendar size={16} aria-hidden="true" className="shrink-0" />
+                    <Clock size={15} aria-hidden="true" className="shrink-0" />
                     <span>{slot.label}</span>
                   </button>
                 );
@@ -514,50 +580,78 @@ export function MySessionsScreen({
               const isMentor = user?.id === session.mentorId;
               const partnerName = isMentor ? session.learnerName : session.mentorName;
               const partnerAvatar = isMentor ? session.learnerAvatar : session.mentorAvatar;
+              const dateBadge = getDateBadgeParts(session.scheduledAt);
 
               return (
-                <article key={session.id} className="sb-card p-5 flex flex-col justify-between gap-4">
+                <article key={session.id} className="sb-card sb-card-interactive p-4 flex flex-col justify-between gap-3.5">
                   <div className="flex flex-col gap-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <Avatar src={partnerAvatar} name={partnerName} size={44} />
-                        <div className="min-w-0">
-                          <span className="font-semibold block truncate" style={{ fontSize: `${scaled(14)}px` }}>
-                            {partnerName}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
+                        {/* Scannable Calendar Date Tile */}
+                        <div
+                          className="w-13 py-1.5 px-2 rounded-xl flex flex-col items-center justify-center shrink-0 text-center"
+                          style={{
+                            backgroundColor: theme.brandPrimarySoft,
+                            border: `${theme.borderWidth}px solid rgba(17, 94, 89, 0.2)`,
+                          }}
+                        >
+                          <span
+                            className="text-[10px] font-bold tracking-wider uppercase"
+                            style={{ color: theme.brandPrimary }}
+                          >
+                            {dateBadge.month}
                           </span>
-                          <AppText variant="caption" muted>
-                            {isMentor ? 'Learner' : 'Mentor'} · {session.isSwap ? 'Skill Swap' : 'Free Session'}
-                          </AppText>
+                          <span
+                            className="font-editorial font-bold text-lg leading-tight tabular-nums"
+                            style={{ color: theme.inkPrimary }}
+                          >
+                            {dateBadge.day}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => onOpenSession(session.id)}
+                            className="text-left cursor-pointer"
+                          >
+                            <AppText variant="cardTitle" as="h2" className="leading-snug">
+                              {session.skillTitle}
+                            </AppText>
+                          </button>
+                          <div className="flex items-center gap-2 mt-1">
+                            <Avatar src={partnerAvatar} name={partnerName} size={22} />
+                            <span className="font-medium truncate" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                              {partnerName} · {dateBadge.time}
+                            </span>
+                          </div>
                         </div>
                       </div>
                       <StatusBadge status={session.status} />
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => onOpenSession(session.id)}
-                      className="text-left cursor-pointer"
-                    >
-                      <AppText variant="sectionHeader" as="h2">
-                        {session.skillTitle}
-                      </AppText>
-                    </button>
-
-                    <div className="flex flex-wrap gap-x-4 gap-y-1.5" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Clock size={15} aria-hidden="true" />
-                        {formatSessionDate(session.scheduledAt)}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Video size={15} aria-hidden="true" />
+                    <div className="flex flex-wrap items-center gap-2" style={{ fontSize: `${scaled(12.5)}px`, color: theme.inkSecondary }}>
+                      <span
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium"
+                        style={{ backgroundColor: theme.bgSubtle, color: theme.inkPrimary }}
+                      >
+                        <Video size={13} style={{ color: theme.brandPrimary }} aria-hidden="true" />
                         {formatModeLabel(session.mode)}
+                      </span>
+                      <span
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium"
+                        style={{ backgroundColor: theme.bgSubtle, color: theme.inkPrimary }}
+                      >
+                        {session.isSwap ? '1-on-1 Skill Swap' : 'Free Learning'}
                       </span>
                     </div>
 
                     {session.offeredSwapTitle && (
-                      <AppText variant="caption" muted>
+                      <div
+                        className="px-3 py-2 rounded-xl"
+                        style={{ backgroundColor: theme.bgSubtle, fontSize: `${scaled(12.5)}px`, color: theme.inkSecondary }}
+                      >
                         Swap offered: <strong style={{ color: theme.inkPrimary }}>{session.offeredSwapTitle}</strong>
-                      </AppText>
+                      </div>
                     )}
                   </div>
 
@@ -856,16 +950,23 @@ export function RescheduleSessionScreen({
   onUpdated: (updated: SessionItem) => void;
 }) {
   const { theme, scaled } = useAccessibility();
-  const [selectedSlot, setSelectedSlot] = useState(TIME_SLOTS[1].iso);
+  const upcomingDays = React.useMemo(() => getUpcomingDays(5), []);
+  const [selectedDayKey, setSelectedDayKey] = useState(upcomingDays[1].key);
+  const [selectedTimeIdx, setSelectedTimeIdx] = useState(2);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const dayObj = upcomingDays.find((d) => d.key === selectedDayKey) ?? upcomingDays[0];
+    const slotObj = TIME_SLOTS[selectedTimeIdx] ?? TIME_SLOTS[0];
+    const scheduled = new Date(dayObj.date);
+    scheduled.setHours(slotObj.hour, slotObj.minute, 0, 0);
+
     setSaving(true);
     try {
       const updated = await sessionsApi.reschedule(session.id, {
-        scheduledAt: selectedSlot,
+        scheduledAt: scheduled.toISOString(),
         rescheduleNote: note.trim() || undefined,
       });
       onUpdated(updated);
@@ -886,28 +987,55 @@ export function RescheduleSessionScreen({
             <AppText variant="cardTitle">{formatSessionDate(session.scheduledAt)}</AppText>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             <AppText variant="cardTitle" as="h2">
-              Propose a New Time
+              Pick a New Date
             </AppText>
-            <div className="flex flex-col gap-2">
-              {TIME_SLOTS.map((slot) => {
-                const selected = selectedSlot === slot.iso;
+            <div className="grid grid-cols-5 gap-2">
+              {upcomingDays.map((day) => {
+                const selected = selectedDayKey === day.key;
                 return (
                   <button
-                    key={slot.iso}
+                    key={day.key}
                     type="button"
                     aria-pressed={selected}
-                    onClick={() => setSelectedSlot(slot.iso)}
-                    className="min-h-[48px] px-4 rounded-xl font-medium text-left flex items-center gap-2.5 cursor-pointer"
+                    onClick={() => setSelectedDayKey(day.key)}
+                    className="sb-pressable flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                    }}
+                  >
+                    <span className="text-[11px] font-semibold uppercase opacity-80">{day.weekday}</span>
+                    <span className="font-editorial font-bold text-lg leading-tight tabular-nums">{day.dayNum}</span>
+                    <span className="text-[10px] font-medium opacity-75">{day.monthShort}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <AppText variant="cardTitle" as="h2" className="mt-1">
+              Pick a New Time
+            </AppText>
+            <div className="grid grid-cols-2 gap-2">
+              {TIME_SLOTS.map((slot, idx) => {
+                const selected = selectedTimeIdx === idx;
+                return (
+                  <button
+                    key={slot.label}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setSelectedTimeIdx(idx)}
+                    className="sb-pressable min-h-[48px] px-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 cursor-pointer"
                     style={{
                       backgroundColor: selected ? theme.brandPrimarySoft : theme.bgSurface,
                       color: selected ? theme.brandPrimary : theme.inkPrimary,
                       border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                      fontSize: `${scaled(14)}px`,
+                      fontSize: `${scaled(13.5)}px`,
                     }}
                   >
-                    <Calendar size={17} aria-hidden="true" />
+                    <Clock size={15} aria-hidden="true" />
                     <span>{slot.label}</span>
                   </button>
                 );
