@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import {
+  ArrowLeft,
   ArrowRight,
   Award,
   Bell,
@@ -335,29 +336,122 @@ export function ExploreHomeScreen({
           </section>
         )}
 
-        <div
-          className="sb-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          style={{
-            backgroundColor: isHC ? '#FFFFFF' : theme.brandPrimarySoft,
-            border: `${theme.borderWidth}px solid ${isHC ? '#1C1917' : 'rgba(17, 94, 89, 0.2)'}`,
-          }}
-        >
-          <div className="flex items-start gap-3">
-            <HandHeart size={22} style={{ color: theme.brandPrimary }} className="shrink-0 mt-0.5" aria-hidden="true" />
-            <div>
-              <AppText variant="cardTitle" as="h2">
-                Community Skill Requests
+        {/* Horizontal Peek Carousel: Quick 1-on-1 Swaps (Native Mobile Swipe) */}
+        {!loading && skills.length > 2 && filters.category === 'All' && activeFilterCount === 0 && !filters.search && !isHC && (
+          <section aria-label="Quick swaps near you" className="flex flex-col gap-2.5">
+            <div className="flex items-center justify-between">
+              <AppText variant="sectionHeader" as="h2">
+                Popular 1-on-1 Swaps
               </AppText>
               <AppText variant="caption" muted>
-                See what neighbors want to learn and offer to teach a session.
+                Swipe →
+              </AppText>
+            </div>
+            <div className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1">
+              {skills.slice(1, 6).map((item) => (
+                <article
+                  key={`carousel-${item.id}`}
+                  onClick={() => onSelectSkill(item)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onSelectSkill(item);
+                    }
+                  }}
+                  className="sb-card sb-card-interactive w-[264px] shrink-0 snap-start overflow-hidden flex flex-col cursor-pointer"
+                >
+                  <div className="relative h-28 w-full bg-[#ECE7DE] overflow-hidden">
+                    {item.coverImage && (
+                      <img
+                        src={item.coverImage}
+                        alt={item.title}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    )}
+                    <span
+                      className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                      style={{ backgroundColor: 'rgba(255,255,255,0.94)', color: theme.inkPrimary }}
+                    >
+                      {item.category}
+                    </span>
+                    <span
+                      className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                      style={{ backgroundColor: 'rgba(28,25,23,0.75)', color: '#FFFFFF' }}
+                    >
+                      {item.durationMins}m · {formatModeLabel(item.mode)}
+                    </span>
+                  </div>
+                  <div className="p-3.5 flex flex-col gap-2">
+                    <h3
+                      className="font-editorial font-semibold leading-snug line-clamp-2"
+                      style={{ fontSize: `${scaled(15.5)}px`, color: theme.inkPrimary }}
+                    >
+                      {item.title}
+                    </h3>
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <Avatar src={item.mentorAvatar} name={item.mentorName} size={26} />
+                      <span
+                        className="text-xs font-medium truncate flex-1"
+                        style={{ color: theme.inkSecondary }}
+                      >
+                        {item.mentorName}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-xs font-semibold tabular-nums">
+                        <Star size={12} fill={theme.brandAccent} color={theme.brandAccent} aria-hidden="true" />
+                        {item.mentorRating > 0 ? item.mentorRating.toFixed(1) : 'New'}
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Compact Community Requests Strip */}
+        <button
+          type="button"
+          onClick={onOpenCommunityRequests}
+          className="sb-card sb-card-interactive p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer"
+          style={{
+            backgroundColor: isHC ? '#FFFFFF' : theme.brandPrimarySoft,
+            border: `${theme.borderWidth}px solid ${isHC ? '#1C1917' : 'rgba(17, 94, 89, 0.22)'}`,
+          }}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: isHC ? '#1C1917' : theme.brandPrimary,
+                color: '#FFFFFF',
+              }}
+            >
+              <HandHeart size={19} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <AppText variant="cardTitle" as="h2" className="truncate">
+                Community Skill Requests
+              </AppText>
+              <AppText variant="caption" muted className="truncate">
+                See what neighbors want to learn &amp; offer to teach
               </AppText>
             </div>
           </div>
-          <AppButton variant={isHC ? 'primary' : 'secondary'} onClick={onOpenCommunityRequests}>
-            <span>Browse Requests</span>
+          <span
+            className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+            style={{
+              backgroundColor: theme.bgSurface,
+              color: theme.brandPrimary,
+              border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+            }}
+          >
             <ArrowRight size={16} aria-hidden="true" />
-          </AppButton>
-        </div>
+          </span>
+        </button>
 
         {activeFilterCount > 0 && (
           <div className="flex flex-wrap items-center gap-2">
@@ -846,52 +940,93 @@ export function SkillDetailScreen({
   };
 
   const isOwnListing = skill && user && skill.mentorId === user.id;
+  const showFullBleedHero = Boolean(skill?.coverImage) && !settings.highContrast && !loading;
 
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
-      <TopBar
-        title="Skill Details"
-        onBack={onBack}
-        rightAction={
-          skill && (
+      {!showFullBleedHero && (
+        <TopBar
+          title="Skill Details"
+          onBack={onBack}
+          rightAction={
+            skill && (
+              <button
+                type="button"
+                onClick={handleBookmark}
+                aria-label={skill.isBookmarked ? 'Remove from saved skills' : 'Save this skill'}
+                aria-pressed={Boolean(skill.isBookmarked)}
+                className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-lg cursor-pointer"
+                style={{ color: theme.brandPrimary }}
+              >
+                <Bookmark size={22} fill={skill.isBookmarked ? theme.brandPrimary : 'none'} />
+              </button>
+            )
+          }
+        />
+      )}
+
+      {showFullBleedHero && skill && (
+        <div className="relative w-full h-64 sm:h-80 overflow-hidden bg-[#ECE7DE]">
+          <img
+            src={skill.coverImage}
+            alt={skill.title}
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover"
+          />
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(28,25,23,0.42) 0%, rgba(28,25,23,0.06) 45%, rgba(28,25,23,0.35) 100%)',
+            }}
+          />
+
+          {/* Floating Native Back & Bookmark Pill Buttons */}
+          <div className="absolute top-0 inset-x-0 px-4 pt-4 flex items-center justify-between max-w-3xl mx-auto">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Go back"
+              className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
+              style={{
+                backgroundColor: 'rgba(255,255,255,0.92)',
+                color: theme.inkPrimary,
+                boxShadow: '0 4px 14px rgba(0,0,0,0.16)',
+              }}
+            >
+              <ArrowLeft size={20} />
+            </button>
+
             <button
               type="button"
               onClick={handleBookmark}
               aria-label={skill.isBookmarked ? 'Remove from saved skills' : 'Save this skill'}
               aria-pressed={Boolean(skill.isBookmarked)}
-              className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-lg cursor-pointer"
-              style={{ color: theme.brandPrimary }}
+              className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
+              style={{
+                backgroundColor: 'rgba(255,255,255,0.92)',
+                color: theme.brandPrimary,
+                boxShadow: '0 4px 14px rgba(0,0,0,0.16)',
+              }}
             >
-              <Bookmark size={22} fill={skill.isBookmarked ? theme.brandPrimary : 'none'} />
+              <Bookmark size={20} fill={skill.isBookmarked ? theme.brandPrimary : 'none'} />
             </button>
-          )
-        }
-      />
+          </div>
+        </div>
+      )}
 
       {error && <OfflineBanner message={error} onRetry={loadDetail} retrying={loading} />}
 
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 pb-28 flex flex-col gap-5">
+      <main
+        className={`flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pb-28 flex flex-col gap-5 ${
+          showFullBleedHero ? 'relative -mt-6 rounded-t-3xl pt-5' : 'py-5'
+        }`}
+        style={{ backgroundColor: theme.bgCanvas }}
+      >
         {loading || !skill ? (
           <SkillCardSkeleton />
         ) : (
           <>
-            {skill.coverImage && !settings.highContrast && (
-              <div className="relative w-full h-52 sm:h-64 rounded-2xl overflow-hidden sb-card">
-                <img
-                  src={skill.coverImage}
-                  alt={skill.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
-                <div
-                  className="absolute inset-0 pointer-events-none"
-                  style={{
-                    background:
-                      'linear-gradient(180deg, rgba(28,25,23,0.08) 0%, rgba(28,25,23,0.32) 100%)',
-                  }}
-                />
-              </div>
-            )}
             <section className="sb-card p-5 flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span
