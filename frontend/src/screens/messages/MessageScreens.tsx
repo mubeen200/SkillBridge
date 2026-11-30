@@ -216,6 +216,7 @@ export function ChatThreadScreen({
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const initialScrolledRef = useRef(false);
 
   const loadThread = useCallback(async () => {
     setLoading(true);
@@ -231,6 +232,7 @@ export function ChatThreadScreen({
   }, [otherUserId, onReadMessages]);
 
   useEffect(() => {
+    initialScrolledRef.current = false;
     void loadThread();
     const timer = window.setInterval(async () => {
       try {
@@ -244,7 +246,10 @@ export function ChatThreadScreen({
   }, [loadThread, otherUserId]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messages.length === 0) return;
+    const behavior: ScrollBehavior = initialScrolledRef.current ? 'smooth' : 'auto';
+    bottomRef.current?.scrollIntoView({ behavior, block: 'end' });
+    initialScrolledRef.current = true;
   }, [messages.length]);
 
   const handleSend = async (e: React.FormEvent) => {
@@ -266,7 +271,7 @@ export function ChatThreadScreen({
   };
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+    <div className="h-[100dvh] overflow-hidden flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar
         title={otherUser?.fullName ?? 'Conversation'}
         onBack={onBack}

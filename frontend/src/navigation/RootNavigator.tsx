@@ -171,20 +171,22 @@ export function RootNavigator() {
 
   const renderAnimatedScreen = (key: string, node: React.ReactNode) => {
     if (settings.reduceMotion) {
-      return <div key={key} className="min-h-screen flex flex-col">{node}</div>;
+      return <div key={key} className="min-h-screen flex flex-col overflow-x-hidden">{node}</div>;
     }
-    const initialX = navDir === 'push' ? 28 : navDir === 'pop' ? -20 : 0;
+    const initialX = navDir === 'push' ? 18 : navDir === 'pop' ? -14 : 0;
     const initialY = navDir === 'tab' ? 6 : 0;
     return (
-      <motion.div
-        key={key}
-        initial={{ opacity: 0, x: initialX, y: initialY }}
-        animate={{ opacity: 1, x: 0, y: 0 }}
-        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="min-h-screen flex flex-col"
-      >
-        {node}
-      </motion.div>
+      <div className="min-h-screen overflow-x-hidden">
+        <motion.div
+          key={key}
+          initial={{ opacity: 0, x: initialX, y: initialY }}
+          animate={{ opacity: 1, x: 0, y: 0 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          className="min-h-screen flex flex-col"
+        >
+          {node}
+        </motion.div>
+      </div>
     );
   };
 
