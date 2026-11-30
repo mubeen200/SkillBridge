@@ -178,9 +178,8 @@ export function MyProfileScreen({
   return (
     <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
       <header
-        className="sticky top-0 z-20 px-4 sm:px-6 py-3"
+        className="sb-header-glass sticky top-0 z-20 px-4 sm:px-6 py-3"
         style={{
-          backgroundColor: theme.bgCanvas,
           borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
         }}
       >

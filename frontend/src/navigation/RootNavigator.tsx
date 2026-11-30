@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { messagesApi, notificationsApi, sessionsApi } from '../api/endpoints';
 import { BottomTabBar, type MainTab } from '../components/Primitives';
+import { useAccessibility } from '../context/AccessibilityContext';
 import { useAuth } from '../context/AuthContext';
 import {
   ForgotPasswordScreen,
@@ -78,7 +80,9 @@ const DEFAULT_FILTERS: ExploreFiltersState = {
 
 export function RootNavigator() {
   const { isAuthenticated, authReady, login, logout } = useAuth();
+  const { settings } = useAccessibility();
   const [stack, setStack] = useState<ScreenRoute[]>([{ name: 'Splash' }]);
+  const [navDir, setNavDir] = useState<'push' | 'pop' | 'tab'>('tab');
   const [filters, setFilters] = useState<ExploreFiltersState>(DEFAULT_FILTERS);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
 
@@ -88,19 +92,27 @@ export function RootNavigator() {
 
   const current = stack[stack.length - 1];
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [current]);
+
   const push = useCallback((route: ScreenRoute) => {
+    setNavDir('push');
     setStack((prev) => [...prev, route]);
   }, []);
 
   const replace = useCallback((route: ScreenRoute) => {
+    setNavDir('tab');
     setStack((prev) => [...prev.slice(0, -1), route]);
   }, []);
 
   const resetTo = useCallback((route: ScreenRoute) => {
+    setNavDir('tab');
     setStack([route]);
   }, []);
 
   const pop = useCallback(() => {
+    setNavDir('pop');
     setStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
   }, []);
 
@@ -157,6 +169,25 @@ export function RootNavigator() {
     }
   };
 
+  const renderAnimatedScreen = (key: string, node: React.ReactNode) => {
+    if (settings.reduceMotion) {
+      return <div key={key} className="min-h-screen flex flex-col">{node}</div>;
+    }
+    const initialX = navDir === 'push' ? 28 : navDir === 'pop' ? -20 : 0;
+    const initialY = navDir === 'tab' ? 6 : 0;
+    return (
+      <motion.div
+        key={key}
+        initial={{ opacity: 0, x: initialX, y: initialY }}
+        animate={{ opacity: 1, x: 0, y: 0 }}
+        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        className="min-h-screen flex flex-col"
+      >
+        {node}
+      </motion.div>
+    );
+  };
+
   if (current.name === 'Splash') {
     return (
       <SplashScreen
@@ -207,33 +238,39 @@ export function RootNavigator() {
   }
 
   if (current.name === 'AccessibilitySettings') {
-    return <AccessibilitySettingsScreen onBack={pop} />;
+    return renderAnimatedScreen(
+      'AccessibilitySettings',
+      <AccessibilitySettingsScreen onBack={pop} />,
+    );
   }
 
   if (current.name === 'Search') {
-    return (
+    return renderAnimatedScreen(
+      'Search',
       <ActiveSearchScreen
         initialQuery={current.initialQuery}
         onBack={pop}
         onSelectSkill={(skill) => push({ name: 'SkillDetail', skillId: skill.id })}
         onOpenCommunityRequests={() => push({ name: 'CommunityRequests' })}
-      />
+      />,
     );
   }
 
   if (current.name === 'SkillDetail') {
-    return (
+    return renderAnimatedScreen(
+      `SkillDetail-${current.skillId}`,
       <SkillDetailScreen
         skillId={current.skillId}
         onBack={pop}
         onOpenMentor={(mentorId) => push({ name: 'MentorProfile', mentorId })}
         onRequestSession={(skill, isSwap) => push({ name: 'RequestSession', skill, isSwap })}
-      />
+      />,
     );
   }
 
   if (current.name === 'MentorProfile') {
-    return (
+    return renderAnimatedScreen(
+      `MentorProfile-${current.mentorId}`,
       <MentorProfileScreen
         mentorId={current.mentorId}
         onBack={pop}
@@ -242,30 +279,33 @@ export function RootNavigator() {
         onReportMentor={(mentorId, mentorName) =>
           push({ name: 'SafetyCenter', targetUserId: mentorId, targetUserName: mentorName })
         }
-      />
+      />,
     );
   }
 
   if (current.name === 'CommunityRequests') {
-    return (
+    return renderAnimatedScreen(
+      'CommunityRequests',
       <CommunityRequestsScreen
         onBack={pop}
         onOpenChat={(otherUserId) => push({ name: 'ChatThread', otherUserId })}
-      />
+      />,
     );
   }
 
   if (current.name === 'OfferSkill') {
-    return (
+    return renderAnimatedScreen(
+      'OfferSkill',
       <OfferSkillScreen
         onBack={pop}
         onCreated={(created) => replace({ name: 'SkillDetail', skillId: created.id })}
-      />
+      />,
     );
   }
 
   if (current.name === 'RequestSession') {
-    return (
+    return renderAnimatedScreen(
+      `RequestSession-${current.skill.id}`,
       <RequestSessionScreen
         skill={current.skill}
         initialIsSwap={current.isSwap}
@@ -274,22 +314,24 @@ export function RootNavigator() {
           void refreshBadges();
           replace({ name: 'RequestConfirmation', session });
         }}
-      />
+      />,
     );
   }
 
   if (current.name === 'RequestConfirmation') {
-    return (
+    return renderAnimatedScreen(
+      `RequestConfirmation-${current.session.id}`,
       <RequestSentConfirmationScreen
         session={current.session}
         onViewSessions={() => resetTo({ name: 'Tabs', tab: 'sessions', sessionSubTab: 'PENDING' })}
         onBackToExplore={() => resetTo({ name: 'Tabs', tab: 'explore' })}
-      />
+      />,
     );
   }
 
   if (current.name === 'SessionDetail') {
-    return (
+    return renderAnimatedScreen(
+      `SessionDetail-${current.sessionId}`,
       <SessionDetailScreen
         sessionId={current.sessionId}
         onBack={pop}
@@ -297,22 +339,24 @@ export function RootNavigator() {
         onOpenReschedule={(session) => push({ name: 'RescheduleSession', session })}
         onLeaveReview={(session) => push({ name: 'LeaveReview', session })}
         onSessionMutated={() => void refreshBadges()}
-      />
+      />,
     );
   }
 
   if (current.name === 'RescheduleSession') {
-    return (
+    return renderAnimatedScreen(
+      `RescheduleSession-${current.session.id}`,
       <RescheduleSessionScreen
         session={current.session}
         onBack={pop}
         onUpdated={(updated) => replace({ name: 'SessionDetail', sessionId: updated.id })}
-      />
+      />,
     );
   }
 
   if (current.name === 'LeaveReview') {
-    return (
+    return renderAnimatedScreen(
+      `LeaveReview-${current.session.id}`,
       <LeaveReviewScreen
         session={current.session}
         onBack={pop}
@@ -320,12 +364,13 @@ export function RootNavigator() {
           void refreshBadges();
           resetTo({ name: 'Tabs', tab: 'sessions', sessionSubTab: 'COMPLETED' });
         }}
-      />
+      />,
     );
   }
 
   if (current.name === 'ChatThread') {
-    return (
+    return renderAnimatedScreen(
+      `ChatThread-${current.otherUserId}`,
       <ChatThreadScreen
         otherUserId={current.otherUserId}
         onBack={pop}
@@ -334,51 +379,55 @@ export function RootNavigator() {
           push({ name: 'SafetyCenter', targetUserId, targetUserName })
         }
         onReadMessages={() => void refreshBadges()}
-      />
+      />,
     );
   }
 
   if (current.name === 'Notifications') {
-    return (
+    return renderAnimatedScreen(
+      'Notifications',
       <NotificationsScreen
         onBack={pop}
         onNavigateFromNotification={handleNotificationNavigate}
         onCountChanged={setUnreadNotifications}
-      />
+      />,
     );
   }
 
   if (current.name === 'SavedSkills') {
-    return (
+    return renderAnimatedScreen(
+      'SavedSkills',
       <SavedSkillsScreen
         onBack={pop}
         onSelectSkill={(skill) => push({ name: 'SkillDetail', skillId: skill.id })}
         onExplore={() => resetTo({ name: 'Tabs', tab: 'explore' })}
-      />
+      />,
     );
   }
 
   if (current.name === 'EditProfile') {
-    return (
+    return renderAnimatedScreen(
+      'EditProfile',
       <EditProfileScreen
         onBack={pop}
         onOpenOfferSkill={() => push({ name: 'OfferSkill' })}
-      />
+      />,
     );
   }
 
   if (current.name === 'SafetyCenter') {
-    return (
+    return renderAnimatedScreen(
+      'SafetyCenter',
       <SafetyCenterScreen
         targetUserId={current.targetUserId}
         targetUserName={current.targetUserName}
         onBack={pop}
-      />
+      />,
     );
   }
 
   if (current.name === 'SkillCredits') {
-    return <SkillCreditsScreen onBack={pop} />;
+    return renderAnimatedScreen('SkillCredits', <SkillCreditsScreen onBack={pop} />);
   }
 
   // Main 4-Tab Shell
@@ -386,52 +435,60 @@ export function RootNavigator() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      {activeTab === 'explore' && (
-        <ExploreHomeScreen
-          filters={filters}
-          onChangeFilters={setFilters}
-          onOpenFilterModal={() => setFilterModalOpen(true)}
-          onOpenSearch={() => push({ name: 'Search', initialQuery: filters.search })}
-          onSelectSkill={(skill) => push({ name: 'SkillDetail', skillId: skill.id })}
-          onOpenCommunityRequests={() => push({ name: 'CommunityRequests' })}
-          onOpenOfferSkill={() => push({ name: 'OfferSkill' })}
-          onOpenNotifications={() => push({ name: 'Notifications' })}
-          unreadNotifications={unreadNotifications}
-        />
-      )}
+      <motion.div
+        key={`tab-${activeTab}`}
+        initial={settings.reduceMotion ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+        className="flex-1 flex flex-col"
+      >
+        {activeTab === 'explore' && (
+          <ExploreHomeScreen
+            filters={filters}
+            onChangeFilters={setFilters}
+            onOpenFilterModal={() => setFilterModalOpen(true)}
+            onOpenSearch={() => push({ name: 'Search', initialQuery: filters.search })}
+            onSelectSkill={(skill) => push({ name: 'SkillDetail', skillId: skill.id })}
+            onOpenCommunityRequests={() => push({ name: 'CommunityRequests' })}
+            onOpenOfferSkill={() => push({ name: 'OfferSkill' })}
+            onOpenNotifications={() => push({ name: 'Notifications' })}
+            unreadNotifications={unreadNotifications}
+          />
+        )}
 
-      {activeTab === 'sessions' && (
-        <MySessionsScreen
-          initialTab={current.name === 'Tabs' ? current.sessionSubTab : 'UPCOMING'}
-          onOpenSession={(sessionId) => push({ name: 'SessionDetail', sessionId })}
-          onOpenExplore={() => handleSelectTab('explore')}
-          onLeaveReview={(session) => push({ name: 'LeaveReview', session })}
-          onSessionMutated={() => void refreshBadges()}
-        />
-      )}
+        {activeTab === 'sessions' && (
+          <MySessionsScreen
+            initialTab={current.name === 'Tabs' ? current.sessionSubTab : 'UPCOMING'}
+            onOpenSession={(sessionId) => push({ name: 'SessionDetail', sessionId })}
+            onOpenExplore={() => handleSelectTab('explore')}
+            onLeaveReview={(session) => push({ name: 'LeaveReview', session })}
+            onSessionMutated={() => void refreshBadges()}
+          />
+        )}
 
-      {activeTab === 'messages' && (
-        <MessagesInboxScreen
-          onOpenThread={(otherUserId) => push({ name: 'ChatThread', otherUserId })}
-          onExplore={() => handleSelectTab('explore')}
-        />
-      )}
+        {activeTab === 'messages' && (
+          <MessagesInboxScreen
+            onOpenThread={(otherUserId) => push({ name: 'ChatThread', otherUserId })}
+            onExplore={() => handleSelectTab('explore')}
+          />
+        )}
 
-      {activeTab === 'profile' && (
-        <MyProfileScreen
-          onOpenOfferSkill={() => push({ name: 'OfferSkill' })}
-          onOpenEditProfile={() => push({ name: 'EditProfile' })}
-          onOpenSavedSkills={() => push({ name: 'SavedSkills' })}
-          onOpenCredits={() => push({ name: 'SkillCredits' })}
-          onOpenAccessibility={() => push({ name: 'AccessibilitySettings' })}
-          onOpenNotifications={() => push({ name: 'Notifications' })}
-          onOpenSafety={() => push({ name: 'SafetyCenter' })}
-          onSignOut={() => {
-            logout();
-            resetTo({ name: 'SignIn' });
-          }}
-        />
-      )}
+        {activeTab === 'profile' && (
+          <MyProfileScreen
+            onOpenOfferSkill={() => push({ name: 'OfferSkill' })}
+            onOpenEditProfile={() => push({ name: 'EditProfile' })}
+            onOpenSavedSkills={() => push({ name: 'SavedSkills' })}
+            onOpenCredits={() => push({ name: 'SkillCredits' })}
+            onOpenAccessibility={() => push({ name: 'AccessibilitySettings' })}
+            onOpenNotifications={() => push({ name: 'Notifications' })}
+            onOpenSafety={() => push({ name: 'SafetyCenter' })}
+            onSignOut={() => {
+              logout();
+              resetTo({ name: 'SignIn' });
+            }}
+          />
+        )}
+      </motion.div>
 
       <BottomTabBar
         activeTab={activeTab}
@@ -440,13 +497,15 @@ export function RootNavigator() {
         pendingSessions={pendingSessions}
       />
 
-      {filterModalOpen && (
-        <ExploreFilterModal
-          filters={filters}
-          onApply={setFilters}
-          onClose={() => setFilterModalOpen(false)}
-        />
-      )}
+      <AnimatePresence>
+        {filterModalOpen && (
+          <ExploreFilterModal
+            filters={filters}
+            onApply={setFilters}
+            onClose={() => setFilterModalOpen(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

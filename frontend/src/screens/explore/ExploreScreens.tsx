@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   ArrowRight,
   Award,
@@ -450,8 +451,16 @@ export function ExploreFilterModal({
   onApply: (next: ExploreFiltersState) => void;
   onClose: () => void;
 }) {
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
   const [draft, setDraft] = useState<ExploreFiltersState>(filters);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const modes: { value: SessionMode | ''; label: string }[] = [
     { value: '', label: 'Any Mode' },
@@ -469,19 +478,37 @@ export function ExploreFilterModal({
   ];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4"
+    <motion.div
+      initial={settings.reduceMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={settings.reduceMotion ? undefined : { opacity: 0 }}
+      transition={{ duration: 0.18 }}
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[2px] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="filter-modal-title"
     >
-      <div
-        className="w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-2xl sm:rounded-2xl overflow-hidden"
+      <motion.div
+        initial={settings.reduceMotion ? false : { y: '100%' }}
+        animate={{ y: 0 }}
+        exit={settings.reduceMotion ? undefined : { y: '100%' }}
+        transition={{ type: 'spring', damping: 32, stiffness: 360 }}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl overflow-hidden pb-safe"
         style={{
           backgroundColor: theme.bgCanvas,
           border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+          boxShadow: 'var(--sb-shadow-float)',
         }}
       >
+        {/* Native iOS-style drag handle pill */}
+        <div className="pt-2.5 pb-1 flex justify-center sm:hidden" aria-hidden="true">
+          <span
+            className="w-10 h-1.5 rounded-full"
+            style={{ backgroundColor: theme.borderHairline }}
+          />
+        </div>
         <div
           className="px-5 py-3 flex items-center justify-between"
           style={{ borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
@@ -646,8 +673,8 @@ export function ExploreFilterModal({
             Show Matching Skills
           </AppButton>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 

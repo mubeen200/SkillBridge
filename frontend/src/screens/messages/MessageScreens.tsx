@@ -75,9 +75,8 @@ export function MessagesInboxScreen({
   return (
     <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
       <header
-        className="sticky top-0 z-20 px-4 sm:px-6 pt-3 pb-3"
+        className="sb-header-glass sticky top-0 z-20 px-4 sm:px-6 pt-3 pb-3"
         style={{
-          backgroundColor: theme.bgCanvas,
           borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
         }}
       >
