@@ -236,27 +236,30 @@ export function RootNavigator() {
   }
 
   if (current.name === 'SignIn') {
-    return (
+    return renderAnimatedScreen(
+      'SignIn',
       <SignInScreen
+        onBack={stack.length > 1 ? pop : undefined}
         onSuccess={() => resetTo({ name: 'Tabs', tab: 'explore' })}
         onGoSignUp={() => push({ name: 'SignUp' })}
         onGoForgot={() => push({ name: 'ForgotPassword' })}
         onOpenAccessibility={() => push({ name: 'AccessibilitySettings' })}
-      />
+      />,
     );
   }
 
   if (current.name === 'SignUp') {
-    return (
+    return renderAnimatedScreen(
+      'SignUp',
       <SignUpScreen
         onBack={pop}
         onSuccess={() => resetTo({ name: 'Onboarding', step: 1 })}
-      />
+      />,
     );
   }
 
   if (current.name === 'ForgotPassword') {
-    return <ForgotPasswordScreen onBack={pop} />;
+    return renderAnimatedScreen('ForgotPassword', <ForgotPasswordScreen onBack={pop} />);
   }
 
   if (current.name === 'Onboarding') {

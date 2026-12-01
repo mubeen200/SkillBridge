@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Accessibility,
+  ArrowLeft,
   ArrowRight,
   Captions,
   Check,
@@ -308,11 +309,13 @@ export function WelcomeShowcaseScreen({
 /* Screen 1: Welcome & Sign In                                                */
 /* -------------------------------------------------------------------------- */
 export function SignInScreen({
+  onBack,
   onSuccess,
   onGoSignUp,
   onGoForgot,
   onOpenAccessibility,
 }: {
+  onBack?: () => void;
   onSuccess: () => void;
   onGoSignUp: () => void;
   onGoForgot: () => void;
@@ -355,7 +358,27 @@ export function SignInScreen({
       className="min-h-screen flex flex-col justify-between px-4 sm:px-6 py-6"
       style={{ backgroundColor: theme.bgCanvas }}
     >
-      <div className="w-full max-w-md mx-auto flex items-center justify-end">
+      <div className="w-full max-w-md mx-auto flex items-center justify-between gap-2">
+        {onBack ? (
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Go back"
+            className="sb-pressable inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-full font-semibold cursor-pointer"
+            style={{
+              backgroundColor: theme.bgSurface,
+              color: theme.inkPrimary,
+              border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+              boxShadow: 'var(--sb-shadow-card)',
+              fontSize: `${scaled(13)}px`,
+            }}
+          >
+            <ArrowLeft size={17} style={{ color: theme.brandPrimary }} aria-hidden="true" />
+            <span>Back</span>
+          </button>
+        ) : (
+          <div />
+        )}
         <button
           type="button"
           onClick={onOpenAccessibility}
