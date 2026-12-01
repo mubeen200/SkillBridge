@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -506,106 +507,404 @@ export function EmptyState({
 
 export type MainTab = 'explore' | 'sessions' | 'messages' | 'profile';
 
+const LIQUID_REFRACT_MAP_URI = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="72" viewBox="0 0 360 72">
+    <defs>
+      <linearGradient id="topRim" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="rgb(128,238,128)" stop-opacity="1"/>
+        <stop offset="100%" stop-color="rgb(128,128,128)" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="botRim" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="rgb(128,128,128)" stop-opacity="0"/>
+        <stop offset="100%" stop-color="rgb(128,18,128)" stop-opacity="1"/>
+      </linearGradient>
+      <linearGradient id="leftRim" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="rgb(232,128,128)" stop-opacity="1"/>
+        <stop offset="100%" stop-color="rgb(128,128,128)" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="rightRim" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="rgb(128,128,128)" stop-opacity="0"/>
+        <stop offset="100%" stop-color="rgb(24,128,128)" stop-opacity="1"/>
+      </linearGradient>
+    </defs>
+    <rect width="360" height="72" fill="rgb(128,128,128)"/>
+    <rect x="0" y="0" width="360" height="17" fill="url(#topRim)"/>
+    <rect x="0" y="55" width="360" height="17" fill="url(#botRim)"/>
+    <rect x="0" y="0" width="38" height="72" fill="url(#leftRim)"/>
+    <rect x="322" y="0" width="38" height="72" fill="url(#rightRim)"/>
+  </svg>`,
+)}`;
+
+function supportsChromiumBackdropSvgFilter(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS) return false;
+  return 'chrome' in window && !/Firefox/i.test(ua);
+}
+
 export function BottomTabBar({
   activeTab,
   onSelectTab,
+  onScrollToTop,
   unreadMessages = 0,
   pendingSessions = 0,
+  userAvatar,
+  userName,
 }: {
   activeTab: MainTab;
   onSelectTab: (tab: MainTab) => void;
+  onScrollToTop?: () => void;
   unreadMessages?: number;
   pendingSessions?: number;
+  userAvatar?: string;
+  userName?: string;
 }) {
   const { theme, settings, scaled } = useAccessibility();
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const lastHapticIdxRef = useRef<number>(-1);
+  const pointerStartXRef = useRef<number>(0);
+  const didDragRef = useRef<boolean>(false);
 
-  const tabs: { id: MainTab; label: string; icon: React.ComponentType<{ size?: number; strokeWidth?: number }>; badge?: number }[] = [
+  const [dragging, setDragging] = useState(false);
+  const [dragPct, setDragPct] = useState<number>(0);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
+  const tabs: {
+    id: MainTab;
+    label: string;
+    icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
+    badge?: number;
+  }[] = [
     { id: 'explore', label: 'Explore', icon: Compass },
     { id: 'sessions', label: 'Sessions', icon: Calendar, badge: pendingSessions },
     { id: 'messages', label: 'Messages', icon: MessageSquare, badge: unreadMessages },
-    { id: 'profile', label: 'Profile', icon: UserIcon },
+    { id: 'profile', label: userName ? 'You' : 'Profile', icon: UserIcon },
   ];
 
+  const activeIndex = Math.max(0, tabs.findIndex((t) => t.id === activeTab));
+  const currentVisualIdx = hoverIdx !== null ? hoverIdx : activeIndex;
+
+  const computeFromClientX = (clientX: number) => {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return { pct: activeIndex * 100, idx: activeIndex };
+    const slotW = rect.width / tabs.length;
+    const relX = clientX - rect.left;
+    const clampedCenter = Math.max(slotW / 2, Math.min(rect.width - slotW / 2, relX));
+    const leftPx = clampedCenter - slotW / 2;
+    const pct = (leftPx / slotW) * 100;
+    const idx = Math.max(0, Math.min(tabs.length - 1, Math.floor(relX / slotW)));
+    return { pct, idx };
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore WebKit synthetic pointer capture errors
+    }
+    pointerStartXRef.current = e.clientX;
+    didDragRef.current = false;
+    const { pct, idx } = computeFromClientX(e.clientX);
+    setDragPct(pct);
+    setHoverIdx(idx);
+    lastHapticIdxRef.current = idx;
+    setDragging(true);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging) return;
+    if (Math.abs(e.clientX - pointerStartXRef.current) > 6) {
+      didDragRef.current = true;
+    }
+    const { pct, idx } = computeFromClientX(e.clientX);
+    setDragPct(pct);
+    setHoverIdx(idx);
+    if (idx !== lastHapticIdxRef.current) {
+      lastHapticIdxRef.current = idx;
+      hapticSelection();
+    }
+  };
+
+  const finishDrag = (e: React.PointerEvent<HTMLDivElement>, commit: boolean) => {
+    if (!dragging) return;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore WebKit pointer capture release errors
+    }
+    const { idx } = computeFromClientX(e.clientX);
+    setDragging(false);
+    setHoverIdx(null);
+
+    if (commit) {
+      const targetTab = tabs[idx]?.id ?? activeTab;
+      hapticLight();
+      if (targetTab === activeTab) {
+        if (!didDragRef.current) {
+          if (onScrollToTop) {
+            onScrollToTop();
+          } else {
+            window.scrollTo({
+              top: 0,
+              behavior: settings.reduceMotion ? 'auto' : 'smooth',
+            });
+          }
+        }
+      } else {
+        onSelectTab(targetTab);
+      }
+    }
+  };
+
+  const isHC = settings.highContrast;
+  const isDark = theme.mode === 'dark';
+  const useSvgRefraction = !isHC && !settings.reduceMotion && supportsChromiumBackdropSvgFilter();
+
+  // Horizontal center (0–100%) of the active/dragged droplet for live specular rim glints
+  const glintCenterPct = dragging
+    ? ((dragPct / 100 + 0.5) / tabs.length) * 100
+    : ((activeIndex + 0.5) / tabs.length) * 100;
+
   return (
-    <nav
-      aria-label="Main navigation"
-      className="sticky bottom-0 z-30 w-full px-3 pt-1.5 pb-safe backdrop-blur-2xl"
+    <div
+      className="pointer-events-none px-4"
       style={{
-        backgroundColor: settings.highContrast
-          ? '#FFFFFF'
-          : 'color-mix(in srgb, var(--sb-surface) 88%, transparent)',
-        borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-        boxShadow: 'var(--sb-shadow-nav)',
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 35,
+        transform: 'translate3d(0, 0, 0)',
+        WebkitTransform: 'translate3d(0, 0, 0)',
+        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)',
       }}
     >
-      <div className="grid grid-cols-4 gap-1 max-w-3xl mx-auto">
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.id;
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                hapticLight();
-                if (isActive) {
-                  window.scrollTo({
-                    top: 0,
-                    behavior: settings.reduceMotion ? 'auto' : 'smooth',
-                  });
-                } else {
-                  onSelectTab(tab.id);
-                }
-              }}
-              aria-current={isActive ? 'page' : undefined}
-              aria-label={tab.label}
-              className="sb-pressable relative flex flex-col items-center justify-center gap-0.5 min-h-[50px] py-1 px-1 rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2"
-              style={{
-                backgroundColor:
-                  settings.highContrast && isActive
-                    ? theme.brandPrimary
-                    : settings.highContrast
-                      ? '#FFFFFF'
-                      : 'transparent',
-                color:
-                  settings.highContrast && isActive
-                    ? '#FFFFFF'
-                    : settings.highContrast
-                      ? '#000000'
-                      : isActive
-                        ? theme.brandPrimary
-                        : theme.inkSecondary,
-                border: settings.highContrast ? '2px solid #000000' : 'none',
-              }}
+      {/* Progressive real curved-edge optical refraction SVG filter (used strictly on Chromium) */}
+      {useSvgRefraction && (
+        <svg
+          aria-hidden="true"
+          width="0"
+          height="0"
+          style={{ position: 'absolute', pointerEvents: 'none' }}
+        >
+          <defs>
+            <filter
+              id="sb-liquid-refract"
+              x="0%"
+              y="0%"
+              width="100%"
+              height="100%"
+              colorInterpolationFilters="sRGB"
             >
-              <div className="relative flex items-center justify-center py-0.5">
-                <Icon size={22} strokeWidth={isActive ? 2.4 : 1.75} />
-                {tab.badge && tab.badge > 0 ? (
-                  <span
-                    className="absolute -top-1 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold tabular-nums"
-                    style={{
-                      backgroundColor: theme.brandAccent,
-                      color: '#FFFFFF',
-                    }}
-                  >
-                    {tab.badge}
-                  </span>
-                ) : null}
-              </div>
-              <span
-                className="leading-tight truncate max-w-full tracking-tight"
+              <feImage
+                href={LIQUID_REFRACT_MAP_URI}
+                result="refractMap"
+                preserveAspectRatio="none"
+              />
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="refractMap"
+                scale="15"
+                xChannelSelector="R"
+                yChannelSelector="G"
+              />
+            </filter>
+          </defs>
+        </svg>
+      )}
+
+      <nav
+        aria-label="Main navigation"
+        className="sb-liquid-glass pointer-events-auto max-w-md mx-auto rounded-full p-1.5 select-none"
+        style={
+          useSvgRefraction
+            ? {
+                backdropFilter: isDark
+                  ? 'url(#sb-liquid-refract) blur(2.5px) saturate(215%) brightness(1.1) contrast(1.06)'
+                  : 'url(#sb-liquid-refract) blur(2.5px) saturate(200%) contrast(1.06) brightness(1.03)',
+              }
+            : undefined
+        }
+      >
+        {/* Live finger-tracking specular rim highlights along top & bottom curved glass edges */}
+        {!isHC && (
+          <>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 h-[2px] rounded-full"
+              style={{
+                left: `calc(${glintCenterPct}% - 44px)`,
+                width: '88px',
+                zIndex: 3,
+                background: isDark
+                  ? 'linear-gradient(90deg, transparent, rgba(255,255,255,0.9), rgba(153,246,228,0.65), transparent)'
+                  : 'linear-gradient(90deg, transparent, rgba(255,255,255,1), rgba(204,251,241,0.85), transparent)',
+                opacity: dragging ? 1 : 0.72,
+                transition: dragging ? 'opacity 100ms ease' : 'left 280ms cubic-bezier(0.22,1,0.36,1), opacity 180ms ease',
+              }}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 h-[1.5px] rounded-full"
+              style={{
+                left: `calc(${glintCenterPct}% - 34px)`,
+                width: '68px',
+                zIndex: 3,
+                background: isDark
+                  ? 'linear-gradient(90deg, transparent, rgba(255,255,255,0.48), transparent)'
+                  : 'linear-gradient(90deg, transparent, rgba(255,255,255,0.85), transparent)',
+                opacity: dragging ? 0.95 : 0.55,
+                transition: dragging ? 'opacity 100ms ease' : 'left 280ms cubic-bezier(0.22,1,0.36,1), opacity 180ms ease',
+              }}
+            />
+          </>
+        )}
+
+        <div
+          ref={trackRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={(e) => finishDrag(e, true)}
+          onPointerCancel={(e) => finishDrag(e, false)}
+          className="relative grid grid-cols-4 items-center touch-none cursor-grab active:cursor-grabbing"
+          style={{
+            touchAction: 'none',
+            userSelect: 'none',
+            WebkitUserSelect: 'none',
+            WebkitTouchCallout: 'none',
+          }}
+        >
+          {/* Draggable Optical Liquid Glass Lens */}
+          <motion.div
+            aria-hidden="true"
+            className="sb-liquid-lens absolute top-0 bottom-0 rounded-full pointer-events-none"
+            style={{ width: `${100 / tabs.length}%` }}
+            animate={
+              dragging
+                ? {
+                    x: `${dragPct}%`,
+                    scaleX: settings.reduceMotion ? 1 : 1.1,
+                    scaleY: settings.reduceMotion ? 1 : 1.06,
+                  }
+                : {
+                    x: `${activeIndex * 100}%`,
+                    scaleX: 1,
+                    scaleY: 1,
+                  }
+            }
+            transition={
+              dragging
+                ? { type: 'spring', stiffness: 760, damping: 44, mass: 0.4 }
+                : settings.reduceMotion
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 420, damping: 30, mass: 0.7 }
+            }
+          />
+
+          {tabs.map((tab, idx) => {
+            const isHighlighted = currentVisualIdx === idx;
+            const Icon = tab.icon;
+            const isProfileAvatar = tab.id === 'profile' && Boolean(userAvatar);
+            const iconScale = settings.reduceMotion
+              ? 1
+              : dragging && isHighlighted
+                ? 1.16
+                : isHighlighted
+                  ? 1.07
+                  : 1;
+
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-current={activeTab === tab.id ? 'page' : undefined}
+                aria-label={tab.label}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    hapticLight();
+                    onSelectTab(tab.id);
+                  }
+                }}
+                className="relative z-10 flex flex-col items-center justify-center gap-0.5 min-h-[54px] py-1.5 px-1 rounded-full focus-visible:outline-none focus-visible:ring-2 cursor-pointer"
                 style={{
-                  fontSize: `${Math.min(13, scaled(10.5))}px`,
-                  fontWeight: isActive ? 700 : 500,
+                  color: isHC
+                    ? isHighlighted
+                      ? '#FFFFFF'
+                      : '#000000'
+                    : isHighlighted
+                      ? isDark
+                        ? '#FFFFFF'
+                        : theme.brandPrimary
+                      : isDark
+                        ? 'rgba(248, 250, 252, 0.78)'
+                        : 'rgba(15, 23, 42, 0.76)',
                 }}
               >
-                {tab.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </nav>
+                <motion.div
+                  className="relative flex items-center justify-center"
+                  animate={{ scale: iconScale }}
+                  transition={
+                    settings.reduceMotion
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 520, damping: 26 }
+                  }
+                >
+                  {isProfileAvatar ? (
+                    <img
+                      src={userAvatar}
+                      alt={userName ?? 'Profile'}
+                      draggable={false}
+                      referrerPolicy="no-referrer"
+                      className="w-6 h-6 rounded-full object-cover pointer-events-none"
+                      style={{
+                        border: isHighlighted
+                          ? `2px solid ${isDark ? '#14B8A6' : theme.brandPrimary}`
+                          : '1.5px solid rgba(255,255,255,0.65)',
+                      }}
+                    />
+                  ) : (
+                    <Icon size={22} strokeWidth={isHighlighted ? 2.4 : 1.85} />
+                  )}
+
+                  {tab.badge && tab.badge > 0 ? (
+                    <span
+                      className="absolute -top-1 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold tabular-nums"
+                      style={{
+                        backgroundColor: theme.brandAccent,
+                        color: '#FFFFFF',
+                      }}
+                    >
+                      {tab.badge}
+                    </span>
+                  ) : null}
+                </motion.div>
+                <span
+                  className="leading-tight truncate max-w-full tracking-tight"
+                  style={{
+                    fontSize: `${Math.min(12.5, scaled(10.5))}px`,
+                    fontWeight: isHighlighted ? 700 : 600,
+                    textShadow: isHC
+                      ? 'none'
+                      : isDark
+                        ? '0 1px 4px rgba(0,0,0,0.65)'
+                        : '0 1px 2px rgba(255,255,255,0.8)',
+                  }}
+                >
+                  {tab.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
   );
 }
 

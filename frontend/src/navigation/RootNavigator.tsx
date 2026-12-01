@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { messagesApi, notificationsApi, sessionsApi } from '../api/endpoints';
 import { BottomTabBar, type MainTab } from '../components/Primitives';
@@ -82,7 +82,7 @@ const DEFAULT_FILTERS: ExploreFiltersState = {
 };
 
 export function RootNavigator() {
-  const { isAuthenticated, authReady, login, logout } = useAuth();
+  const { user, isAuthenticated, authReady, login, logout } = useAuth();
   const { settings } = useAccessibility();
   const { showToast } = useToast();
   const [stack, setStack] = useState<ScreenRoute[]>([{ name: 'Splash' }]);
@@ -93,12 +93,39 @@ export function RootNavigator() {
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [pendingSessions, setPendingSessions] = useState(0);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   const current = stack[stack.length - 1];
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [current]);
+
+  const handleScrollToTop = useCallback(() => {
+    const behavior: ScrollBehavior = settings.reduceMotion ? 'auto' : 'smooth';
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTo({ top: 0, behavior });
+    } else {
+      window.scrollTo({ top: 0, behavior });
+    }
+  }, [settings.reduceMotion]);
+
+  const glassScrollRafRef = useRef<number | null>(null);
+  const handleShellScroll = useCallback(
+    (e: React.UIEvent<HTMLDivElement>) => {
+      if (settings.reduceMotion) return;
+      const top = e.currentTarget.scrollTop;
+      if (glassScrollRafRef.current !== null) return;
+      glassScrollRafRef.current = window.requestAnimationFrame(() => {
+        glassScrollRafRef.current = null;
+        // Oscillate caustic sheen smoothly across the glass bar as cards glide behind it
+        const shift = Math.sin(top / 95) * 42;
+        document.documentElement.style.setProperty('--sb-glass-scroll', `${shift.toFixed(1)}px`);
+      });
+    },
+    [settings.reduceMotion],
+  );
 
   const push = useCallback((route: ScreenRoute) => {
     setNavDir('push');
@@ -215,31 +242,39 @@ export function RootNavigator() {
       return renderAnimatedScreen(key, node);
     }
     const content = settings.reduceMotion ? (
-      <div key={key} className="flex-1 flex flex-col overflow-x-hidden">
+      <div key={key} className="min-h-full flex flex-col">
         {node}
       </div>
     ) : (
-      <div className="flex-1 flex flex-col overflow-x-hidden">
-        <motion.div
-          key={key}
-          initial={{ opacity: 0, x: navDir === 'push' ? 18 : navDir === 'pop' ? -14 : 0 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className="flex-1 flex flex-col"
-        >
-          {node}
-        </motion.div>
-      </div>
+      <motion.div
+        key={key}
+        initial={{ opacity: 0, x: navDir === 'push' ? 18 : navDir === 'pop' ? -14 : 0 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        className="min-h-full flex flex-col"
+      >
+        {node}
+      </motion.div>
     );
 
     return (
-      <div className="min-h-screen flex flex-col">
-        {content}
+      <div className="relative w-full flex flex-col overflow-hidden" style={{ height: '100dvh' }}>
+        <div
+          ref={scrollContainerRef}
+          onScroll={handleShellScroll}
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-28"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          {content}
+        </div>
         <BottomTabBar
           activeTab={tab}
           onSelectTab={handleSelectTab}
+          onScrollToTop={handleScrollToTop}
           unreadMessages={unreadMessages}
           pendingSessions={pendingSessions}
+          userAvatar={user?.avatarUrl}
+          userName={user?.fullName}
         />
       </div>
     );
@@ -533,14 +568,20 @@ export function RootNavigator() {
   const activeTab: MainTab = current.name === 'Tabs' ? current.tab : 'explore';
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <motion.div
-        key={`tab-${activeTab}`}
-        initial={settings.reduceMotion ? false : { opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-        className="flex-1 flex flex-col"
+    <div className="relative w-full flex flex-col overflow-hidden" style={{ height: '100dvh' }}>
+      <div
+        ref={scrollContainerRef}
+        onScroll={handleShellScroll}
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-28"
+        style={{ WebkitOverflowScrolling: 'touch' }}
       >
+        <motion.div
+          key={`tab-${activeTab}`}
+          initial={settings.reduceMotion ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className="min-h-full flex flex-col"
+        >
         {activeTab === 'explore' && (
           <ExploreHomeScreen
             filters={filters}
@@ -591,13 +632,17 @@ export function RootNavigator() {
             }}
           />
         )}
-      </motion.div>
+        </motion.div>
+      </div>
 
       <BottomTabBar
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
+        onScrollToTop={handleScrollToTop}
         unreadMessages={unreadMessages}
         pendingSessions={pendingSessions}
+        userAvatar={user?.avatarUrl}
+        userName={user?.fullName}
       />
 
       <AnimatePresence>
