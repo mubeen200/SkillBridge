@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowLeft,
@@ -56,6 +56,7 @@ import type {
   WorkshopItem,
 } from '../../types/api';
 import { formatLevelLabel, formatModeLabel, formatRelativeTime, formatSessionDate } from '../../utils/logic';
+import { hapticLight, hapticSelection } from '../../utils/haptics';
 import { computeSkillMatch } from '../../utils/matching';
 import { shareNative } from '../../utils/share';
 
@@ -122,6 +123,120 @@ export function ExploreHomeScreen({
   const [rsvpBusyId, setRsvpBusyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [offlineError, setOfflineError] = useState<string | null>(null);
+
+  // Draggable skill category strip state (keeps identical icon-over-label UI)
+  const catTrackRef = useRef<HTMLDivElement | null>(null);
+  const catBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const catLastHapticRef = useRef<string>(filters.category);
+  const [catDragging, setCatDragging] = useState(false);
+  const [catHover, setCatHover] = useState<string | null>(null);
+  const [catIndicator, setCatIndicator] = useState<{ left: number; width: number }>({
+    left: 0,
+    width: 0,
+  });
+
+  const measureCategoryIndicator = useCallback((categoryName: string) => {
+    const btn = catBtnRefs.current[categoryName];
+    if (!btn) return;
+    setCatIndicator({ left: btn.offsetLeft, width: btn.offsetWidth });
+  }, []);
+
+  useEffect(() => {
+    measureCategoryIndicator(filters.category);
+    const onResize = () => measureCategoryIndicator(filters.category);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [filters.category, settings.textScale, measureCategoryIndicator]);
+
+  const resolveCategoryAtClientX = (clientX: number) => {
+    const track = catTrackRef.current;
+    if (!track) return { cat: filters.category, left: catIndicator.left, width: catIndicator.width };
+
+    // Gently auto-scroll strip when dragging near overflowing left/right edges
+    const trackRect = track.getBoundingClientRect();
+    const edgeZone = 34;
+    if (clientX > trackRect.right - edgeZone && track.scrollLeft + track.clientWidth < track.scrollWidth) {
+      track.scrollLeft += 12;
+    } else if (clientX < trackRect.left + edgeZone && track.scrollLeft > 0) {
+      track.scrollLeft -= 12;
+    }
+
+    let closestCat = filters.category;
+    let closestDist = Number.POSITIVE_INFINITY;
+    let matchedBtn: HTMLButtonElement | null = null;
+
+    for (const cat of CATEGORIES) {
+      const btn = catBtnRefs.current[cat];
+      if (!btn) continue;
+      const rect = btn.getBoundingClientRect();
+      const center = rect.left + rect.width / 2;
+      const dist = Math.abs(clientX - center);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestCat = cat;
+        matchedBtn = btn;
+      }
+    }
+
+    const width = matchedBtn?.offsetWidth ?? 36;
+    const relX = clientX - trackRect.left + track.scrollLeft;
+    const maxLeft = Math.max(0, track.scrollWidth - width);
+    const left = Math.max(0, Math.min(maxLeft, relX - width / 2));
+    return { cat: closestCat, left, width };
+  };
+
+  const handleCatPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore WebKit synthetic pointer capture errors
+    }
+    const { cat, left, width } = resolveCategoryAtClientX(e.clientX);
+    setCatDragging(true);
+    setCatHover(cat);
+    setCatIndicator({ left, width });
+    catLastHapticRef.current = cat;
+  };
+
+  const handleCatPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!catDragging) return;
+    const { cat, left, width } = resolveCategoryAtClientX(e.clientX);
+    setCatHover(cat);
+    setCatIndicator({ left, width });
+    if (cat !== catLastHapticRef.current) {
+      catLastHapticRef.current = cat;
+      hapticSelection();
+    }
+  };
+
+  const finishCatDrag = (e: React.PointerEvent<HTMLDivElement>, commit: boolean) => {
+    if (!catDragging) return;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore WebKit pointer capture release errors
+    }
+    const { cat } = resolveCategoryAtClientX(e.clientX);
+    setCatDragging(false);
+    setCatHover(null);
+
+    const targetCat = commit ? cat : filters.category;
+    measureCategoryIndicator(targetCat);
+    if (commit) {
+      hapticLight();
+      if (targetCat !== filters.category) {
+        onChangeFilters({ ...filters, category: targetCat });
+      }
+      catBtnRefs.current[targetCat]?.scrollIntoView({
+        behavior: settings.reduceMotion ? 'auto' : 'smooth',
+        inline: 'nearest',
+        block: 'nearest',
+      });
+    }
+  };
 
   const loadSkills = useCallback(async () => {
     setLoading(true);
@@ -326,22 +441,42 @@ export function ExploreHomeScreen({
             </button>
           </div>
 
-          {/* Airbnb-Style Icon-Over-Label Underline Category Strip (Zero Boxy Pills) */}
+          {/* Airbnb-Style Icon-Over-Label Underline Category Strip (Tap or Finger-Drag) */}
           <div
-            className="flex items-center gap-5 overflow-x-auto no-scrollbar -mx-1 px-1 pt-0.5"
+            ref={catTrackRef}
+            onPointerDown={handleCatPointerDown}
+            onPointerMove={handleCatPointerMove}
+            onPointerUp={(e) => finishCatDrag(e, true)}
+            onPointerCancel={(e) => finishCatDrag(e, false)}
+            className="relative flex items-center gap-5 overflow-x-auto no-scrollbar -mx-1 px-1 pt-0.5 select-none touch-none cursor-grab active:cursor-grabbing"
+            style={{
+              touchAction: 'none',
+              userSelect: 'none',
+              WebkitUserSelect: 'none',
+              WebkitTouchCallout: 'none',
+            }}
             role="tablist"
             aria-label="Skill categories"
           >
             {CATEGORIES.map((cat) => {
-              const selected = filters.category === cat;
+              const selected = (catHover ?? filters.category) === cat;
               const CatIcon = CATEGORY_ICONS[cat] ?? Sparkles;
               return (
                 <button
                   key={cat}
+                  ref={(el) => {
+                    catBtnRefs.current[cat] = el;
+                  }}
                   type="button"
                   role="tab"
-                  aria-selected={selected}
-                  onClick={() => onChangeFilters({ ...filters, category: cat })}
+                  aria-selected={filters.category === cat}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      hapticLight();
+                      onChangeFilters({ ...filters, category: cat });
+                    }
+                  }}
                   className="sb-pressable relative flex flex-col items-center justify-center gap-1 pb-2.5 pt-1 whitespace-nowrap cursor-pointer shrink-0 transition-colors"
                   style={{
                     color: selected ? theme.inkPrimary : theme.inkSecondary,
@@ -357,16 +492,28 @@ export function ExploreHomeScreen({
                   >
                     {cat}
                   </span>
-                  {selected && (
-                    <span
-                      className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full"
-                      style={{ backgroundColor: theme.brandPrimary }}
-                      aria-hidden="true"
-                    />
-                  )}
                 </button>
               );
             })}
+
+            {catIndicator.width > 0 && (
+              <motion.span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 left-0 h-[2.5px] rounded-full"
+                style={{ backgroundColor: theme.brandPrimary }}
+                animate={{
+                  x: catIndicator.left,
+                  width: catIndicator.width,
+                }}
+                transition={
+                  catDragging
+                    ? { type: 'spring', stiffness: 760, damping: 44, mass: 0.35 }
+                    : settings.reduceMotion
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 460, damping: 32, mass: 0.65 }
+                }
+              />
+            )}
           </div>
         </div>
       </header>
