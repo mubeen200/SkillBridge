@@ -1,0 +1,1123 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  ArrowDownAZ,
+  ArrowUpDown,
+  CalendarPlus,
+  Check,
+  ChevronDown,
+  Clock,
+  Edit3,
+  Flame,
+  MapPin,
+  MessageSquare,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  Users,
+  Video,
+  X,
+} from 'lucide-react';
+import { ApiError } from '../../api/client';
+import { workshopsApi, type WorkshopPayload } from '../../api/endpoints';
+import {
+  AppButton,
+  AppText,
+  Avatar,
+  EmptyState,
+  OfflineBanner,
+  SkillCardSkeleton,
+  TopBar,
+} from '../../components/Primitives';
+import { useAccessibility } from '../../context/AccessibilityContext';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import type { SessionMode, WorkshopItem } from '../../types/api';
+import { downloadWorkshopIcs } from '../../utils/calendar';
+import { hapticLight, hapticSelection } from '../../utils/haptics';
+import { formatSessionDate } from '../../utils/logic';
+
+export type CircleViewTab = 'all' | 'joined' | 'hosting';
+type CircleSortOption = 'soonest' | 'popular' | 'seats' | 'alpha';
+
+const SORT_OPTIONS: {
+  id: CircleSortOption;
+  label: string;
+  shortLabel: string;
+  hint: string;
+  icon: React.ComponentType<{ size?: number }>;
+}[] = [
+  { id: 'soonest', label: 'Soonest', shortLabel: 'Soonest', hint: 'Upcoming date first', icon: Clock },
+  { id: 'popular', label: 'Most Joined', shortLabel: 'Popular', hint: 'Highest attendance', icon: Flame },
+  { id: 'seats', label: 'Open Seats', shortLabel: 'Seats', hint: 'Most spots available', icon: Users },
+  { id: 'alpha', label: 'A – Z', shortLabel: 'A – Z', hint: 'Alphabetical by title', icon: ArrowDownAZ },
+];
+
+const CIRCLE_CATEGORIES = ['All', 'Design', 'Coding', 'Languages', 'Music', 'Cooking', 'Crafts'];
+const CIRCLE_ACCESSIBILITY_OPTIONS = [
+  'Captioned Video',
+  'Text-Chat Friendly',
+  'Flexible Pacing',
+  'Screen-Reader Friendly',
+  'Audio-Only Option',
+];
+const DURATION_OPTIONS = [30, 45, 60, 90];
+
+function toDateTimeLocalValue(iso?: string): string {
+  const date = iso ? new Date(iso) : new Date(Date.now() + 48 * 60 * 60 * 1000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function CommunityCirclesScreen({
+  initialTab = 'all',
+  onBack,
+  onOpenChat,
+  onRequireAuth,
+}: {
+  initialTab?: CircleViewTab;
+  onBack: () => void;
+  onOpenChat: (otherUserId: string) => void;
+  onRequireAuth: (reason: string) => void;
+}) {
+  const { user } = useAuth();
+  const { theme, settings, scaled } = useAccessibility();
+  const { showToast } = useToast();
+
+  const [circles, setCircles] = useState<WorkshopItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [offlineError, setOfflineError] = useState<string | null>(null);
+
+  const [activeTab, setActiveTab] = useState<CircleViewTab>(initialTab);
+  const [category, setCategory] = useState<string>('All');
+  const [sortBy, setSortBy] = useState<CircleSortOption>('soonest');
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const sortMenuRef = useRef<HTMLDivElement | null>(null);
+  const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    if (!sortMenuOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (sortMenuRef.current && !sortMenuRef.current.contains(e.target as Node)) {
+        setSortMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSortMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [sortMenuOpen]);
+
+  const [rsvpBusyId, setRsvpBusyId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deleteBusyId, setDeleteBusyId] = useState<string | null>(null);
+
+  // Create / Edit Circle Modal state
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingCircle, setEditingCircle] = useState<WorkshopItem | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const [title, setTitle] = useState('');
+  const [formCategory, setFormCategory] = useState('Design');
+  const [description, setDescription] = useState('');
+  const [scheduledLocal, setScheduledLocal] = useState(() => toDateTimeLocalValue());
+  const [durationMins, setDurationMins] = useState(45);
+  const [mode, setMode] = useState<SessionMode>('ONLINE');
+  const [maxSeats, setMaxSeats] = useState(6);
+  const [accessibilityTags, setAccessibilityTags] = useState<string[]>(['Captioned Video']);
+
+  const loadCircles = useCallback(async () => {
+    setLoading(true);
+    setOfflineError(null);
+    try {
+      const data = await workshopsApi.list();
+      setCircles(data);
+    } catch (err) {
+      setOfflineError(err instanceof ApiError ? err.message : 'Unable to load community circles.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCircles();
+  }, [loadCircles]);
+
+  const joinedCount = useMemo(
+    () => circles.filter((c) => c.isJoined).length,
+    [circles],
+  );
+  const hostingCount = useMemo(
+    () => (user ? circles.filter((c) => c.hostId === user.id).length : 0),
+    [circles, user],
+  );
+
+  const visibleCircles = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filtered = circles.filter((c) => {
+      if (activeTab === 'joined' && !c.isJoined) return false;
+      if (activeTab === 'hosting' && (!user || c.hostId !== user.id)) return false;
+      if (category !== 'All' && c.category !== category) return false;
+      if (
+        q &&
+        !c.title.toLowerCase().includes(q) &&
+        !c.description.toLowerCase().includes(q) &&
+        !c.hostName.toLowerCase().includes(q) &&
+        !c.category.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'popular') {
+        const diff = b.seatsTaken - a.seatsTaken;
+        if (diff !== 0) return diff;
+        return new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
+      }
+      if (sortBy === 'seats') {
+        const aLeft = Math.max(0, a.maxSeats - a.seatsTaken);
+        const bLeft = Math.max(0, b.maxSeats - b.seatsTaken);
+        const diff = bLeft - aLeft;
+        if (diff !== 0) return diff;
+        return new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
+      }
+      if (sortBy === 'alpha') {
+        return a.title.localeCompare(b.title);
+      }
+      return new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
+    });
+  }, [circles, activeTab, category, search, sortBy, user]);
+
+  const activeSortOption = SORT_OPTIONS.find((opt) => opt.id === sortBy) ?? SORT_OPTIONS[0];
+
+  const openCreateModal = () => {
+    if (!user) {
+      onRequireAuth('Sign in to host a Community Circle');
+      return;
+    }
+    setEditingCircle(null);
+    setTitle('');
+    setFormCategory('Design');
+    setDescription('');
+    setScheduledLocal(toDateTimeLocalValue());
+    setDurationMins(45);
+    setMode('ONLINE');
+    setMaxSeats(6);
+    setAccessibilityTags(['Captioned Video']);
+    setEditorOpen(true);
+  };
+
+  const openEditModal = (circle: WorkshopItem) => {
+    setEditingCircle(circle);
+    setTitle(circle.title);
+    setFormCategory(circle.category);
+    setDescription(circle.description);
+    setScheduledLocal(toDateTimeLocalValue(circle.scheduledAt));
+    setDurationMins(circle.durationMins || 45);
+    setMode(circle.mode);
+    setMaxSeats(circle.maxSeats);
+    setAccessibilityTags(
+      circle.accessibilityTags?.length ? circle.accessibilityTags : ['Captioned Video'],
+    );
+    setEditorOpen(true);
+  };
+
+  const handleSaveCircle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !description.trim()) {
+      showToast('Please enter a title and description', 'error');
+      return;
+    }
+    const parsedDate = new Date(scheduledLocal);
+    if (Number.isNaN(parsedDate.getTime())) {
+      showToast('Please choose a valid date and time', 'error');
+      return;
+    }
+
+    const payload: WorkshopPayload = {
+      title: title.trim(),
+      category: formCategory,
+      description: description.trim(),
+      scheduledAt: parsedDate.toISOString(),
+      durationMins,
+      mode,
+      maxSeats,
+      accessibilityTags,
+    };
+
+    setSaving(true);
+    try {
+      if (editingCircle) {
+        const updated = await workshopsApi.update(editingCircle.id, payload);
+        setCircles((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+        showToast('Community Circle updated!', 'success');
+      } else {
+        const created = await workshopsApi.create(payload);
+        setCircles((prev) => [created, ...prev]);
+        setActiveTab('hosting');
+        showToast('Community Circle created!', 'success');
+      }
+      setEditorOpen(false);
+      setEditingCircle(null);
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to save circle', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleRsvp = async (circle: WorkshopItem) => {
+    if (!user) {
+      onRequireAuth('Sign in to join or leave Community Circles');
+      return;
+    }
+    if (rsvpBusyId) return;
+    setRsvpBusyId(circle.id);
+    try {
+      const res = await workshopsApi.toggleRsvp(circle.id);
+      setCircles((prev) =>
+        prev.map((c) =>
+          c.id === circle.id ? { ...c, isJoined: res.joined, seatsTaken: res.seatsTaken } : c,
+        ),
+      );
+      showToast(
+        res.joined ? `Joined "${circle.title}"!` : `Left "${circle.title}"`,
+        res.joined ? 'success' : 'info',
+      );
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to update RSVP', 'error');
+    } finally {
+      setRsvpBusyId(null);
+    }
+  };
+
+  const handleDeleteCircle = async (circle: WorkshopItem) => {
+    if (deleteBusyId) return;
+    setDeleteBusyId(circle.id);
+    try {
+      await workshopsApi.remove(circle.id);
+      setCircles((prev) => prev.filter((c) => c.id !== circle.id));
+      setConfirmDeleteId(null);
+      showToast(`Deleted "${circle.title}"`, 'info');
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to delete circle', 'error');
+    } finally {
+      setDeleteBusyId(null);
+    }
+  };
+
+  const toggleAccessibilityTag = (tag: string) => {
+    hapticSelection();
+    setAccessibilityTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+    );
+  };
+
+  const isHC = settings.highContrast;
+
+  return (
+    <div className="min-h-full flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar
+        title="Community Circles"
+        onBack={onBack}
+        rightAction={
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="sb-pressable inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full font-semibold cursor-pointer"
+            style={{
+              backgroundColor: theme.brandPrimary,
+              color: theme.brandPrimaryInk,
+              border: isHC ? '2px solid #000000' : 'none',
+              fontSize: `${scaled(13)}px`,
+            }}
+          >
+            <Plus size={15} strokeWidth={2.6} aria-hidden="true" />
+            <span>Host Circle</span>
+          </button>
+        }
+      />
+
+      {offlineError && (
+        <OfflineBanner message={offlineError} onRetry={loadCircles} retrying={loading} />
+      )}
+
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
+        {/* 3-Tab View Switcher: All / My Joined / Hosting */}
+        <div
+          className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl"
+          role="tablist"
+          aria-label="Community Circles view"
+          style={{
+            backgroundColor: theme.bgSubtle,
+            border: isHC ? '2px solid #000000' : `1px solid ${theme.borderHairline}`,
+          }}
+        >
+          {(
+            [
+              { id: 'all', label: 'Discover', count: circles.length },
+              { id: 'joined', label: 'My Joined', count: joinedCount },
+              { id: 'hosting', label: 'Hosting', count: hostingCount },
+            ] as const
+          ).map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  hapticSelection();
+                  setActiveTab(tab.id);
+                }}
+                className="min-h-[42px] px-2 rounded-xl font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                style={{
+                  backgroundColor: active
+                    ? isHC
+                      ? theme.brandPrimary
+                      : theme.bgSurface
+                    : 'transparent',
+                  color: active
+                    ? isHC
+                      ? '#FFFFFF'
+                      : theme.inkPrimary
+                    : theme.inkSecondary,
+                  boxShadow: active && !isHC ? 'var(--sb-shadow-card)' : 'none',
+                  fontSize: `${scaled(13)}px`,
+                }}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className="px-1.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
+                  style={{
+                    backgroundColor: active
+                      ? isHC
+                        ? 'rgba(255,255,255,0.22)'
+                        : theme.brandPrimarySoft
+                      : 'transparent',
+                    color: active
+                      ? isHC
+                        ? '#FFFFFF'
+                        : theme.brandPrimary
+                      : theme.inkSecondary,
+                  }}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search + Custom Animated Sort Popover Row */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search
+              size={16}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: theme.inkSecondary }}
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search circles, topics, or hosts..."
+              aria-label="Search community circles"
+              className="sb-input w-full pl-10 pr-4"
+              style={{ fontSize: `${scaled(14)}px` }}
+            />
+          </div>
+
+          <div ref={sortMenuRef} className="relative shrink-0">
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={sortMenuOpen}
+              aria-label={`Sort community circles: ${activeSortOption.label}`}
+              onClick={() => {
+                hapticSelection();
+                setSortMenuOpen((prev) => !prev);
+              }}
+              className="sb-pressable inline-flex items-center gap-1.5 min-h-[48px] px-3.5 rounded-[14px] font-semibold cursor-pointer transition-colors"
+              style={{
+                backgroundColor: sortMenuOpen ? theme.brandPrimarySoft : theme.bgSurface,
+                color: sortMenuOpen ? theme.brandPrimary : theme.inkPrimary,
+                border: `${theme.borderWidth}px solid ${
+                  sortMenuOpen ? theme.brandPrimary : theme.borderHairline
+                }`,
+                boxShadow: isHC ? 'none' : 'var(--sb-shadow-card)',
+                fontSize: `${scaled(13)}px`,
+              }}
+            >
+              <ArrowUpDown
+                size={15}
+                style={{ color: theme.brandPrimary }}
+                aria-hidden="true"
+              />
+              <span className="whitespace-nowrap">{activeSortOption.shortLabel}</span>
+              <ChevronDown
+                size={15}
+                className="transition-transform duration-200"
+                style={{
+                  color: theme.inkSecondary,
+                  transform: sortMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                }}
+                aria-hidden="true"
+              />
+            </button>
+
+            <AnimatePresence>
+              {sortMenuOpen && (
+                <motion.div
+                  role="listbox"
+                  aria-label="Sort options"
+                  initial={settings.reduceMotion ? false : { opacity: 0, y: -6, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={settings.reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}
+                  transition={{ type: 'spring', stiffness: 480, damping: 32 }}
+                  className="absolute right-0 mt-2 w-56 rounded-2xl p-1.5 z-40 origin-top-right"
+                  style={{
+                    backgroundColor: theme.bgSurface,
+                    border: isHC ? '2px solid #000000' : `1px solid ${theme.borderHairline}`,
+                    boxShadow: isHC ? 'none' : 'var(--sb-shadow-float)',
+                  }}
+                >
+                  <div
+                    className="px-3 pt-1.5 pb-1 text-[11px] font-bold uppercase tracking-wider"
+                    style={{ color: theme.inkSecondary }}
+                  >
+                    Sort circles by
+                  </div>
+                  {SORT_OPTIONS.map((opt) => {
+                    const active = opt.id === sortBy;
+                    const OptIcon = opt.icon;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        onClick={() => {
+                          hapticSelection();
+                          setSortBy(opt.id);
+                          setSortMenuOpen(false);
+                        }}
+                        className="w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-left cursor-pointer transition-colors"
+                        style={{
+                          backgroundColor: active
+                            ? isHC
+                              ? theme.brandPrimary
+                              : theme.brandPrimarySoft
+                            : 'transparent',
+                          color: active
+                            ? isHC
+                              ? '#FFFFFF'
+                              : theme.brandPrimary
+                            : theme.inkPrimary,
+                        }}
+                      >
+                        <OptIcon size={16} />
+                        <div className="flex-1 min-w-0">
+                          <div
+                            className="font-semibold leading-tight"
+                            style={{ fontSize: `${scaled(13.5)}px` }}
+                          >
+                            {opt.label}
+                          </div>
+                          <div
+                            className="leading-tight mt-0.5 truncate"
+                            style={{
+                              fontSize: `${scaled(11)}px`,
+                              color: active
+                                ? isHC
+                                  ? 'rgba(255,255,255,0.85)'
+                                  : theme.brandPrimary
+                                : theme.inkSecondary,
+                              opacity: active ? 0.9 : 1,
+                            }}
+                          >
+                            {opt.hint}
+                          </div>
+                        </div>
+                        {active && <Check size={16} strokeWidth={2.6} aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+
+        {/* Category Filter Chips */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          {CIRCLE_CATEGORIES.map((cat) => {
+            const active = category === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => {
+                  hapticSelection();
+                  setCategory(cat);
+                }}
+                className="min-h-[36px] px-3.5 rounded-full font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                style={{
+                  backgroundColor: active ? theme.brandPrimary : theme.bgSurface,
+                  color: active ? theme.brandPrimaryInk : theme.inkSecondary,
+                  border: `${theme.borderWidth}px solid ${active ? theme.brandPrimary : theme.borderHairline}`,
+                  fontSize: `${scaled(12.5)}px`,
+                }}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Circle Cards List */}
+        {loading ? (
+          <div className="flex flex-col gap-3">
+            <SkillCardSkeleton />
+            <SkillCardSkeleton />
+          </div>
+        ) : visibleCircles.length === 0 ? (
+          <EmptyState
+            title={
+              activeTab === 'joined'
+                ? 'No joined circles yet'
+                : activeTab === 'hosting'
+                  ? 'You are not hosting any circles yet'
+                  : 'No matching Community Circles'
+            }
+            description={
+              activeTab === 'joined'
+                ? 'Explore small-group circles and tap Join to reserve your seat.'
+                : activeTab === 'hosting'
+                  ? 'Host a calm small-group workshop to share a skill with 2–20 learners.'
+                  : 'Try clearing your search or switching categories.'
+            }
+            actionLabel={
+              activeTab === 'hosting'
+                ? 'Host a Circle'
+                : activeTab === 'joined'
+                  ? 'Discover Circles'
+                  : 'Reset Filters'
+            }
+            onAction={() => {
+              if (activeTab === 'hosting') {
+                openCreateModal();
+              } else if (activeTab === 'joined') {
+                setActiveTab('all');
+              } else {
+                setCategory('All');
+                setSearch('');
+              }
+            }}
+          />
+        ) : (
+          <div className="flex flex-col gap-3.5">
+            {visibleCircles.map((circle) => {
+              const isHost = Boolean(user && circle.hostId === user.id);
+              const seatsLeft = Math.max(0, circle.maxSeats - circle.seatsTaken);
+              const fillPct = Math.min(100, Math.round((circle.seatsTaken / Math.max(1, circle.maxSeats)) * 100));
+              const isConfirmingDelete = confirmDeleteId === circle.id;
+
+              return (
+                <motion.article
+                  key={circle.id}
+                  layout={!settings.reduceMotion}
+                  transition={
+                    settings.reduceMotion
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 420, damping: 32 }
+                  }
+                  className="sb-card p-4 sm:p-5 flex flex-col gap-3.5"
+                >
+                  {/* Top Meta Row */}
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span
+                        className="px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                        style={{
+                          backgroundColor: theme.brandPrimarySoft,
+                          color: theme.brandPrimary,
+                        }}
+                      >
+                        {circle.category}
+                      </span>
+                      {isHost && (
+                        <span
+                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                          style={{
+                            backgroundColor: theme.brandAccentSoft,
+                            color: theme.brandAccentInk,
+                          }}
+                        >
+                          <Sparkles size={11} aria-hidden="true" />
+                          Hosting
+                        </span>
+                      )}
+                      <span
+                        className="inline-flex items-center gap-1 text-xs font-medium"
+                        style={{ color: theme.inkSecondary }}
+                      >
+                        {circle.mode === 'ONLINE' ? (
+                          <Video size={13} aria-hidden="true" />
+                        ) : (
+                          <MapPin size={13} aria-hidden="true" />
+                        )}
+                        {circle.mode === 'ONLINE' ? 'Online' : 'In-Person'} · {circle.durationMins}m
+                      </span>
+                    </div>
+
+                    <span
+                      className="inline-flex items-center gap-1 text-xs font-semibold tabular-nums"
+                      style={{ color: seatsLeft <= 2 ? theme.brandAccent : theme.inkSecondary }}
+                    >
+                      <Users size={13} aria-hidden="true" />
+                      {circle.seatsTaken}/{circle.maxSeats} joined
+                    </span>
+                  </div>
+
+                  {/* Title & Description */}
+                  <div className="flex flex-col gap-1">
+                    <h2
+                      className="font-editorial font-semibold leading-snug"
+                      style={{ fontSize: `${scaled(17)}px`, color: theme.inkPrimary }}
+                    >
+                      {circle.title}
+                    </h2>
+                    <p
+                      className="leading-relaxed"
+                      style={{ fontSize: `${scaled(13.5)}px`, color: theme.inkSecondary }}
+                    >
+                      {circle.description}
+                    </p>
+                  </div>
+
+                  {/* Seat Fill Bar */}
+                  <div className="flex flex-col gap-1">
+                    <div
+                      className="w-full h-1.5 rounded-full overflow-hidden"
+                      style={{ backgroundColor: theme.bgSubtle }}
+                      aria-hidden="true"
+                    >
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${fillPct}%`,
+                          backgroundColor: seatsLeft === 0 ? theme.brandAccent : theme.brandPrimary,
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Host + Schedule + Accessibility Tags */}
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2">
+                        <Avatar src={circle.hostAvatar} name={circle.hostName} size={28} />
+                        <span
+                          className="font-semibold"
+                          style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}
+                        >
+                          Hosted by {isHost ? 'You' : circle.hostName}
+                        </span>
+                      </div>
+                      <span
+                        className="inline-flex items-center gap-1.5 font-medium"
+                        style={{ fontSize: `${scaled(12.5)}px`, color: theme.inkSecondary }}
+                      >
+                        <Clock size={13} aria-hidden="true" />
+                        {formatSessionDate(circle.scheduledAt)}
+                      </span>
+                    </div>
+
+                    {circle.accessibilityTags?.length > 0 && (
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {circle.accessibilityTags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                            style={{
+                              backgroundColor: theme.bgSubtle,
+                              color: theme.inkPrimary,
+                              border: isHC ? '1.5px solid #000000' : 'none',
+                            }}
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Action Row */}
+                  <div
+                    className="pt-3 flex items-center gap-2 flex-wrap"
+                    style={{ borderTop: `1px solid ${theme.borderHairline}` }}
+                  >
+                    {!isHost && (
+                      <button
+                        type="button"
+                        disabled={rsvpBusyId === circle.id || (!circle.isJoined && seatsLeft === 0)}
+                        onClick={() => void handleToggleRsvp(circle)}
+                        className="sb-pressable flex-1 min-w-[136px] min-h-[42px] px-3.5 rounded-full font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
+                        style={{
+                          backgroundColor: circle.isJoined ? theme.statusSuccessBg : theme.brandPrimary,
+                          color: circle.isJoined ? theme.statusSuccess : theme.brandPrimaryInk,
+                          border: circle.isJoined
+                            ? `1.5px solid ${theme.statusSuccess}`
+                            : isHC
+                              ? '2px solid #000000'
+                              : 'none',
+                          fontSize: `${scaled(13)}px`,
+                        }}
+                      >
+                        {rsvpBusyId === circle.id ? (
+                          <span>Updating...</span>
+                        ) : circle.isJoined ? (
+                          <>
+                            <Check size={15} strokeWidth={2.6} aria-hidden="true" />
+                            <span>Going · Leave</span>
+                          </>
+                        ) : seatsLeft === 0 ? (
+                          <span>Circle Full</span>
+                        ) : (
+                          <span>Join ({seatsLeft} left)</span>
+                        )}
+                      </button>
+                    )}
+
+                    {(circle.isJoined || isHost) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          hapticLight();
+                          downloadWorkshopIcs(circle);
+                          showToast('Calendar invite (.ics) downloaded!', 'success');
+                        }}
+                        className="sb-pressable min-h-[42px] px-3.5 rounded-full font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        style={{
+                          backgroundColor: theme.bgSubtle,
+                          color: theme.inkPrimary,
+                          border: isHC ? '2px solid #000000' : `1px solid ${theme.borderHairline}`,
+                          fontSize: `${scaled(12.5)}px`,
+                        }}
+                        aria-label={`Add ${circle.title} to calendar`}
+                      >
+                        <CalendarPlus size={15} aria-hidden="true" />
+                        <span>Calendar</span>
+                      </button>
+                    )}
+
+                    {!isHost && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenChat(circle.hostId)}
+                        className="sb-pressable min-h-[42px] px-3.5 rounded-full font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        style={{
+                          backgroundColor: theme.bgSubtle,
+                          color: theme.inkPrimary,
+                          border: isHC ? '2px solid #000000' : `1px solid ${theme.borderHairline}`,
+                          fontSize: `${scaled(12.5)}px`,
+                        }}
+                      >
+                        <MessageSquare size={15} aria-hidden="true" />
+                        <span>Host</span>
+                      </button>
+                    )}
+
+                    {isHost && !isConfirmingDelete && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(circle)}
+                          className="sb-pressable flex-1 min-h-[42px] px-4 rounded-full font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          style={{
+                            backgroundColor: theme.brandPrimary,
+                            color: theme.brandPrimaryInk,
+                            border: isHC ? '2px solid #000000' : 'none',
+                            fontSize: `${scaled(13)}px`,
+                          }}
+                        >
+                          <Edit3 size={15} aria-hidden="true" />
+                          <span>Edit Circle</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            hapticSelection();
+                            setConfirmDeleteId(circle.id);
+                          }}
+                          className="sb-pressable min-h-[42px] px-3.5 rounded-full font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          style={{
+                            backgroundColor: theme.statusDangerBg,
+                            color: theme.statusDanger,
+                            border: `1px solid ${theme.statusDanger}`,
+                            fontSize: `${scaled(12.5)}px`,
+                          }}
+                          aria-label={`Delete ${circle.title}`}
+                        >
+                          <Trash2 size={15} aria-hidden="true" />
+                          <span>Delete</span>
+                        </button>
+                      </>
+                    )}
+
+                    {isHost && isConfirmingDelete && (
+                      <div className="flex-1 flex items-center justify-between gap-2 flex-wrap">
+                        <span
+                          className="font-semibold"
+                          style={{ fontSize: `${scaled(12.5)}px`, color: theme.statusDanger }}
+                        >
+                          Delete this circle?
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="min-h-[38px] px-3 rounded-full font-semibold cursor-pointer"
+                            style={{
+                              backgroundColor: theme.bgSubtle,
+                              color: theme.inkPrimary,
+                              fontSize: `${scaled(12.5)}px`,
+                            }}
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deleteBusyId === circle.id}
+                            onClick={() => void handleDeleteCircle(circle)}
+                            className="min-h-[38px] px-3.5 rounded-full font-semibold cursor-pointer disabled:opacity-50"
+                            style={{
+                              backgroundColor: theme.statusDanger,
+                              color: '#FFFFFF',
+                              fontSize: `${scaled(12.5)}px`,
+                            }}
+                          >
+                            {deleteBusyId === circle.id ? 'Deleting...' : 'Confirm Delete'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </motion.article>
+              );
+            })}
+          </div>
+        )}
+      </main>
+
+      {/* Host / Edit Community Circle Bottom Sheet Modal */}
+      <AnimatePresence>
+        {editorOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+            style={{ backgroundColor: 'rgba(15, 23, 42, 0.56)' }}
+            onClick={() => !saving && setEditorOpen(false)}
+          >
+            <motion.div
+              initial={settings.reduceMotion ? false : { y: 48, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={settings.reduceMotion ? { opacity: 0 } : { y: 48, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full sm:max-w-lg max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 flex flex-col gap-4"
+              style={{
+                backgroundColor: theme.bgSurface,
+                border: isHC ? '2px solid #000000' : `1px solid ${theme.borderHairline}`,
+                boxShadow: 'var(--sb-shadow-float)',
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <AppText variant="sectionHeader" as="h2">
+                  {editingCircle ? 'Edit Community Circle' : 'Host a Community Circle'}
+                </AppText>
+                <button
+                  type="button"
+                  onClick={() => !saving && setEditorOpen(false)}
+                  aria-label="Close modal"
+                  className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
+                  style={{ backgroundColor: theme.bgSubtle, color: theme.inkPrimary }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveCircle} className="flex flex-col gap-3.5">
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                    Circle Title
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g., Sunday Figma Auto-Layout Crit"
+                    className="sb-input px-3.5"
+                    style={{ fontSize: `${scaled(14)}px` }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                      Category
+                    </label>
+                    <select
+                      value={formCategory}
+                      onChange={(e) => setFormCategory(e.target.value)}
+                      className="sb-input px-3"
+                      style={{ fontSize: `${scaled(14)}px` }}
+                    >
+                      {CIRCLE_CATEGORIES.filter((c) => c !== 'All').map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                      Max Seats (2–20)
+                    </label>
+                    <input
+                      type="number"
+                      min={Math.max(2, editingCircle?.seatsTaken ?? 2)}
+                      max={20}
+                      value={maxSeats}
+                      onChange={(e) => setMaxSeats(Math.max(2, Math.min(20, Number(e.target.value) || 6)))}
+                      className="sb-input px-3.5"
+                      style={{ fontSize: `${scaled(14)}px` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                    What will the group do?
+                  </label>
+                  <textarea
+                    required
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Describe the session format, skill level, and what attendees should bring..."
+                    className="sb-input px-3.5"
+                    style={{ fontSize: `${scaled(14)}px` }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                      Date &amp; Time
+                    </label>
+                    <input
+                      type="datetime-local"
+                      required
+                      value={scheduledLocal}
+                      onChange={(e) => setScheduledLocal(e.target.value)}
+                      className="sb-input px-3"
+                      style={{ fontSize: `${scaled(13.5)}px` }}
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                      Duration &amp; Format
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={durationMins}
+                        onChange={(e) => setDurationMins(Number(e.target.value))}
+                        className="sb-input px-2.5 flex-1"
+                        style={{ fontSize: `${scaled(13.5)}px` }}
+                      >
+                        {DURATION_OPTIONS.map((m) => (
+                          <option key={m} value={m}>
+                            {m} min
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={mode}
+                        onChange={(e) => setMode(e.target.value as SessionMode)}
+                        className="sb-input px-2.5 flex-1"
+                        style={{ fontSize: `${scaled(13.5)}px` }}
+                      >
+                        <option value="ONLINE">Online</option>
+                        <option value="IN_PERSON">In-Person</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                    Inclusive &amp; Accessibility Options
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {CIRCLE_ACCESSIBILITY_OPTIONS.map((tag) => {
+                      const active = accessibilityTags.includes(tag);
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => toggleAccessibilityTag(tag)}
+                          className="min-h-[34px] px-3 rounded-full text-xs font-semibold cursor-pointer transition-colors"
+                          style={{
+                            backgroundColor: active ? theme.brandPrimary : theme.bgSubtle,
+                            color: active ? theme.brandPrimaryInk : theme.inkPrimary,
+                            border: isHC ? '2px solid #000000' : 'none',
+                          }}
+                        >
+                          {tag}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <AppButton
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setEditorOpen(false)}
+                    disabled={saving}
+                  >
+                    Cancel
+                  </AppButton>
+                  <AppButton type="submit" disabled={saving}>
+                    {saving
+                      ? 'Saving...'
+                      : editingCircle
+                        ? 'Save Changes'
+                        : 'Publish Circle'}
+                  </AppButton>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

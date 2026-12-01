@@ -257,8 +257,37 @@ export const safetyApi = {
     }),
 };
 
+export interface WorkshopPayload {
+  title: string;
+  category: string;
+  description: string;
+  scheduledAt: string;
+  durationMins?: number;
+  mode?: SessionMode;
+  maxSeats?: number;
+  languages?: string[];
+  accessibilityTags?: string[];
+}
+
 export const workshopsApi = {
   list: () => apiRequest<WorkshopItem[]>('/workshops'),
+
+  create: (payload: WorkshopPayload) =>
+    apiRequest<WorkshopItem>('/workshops', {
+      method: 'POST',
+      body: payload,
+    }),
+
+  update: (id: string, payload: Partial<WorkshopPayload>) =>
+    apiRequest<WorkshopItem>(`/workshops/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: payload,
+    }),
+
+  remove: (id: string) =>
+    apiRequest<{ deleted: boolean; id: string }>(`/workshops/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
 
   toggleRsvp: (id: string) =>
     apiRequest<{ joined: boolean; seatsTaken: number }>(`/workshops/${encodeURIComponent(id)}/rsvp`, {

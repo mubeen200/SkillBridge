@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { SessionMode } from '@prisma/client';
 import { IsArray, IsDateString, IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 
@@ -50,3 +50,5 @@ export class CreateWorkshopDto {
   @IsString({ each: true })
   accessibilityTags?: string[];
 }
+
+export class UpdateWorkshopDto extends PartialType(CreateWorkshopDto) {}

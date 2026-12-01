@@ -20,6 +20,7 @@ import {
   Star,
   Sun,
   Trash2,
+  Users,
   UserX,
   WifiOff,
 } from 'lucide-react';
@@ -120,6 +121,7 @@ export function MyProfileScreen({
   onOpenOfferSkill,
   onOpenEditProfile,
   onOpenSavedSkills,
+  onOpenCommunityCircles,
   onOpenCredits,
   onOpenAccessibility,
   onOpenNotifications,
@@ -129,6 +131,7 @@ export function MyProfileScreen({
   onOpenOfferSkill: () => void;
   onOpenEditProfile: () => void;
   onOpenSavedSkills: () => void;
+  onOpenCommunityCircles: () => void;
   onOpenCredits: () => void;
   onOpenAccessibility: () => void;
   onOpenNotifications: () => void;
@@ -162,6 +165,14 @@ export function MyProfileScreen({
       bg: '#FFEDE9',
       fg: '#C2593F',
       onClick: onOpenSavedSkills,
+    },
+    {
+      label: 'My Community Circles',
+      sub: 'View joined groups, host or edit circles',
+      icon: Users,
+      bg: '#EDE9FE',
+      fg: '#6D28D9',
+      onClick: onOpenCommunityCircles,
     },
     {
       label: 'Accessibility & Display',

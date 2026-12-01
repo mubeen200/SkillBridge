@@ -101,6 +101,7 @@ export function ExploreHomeScreen({
   onOpenSearch,
   onSelectSkill,
   onOpenCommunityRequests,
+  onOpenCommunityCircles,
   onOpenOfferSkill,
   onOpenNotifications,
   unreadNotifications,
@@ -111,6 +112,7 @@ export function ExploreHomeScreen({
   onOpenSearch: () => void;
   onSelectSkill: (skill: SkillListing) => void;
   onOpenCommunityRequests: () => void;
+  onOpenCommunityCircles?: (tab?: 'all' | 'joined' | 'hosting') => void;
   onOpenOfferSkill: () => void;
   onOpenNotifications: () => void;
   unreadNotifications: number;
@@ -730,9 +732,15 @@ export function ExploreHomeScreen({
                   Small Groups
                 </span>
               </div>
-              <AppText variant="caption" muted>
-                1-tap RSVP
-              </AppText>
+              <button
+                type="button"
+                onClick={() => onOpenCommunityCircles?.('all')}
+                className="inline-flex items-center gap-1 font-semibold cursor-pointer min-h-[32px] px-1"
+                style={{ color: theme.brandPrimary, fontSize: `${scaled(13)}px` }}
+              >
+                <span>See all</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </button>
             </div>
             <div className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1">
               {workshops.map((circle) => {

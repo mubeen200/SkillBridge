@@ -24,6 +24,10 @@ import {
   type ExploreFiltersState,
 } from '../screens/explore/ExploreScreens';
 import {
+  CommunityCirclesScreen,
+  type CircleViewTab,
+} from '../screens/explore/CommunityCirclesScreen';
+import {
   ChatThreadScreen,
   MessagesInboxScreen,
   NotificationsScreen,
@@ -58,6 +62,7 @@ type ScreenRoute =
   | { name: 'SkillDetail'; skillId: string }
   | { name: 'MentorProfile'; mentorId: string }
   | { name: 'CommunityRequests' }
+  | { name: 'CommunityCircles'; initialTab?: CircleViewTab }
   | { name: 'OfferSkill' }
   | { name: 'RequestSession'; skill: SkillListing; isSwap: boolean }
   | { name: 'RequestConfirmation'; session: SessionItem }
@@ -422,6 +427,27 @@ export function RootNavigator() {
     );
   }
 
+  if (current.name === 'CommunityCircles') {
+    return renderWithTabBar(
+      `CommunityCircles-${current.initialTab ?? 'all'}`,
+      current.initialTab === 'joined' || current.initialTab === 'hosting' ? 'profile' : 'explore',
+      <CommunityCirclesScreen
+        initialTab={current.initialTab ?? 'all'}
+        onBack={pop}
+        onOpenChat={(otherUserId) =>
+          requireAuth(
+            () => push({ name: 'ChatThread', otherUserId }),
+            'Sign in to message circle hosts',
+          )
+        }
+        onRequireAuth={(reason) => {
+          showToast(reason, 'info');
+          push({ name: 'SignIn' });
+        }}
+      />,
+    );
+  }
+
   if (current.name === 'OfferSkill') {
     return renderAnimatedScreen(
       'OfferSkill',
@@ -590,6 +616,7 @@ export function RootNavigator() {
             onOpenSearch={() => push({ name: 'Search', initialQuery: filters.search })}
             onSelectSkill={(skill) => push({ name: 'SkillDetail', skillId: skill.id })}
             onOpenCommunityRequests={() => push({ name: 'CommunityRequests' })}
+            onOpenCommunityCircles={(tab) => push({ name: 'CommunityCircles', initialTab: tab })}
             onOpenOfferSkill={() =>
               requireAuth(() => push({ name: 'OfferSkill' }), 'Sign in to offer a skill')
             }
@@ -622,6 +649,7 @@ export function RootNavigator() {
             onOpenOfferSkill={() => push({ name: 'OfferSkill' })}
             onOpenEditProfile={() => push({ name: 'EditProfile' })}
             onOpenSavedSkills={() => push({ name: 'SavedSkills' })}
+            onOpenCommunityCircles={() => push({ name: 'CommunityCircles', initialTab: 'joined' })}
             onOpenCredits={() => push({ name: 'SkillCredits' })}
             onOpenAccessibility={() => push({ name: 'AccessibilitySettings' })}
             onOpenNotifications={() => push({ name: 'Notifications' })}

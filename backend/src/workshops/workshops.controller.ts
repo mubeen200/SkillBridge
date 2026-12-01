@@ -1,9 +1,9 @@
-import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtService } from '@nestjs/jwt';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
-import { CreateWorkshopDto } from './dto/workshops.dto';
+import { CreateWorkshopDto, UpdateWorkshopDto } from './dto/workshops.dto';
 import { WorkshopsService } from './workshops.service';
 
 @ApiTags('Community Circles (Group Workshops)')
@@ -36,6 +36,26 @@ export class WorkshopsController {
   @ApiOperation({ summary: 'Host a new small-group Community Circle' })
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateWorkshopDto) {
     return this.workshopsService.create(user.id, dto);
+  }
+
+  @Patch(':id')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Edit a Community Circle you host' })
+  update(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Body() dto: UpdateWorkshopDto,
+  ) {
+    return this.workshopsService.update(id, user.id, dto);
+  }
+
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete a Community Circle you host' })
+  remove(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.workshopsService.remove(id, user.id);
   }
 
   @Post(':id/rsvp')
