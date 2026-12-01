@@ -2,11 +2,12 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { usersApi } from '../api/endpoints';
 import { getAuthToken } from '../api/client';
 import { getThemeTokens, scaleFontSize, type ThemePalette } from '../theme/tokens';
-import type { AccessibilitySettings, TextScale } from '../types/api';
+import type { AccessibilitySettings, AppearanceMode, TextScale } from '../types/api';
 
-const STORAGE_KEY = 'skillbridge_accessibility_prefs_v1';
+const STORAGE_KEY = 'skillbridge_accessibility_prefs_v2';
 
 const DEFAULT_SETTINGS: AccessibilitySettings = {
+  appearance: 'light',
   highContrast: false,
   textScale: 1.0,
   reduceMotion: false,
@@ -16,21 +17,33 @@ const DEFAULT_SETTINGS: AccessibilitySettings = {
 
 interface AccessibilityContextValue {
   settings: AccessibilitySettings;
+  appearance: AppearanceMode;
   theme: ThemePalette;
   scaled: (basePx: number) => number;
   updateSettings: (patch: Partial<AccessibilitySettings>) => Promise<void>;
+  setAppearance: (mode: AppearanceMode) => Promise<void>;
   hydrateFromServer: (serverSettings?: AccessibilitySettings) => void;
 }
 
 const AccessibilityContext = createContext<AccessibilityContextValue | null>(null);
+
+function resolveAppearance(parsed: Partial<AccessibilitySettings>): AppearanceMode {
+  if (parsed.highContrast) return 'high-contrast';
+  if (parsed.appearance === 'dark' || parsed.appearance === 'high-contrast' || parsed.appearance === 'light') {
+    return parsed.appearance;
+  }
+  return 'light';
+}
 
 function loadStoredSettings(): AccessibilitySettings {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<AccessibilitySettings>;
+    const appearance = resolveAppearance(parsed);
     return {
-      highContrast: Boolean(parsed.highContrast),
+      appearance,
+      highContrast: appearance === 'high-contrast',
       textScale: parsed.textScale === 1.2 || parsed.textScale === 1.4 ? parsed.textScale : 1.0,
       reduceMotion: Boolean(parsed.reduceMotion),
       appLanguage: typeof parsed.appLanguage === 'string' ? parsed.appLanguage : 'English',
@@ -48,42 +61,90 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     typeof window !== 'undefined' ? loadStoredSettings() : DEFAULT_SETTINGS,
   );
 
+  const appearance: AppearanceMode = settings.highContrast
+    ? 'high-contrast'
+    : settings.appearance === 'dark'
+      ? 'dark'
+      : 'light';
+
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle('hc-mode', settings.highContrast);
+    root.classList.toggle('hc-mode', appearance === 'high-contrast');
+    root.classList.toggle('dark-mode', appearance === 'dark');
     root.classList.toggle('reduce-motion', settings.reduceMotion);
     root.style.setProperty('--sb-text-scale', String(settings.textScale));
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute(
+        'content',
+        appearance === 'dark' ? '#111312' : appearance === 'high-contrast' ? '#FFFFFF' : '#115E59',
+      );
+    }
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...settings, appearance }));
     } catch {
       // Ignore storage quota errors
     }
-  }, [settings]);
+  }, [settings, appearance]);
 
   const hydrateFromServer = useCallback((serverSettings?: AccessibilitySettings) => {
     if (!serverSettings) return;
-    setSettings((prev) => ({
-      ...prev,
-      ...serverSettings,
-      textScale:
-        serverSettings.textScale === 1.2 || serverSettings.textScale === 1.4
-          ? serverSettings.textScale
-          : 1.0,
-    }));
+    setSettings((prev) => {
+      const nextAppearance: AppearanceMode = serverSettings.highContrast
+        ? 'high-contrast'
+        : prev.appearance === 'dark'
+          ? 'dark'
+          : 'light';
+      return {
+        ...prev,
+        ...serverSettings,
+        appearance: nextAppearance,
+        textScale:
+          serverSettings.textScale === 1.2 || serverSettings.textScale === 1.4
+            ? serverSettings.textScale
+            : 1.0,
+      };
+    });
   }, []);
 
   const updateSettings = useCallback(async (patch: Partial<AccessibilitySettings>) => {
-    setSettings((prev) => ({ ...prev, ...patch }));
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      if (patch.appearance !== undefined) {
+        next.appearance = patch.appearance;
+        next.highContrast = patch.appearance === 'high-contrast';
+      } else if (patch.highContrast !== undefined) {
+        next.appearance = patch.highContrast
+          ? 'high-contrast'
+          : prev.appearance === 'dark'
+            ? 'dark'
+            : 'light';
+      }
+      return next;
+    });
     if (getAuthToken()) {
       try {
-        await usersApi.updateAccessibility(patch);
+        const { appearance: _localOnly, ...serverPatch } = patch;
+        if (patch.appearance !== undefined) {
+          serverPatch.highContrast = patch.appearance === 'high-contrast';
+        }
+        if (Object.keys(serverPatch).length > 0) {
+          await usersApi.updateAccessibility(serverPatch);
+        }
       } catch {
         // Keep local preference active even if offline
       }
     }
   }, []);
 
-  const theme = useMemo(() => getThemeTokens(settings.highContrast), [settings.highContrast]);
+  const setAppearance = useCallback(
+    async (mode: AppearanceMode) => {
+      await updateSettings({ appearance: mode, highContrast: mode === 'high-contrast' });
+    },
+    [updateSettings],
+  );
+
+  const theme = useMemo(() => getThemeTokens(appearance), [appearance]);
 
   const scaled = useCallback(
     (basePx: number) => scaleFontSize(basePx, settings.textScale as TextScale),
@@ -91,8 +152,8 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
   );
 
   const value = useMemo(
-    () => ({ settings, theme, scaled, updateSettings, hydrateFromServer }),
-    [settings, theme, scaled, updateSettings, hydrateFromServer],
+    () => ({ settings, appearance, theme, scaled, updateSettings, setAppearance, hydrateFromServer }),
+    [settings, appearance, theme, scaled, updateSettings, setAppearance, hydrateFromServer],
   );
 
   return (

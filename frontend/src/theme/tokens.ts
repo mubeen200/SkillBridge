@@ -1,6 +1,7 @@
-import type { TextScale } from '../types/api';
+import type { AppearanceMode, TextScale } from '../types/api';
 
 export interface ThemePalette {
+  mode: AppearanceMode;
   bgCanvas: string;
   bgSurface: string;
   bgSubtle: string;
@@ -10,6 +11,7 @@ export interface ThemePalette {
   inkSecondary: string;
   brandPrimary: string;
   brandPrimaryHover: string;
+  brandPrimaryInk: string;
   brandPrimarySoft: string;
   brandAccent: string;
   brandAccentSoft: string;
@@ -23,6 +25,7 @@ export interface ThemePalette {
 }
 
 export const LIGHT_THEME: ThemePalette = {
+  mode: 'light',
   bgCanvas: '#FAF8F5',
   bgSurface: '#FFFFFF',
   bgSubtle: '#F2EFE9',
@@ -32,6 +35,7 @@ export const LIGHT_THEME: ThemePalette = {
   inkSecondary: '#57534E',
   brandPrimary: '#115E59',
   brandPrimaryHover: '#0D4B47',
+  brandPrimaryInk: '#FFFFFF',
   brandPrimarySoft: '#E6F4F1',
   brandAccent: '#C2593F',
   brandAccentSoft: '#FFEDE9',
@@ -44,7 +48,32 @@ export const LIGHT_THEME: ThemePalette = {
   statusDangerBg: '#FEE2E2',
 };
 
+export const DARK_THEME: ThemePalette = {
+  mode: 'dark',
+  bgCanvas: '#111312',
+  bgSurface: '#1A1D1C',
+  bgSubtle: '#242927',
+  borderHairline: '#2E3432',
+  borderWidth: 1,
+  inkPrimary: '#F5F3EE',
+  inkSecondary: '#A8A29E',
+  brandPrimary: '#14B8A6',
+  brandPrimaryHover: '#0D9488',
+  brandPrimaryInk: '#06201E',
+  brandPrimarySoft: '#132E2B',
+  brandAccent: '#E07A5F',
+  brandAccentSoft: '#351F19',
+  brandAccentInk: '#FCD5C8',
+  statusSuccess: '#4ADE80',
+  statusSuccessBg: '#122B1D',
+  statusWarning: '#FBBF24',
+  statusWarningBg: '#2E2210',
+  statusDanger: '#F87171',
+  statusDangerBg: '#331618',
+};
+
 export const HIGH_CONTRAST_THEME: ThemePalette = {
+  mode: 'high-contrast',
   bgCanvas: '#FFFFFF',
   bgSurface: '#FFFFFF',
   bgSubtle: '#F5F5F4',
@@ -54,6 +83,7 @@ export const HIGH_CONTRAST_THEME: ThemePalette = {
   inkSecondary: '#1C1917',
   brandPrimary: '#0B4642',
   brandPrimaryHover: '#062D2A',
+  brandPrimaryInk: '#FFFFFF',
   brandPrimarySoft: '#E6F4F1',
   brandAccent: '#9A3412',
   brandAccentSoft: '#FFEDE9',
@@ -75,13 +105,15 @@ export const TYPOGRAPHY_BASE = {
 } as const;
 
 export const RADII = {
-  card: 12,
-  input: 12,
+  card: 16,
+  input: 14,
   pill: 999,
 } as const;
 
-export function getThemeTokens(highContrast: boolean): ThemePalette {
-  return highContrast ? HIGH_CONTRAST_THEME : LIGHT_THEME;
+export function getThemeTokens(appearance: AppearanceMode | boolean): ThemePalette {
+  if (appearance === true || appearance === 'high-contrast') return HIGH_CONTRAST_THEME;
+  if (appearance === 'dark') return DARK_THEME;
+  return LIGHT_THEME;
 }
 
 export function scaleFontSize(basePx: number, textScale: TextScale): number {

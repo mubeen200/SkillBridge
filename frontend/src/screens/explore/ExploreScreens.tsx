@@ -21,6 +21,7 @@ import {
   Palette,
   Plus,
   Search,
+  Share2,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -52,6 +53,7 @@ import type {
   SkillListing,
 } from '../../types/api';
 import { formatLevelLabel, formatModeLabel, formatRelativeTime } from '../../utils/logic';
+import { shareNative } from '../../utils/share';
 
 export interface ExploreFiltersState {
   search: string;
@@ -288,9 +290,17 @@ export function ExploreHomeScreen({
             }}
             className="sb-card sb-card-interactive overflow-hidden p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
             style={{
-              backgroundColor: isHC ? '#FFFFFF' : theme.brandPrimary,
+              backgroundColor: isHC
+                ? '#FFFFFF'
+                : theme.mode === 'dark'
+                  ? '#0F4C47'
+                  : theme.brandPrimary,
               color: isHC ? '#000000' : '#FFFFFF',
-              border: isHC ? '2px solid #1C1917' : '1px solid #0D4B47',
+              border: isHC
+                ? '2px solid #1C1917'
+                : theme.mode === 'dark'
+                  ? '1px solid rgba(20, 184, 166, 0.35)'
+                  : '1px solid #0D4B47',
             }}
           >
             <div className="flex flex-col gap-2 min-w-0">
@@ -939,6 +949,17 @@ export function SkillDetailScreen({
     }
   };
 
+  const handleShareSkill = async () => {
+    if (!skill) return;
+    const outcome = await shareNative({
+      title: `${skill.title} on SkillBridge`,
+      text: `Learn "${skill.title}" with ${skill.mentorName} (${skill.durationMins}m · ${formatModeLabel(skill.mode)}) on SkillBridge!`,
+    });
+    if (outcome === 'copied') {
+      showToast('Skill link copied to clipboard', 'info');
+    }
+  };
+
   const isOwnListing = skill && user && skill.mentorId === user.id;
   const showFullBleedHero = Boolean(skill?.coverImage) && !settings.highContrast && !loading;
 
@@ -981,7 +1002,7 @@ export function SkillDetailScreen({
             }}
           />
 
-          {/* Floating Native Back & Bookmark Pill Buttons */}
+          {/* Floating Native Back, Share & Bookmark Pill Buttons */}
           <div className="absolute top-0 inset-x-0 px-4 pt-4 flex items-center justify-between max-w-3xl mx-auto">
             <button
               type="button"
@@ -990,27 +1011,43 @@ export function SkillDetailScreen({
               className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
               style={{
                 backgroundColor: 'rgba(255,255,255,0.92)',
-                color: theme.inkPrimary,
+                color: '#1C1917',
                 boxShadow: '0 4px 14px rgba(0,0,0,0.16)',
               }}
             >
               <ArrowLeft size={20} />
             </button>
 
-            <button
-              type="button"
-              onClick={handleBookmark}
-              aria-label={skill.isBookmarked ? 'Remove from saved skills' : 'Save this skill'}
-              aria-pressed={Boolean(skill.isBookmarked)}
-              className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
-              style={{
-                backgroundColor: 'rgba(255,255,255,0.92)',
-                color: theme.brandPrimary,
-                boxShadow: '0 4px 14px rgba(0,0,0,0.16)',
-              }}
-            >
-              <Bookmark size={20} fill={skill.isBookmarked ? theme.brandPrimary : 'none'} />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleShareSkill}
+                aria-label="Share this skill"
+                className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.92)',
+                  color: '#1C1917',
+                  boxShadow: '0 4px 14px rgba(0,0,0,0.16)',
+                }}
+              >
+                <Share2 size={19} />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleBookmark}
+                aria-label={skill.isBookmarked ? 'Remove from saved skills' : 'Save this skill'}
+                aria-pressed={Boolean(skill.isBookmarked)}
+                className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
+                style={{
+                  backgroundColor: 'rgba(255,255,255,0.92)',
+                  color: '#115E59',
+                  boxShadow: '0 4px 14px rgba(0,0,0,0.16)',
+                }}
+              >
+                <Bookmark size={20} fill={skill.isBookmarked ? '#115E59' : 'none'} />
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1199,18 +1236,18 @@ export function SkillDetailScreen({
 
       {skill && !isOwnListing && (
         <div
-          className="fixed bottom-0 left-0 right-0 z-30 px-4 py-3"
+          className="sb-header-glass fixed bottom-0 left-0 right-0 z-30 px-4 pt-3 pb-safe"
           style={{
-            backgroundColor: theme.bgSurface,
             borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+            boxShadow: 'var(--sb-shadow-nav)',
           }}
         >
-          <div className="max-w-3xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="max-w-3xl mx-auto grid grid-cols-2 gap-2.5 pb-1">
             <AppButton variant="terracotta" fullWidth onClick={() => onRequestSession(skill, true)}>
-              Propose Skill Swap
+              Propose Swap
             </AppButton>
             <AppButton fullWidth onClick={() => onRequestSession(skill, false)}>
-              Request Free Session
+              Book Session
             </AppButton>
           </div>
         </div>

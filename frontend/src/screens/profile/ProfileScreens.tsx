@@ -8,30 +8,38 @@ import {
   Check,
   ChevronRight,
   Coins,
+  Contrast,
   Edit3,
   Globe,
   LogOut,
+  Moon,
   Plus,
   Repeat2,
   Shield,
   ShieldCheck,
   Star,
+  Sun,
   Trash2,
   UserX,
+  WifiOff,
 } from 'lucide-react';
 import { safetyApi, skillsApi, usersApi } from '../../api/endpoints';
+import { isSimulatedOffline, setSimulatedOffline } from '../../api/client';
 import {
   AppButton,
   AppText,
   Avatar,
   EmptyState,
+  IOSSwitch,
   StatusBadge,
   TopBar,
 } from '../../components/Primitives';
 import { SkillCard } from '../../components/SkillCard';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import type {
+  AppearanceMode,
   BlockedUser,
   CreditSummary,
   SkillListing,
@@ -128,8 +136,9 @@ export function MyProfileScreen({
   onSignOut: () => void;
 }) {
   const { user, refreshMe } = useAuth();
-  const { theme, scaled, settings } = useAccessibility();
+  const { theme, scaled, settings, appearance, setAppearance } = useAccessibility();
   const isHC = settings.highContrast;
+  const isDark = appearance === 'dark';
 
   useEffect(() => {
     void refreshMe();
@@ -155,8 +164,8 @@ export function MyProfileScreen({
       onClick: onOpenSavedSkills,
     },
     {
-      label: 'Accessibility & Display Settings',
-      sub: 'High-Contrast Mode, Large Text (1.0x–1.4x), Reduce Motion',
+      label: 'Accessibility & Display',
+      sub: 'Light, Dark & High-Contrast · Text Size · Motion',
       icon: Accessibility,
       bg: '#E0F2FE',
       fg: '#0369A1',
@@ -192,10 +201,25 @@ export function MyProfileScreen({
           <AppText variant="screenTitle" as="h1">
             My Profile
           </AppText>
-          <AppButton onClick={onOpenOfferSkill}>
-            <Plus size={16} aria-hidden="true" />
-            <span>Offer Skill</span>
-          </AppButton>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void setAppearance(isDark ? 'light' : 'dark')}
+              aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
+              style={{
+                backgroundColor: theme.bgSurface,
+                color: theme.inkPrimary,
+                border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+              }}
+            >
+              {isDark ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+            <AppButton onClick={onOpenOfferSkill}>
+              <Plus size={16} aria-hidden="true" />
+              <span>Offer Skill</span>
+            </AppButton>
+          </div>
         </div>
       </header>
 
@@ -300,9 +324,13 @@ export function MyProfileScreen({
           onClick={onOpenCredits}
           className="sb-card sb-card-interactive p-5 flex items-center justify-between gap-4 text-left cursor-pointer"
           style={{
-            backgroundColor: isHC ? '#FFFFFF' : theme.brandPrimary,
+            backgroundColor: isHC ? '#FFFFFF' : isDark ? '#0F4C47' : theme.brandPrimary,
             color: isHC ? '#000000' : '#FFFFFF',
-            border: isHC ? '2px solid #1C1917' : '1px solid #0D4B47',
+            border: isHC
+              ? '2px solid #1C1917'
+              : isDark
+                ? '1px solid rgba(20, 184, 166, 0.35)'
+                : '1px solid #0D4B47',
           }}
         >
           <div className="flex items-center gap-3.5 min-w-0">
@@ -351,8 +379,8 @@ export function MyProfileScreen({
                   <div
                     className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
                     style={{
-                      backgroundColor: isHC ? '#FFFFFF' : row.bg,
-                      color: isHC ? '#000000' : row.fg,
+                      backgroundColor: isHC ? '#FFFFFF' : isDark ? theme.bgSubtle : row.bg,
+                      color: isHC ? '#000000' : isDark ? theme.brandPrimary : row.fg,
                       border: isHC ? '2px solid #1C1917' : 'none',
                     }}
                   >
@@ -560,29 +588,28 @@ export function EditProfileScreen({
                     </AppText>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={listing.isActive}
-                      onClick={() => handleToggleActive(listing)}
-                      className="min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
-                      style={{
-                        backgroundColor: listing.isActive
-                          ? theme.statusSuccessBg
-                          : theme.bgCanvas,
-                        color: listing.isActive ? theme.statusSuccess : theme.inkSecondary,
-                        border: `${theme.borderWidth}px solid ${listing.isActive ? theme.statusSuccess : theme.borderHairline}`,
-                        fontSize: `${scaled(13)}px`,
-                      }}
-                    >
-                      {listing.isActive ? '✓ Active' : 'Paused'}
-                    </button>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="font-semibold"
+                        style={{
+                          fontSize: `${scaled(12.5)}px`,
+                          color: listing.isActive ? theme.statusSuccess : theme.inkSecondary,
+                        }}
+                      >
+                        {listing.isActive ? 'Active' : 'Paused'}
+                      </span>
+                      <IOSSwitch
+                        checked={listing.isActive}
+                        onChange={() => void handleToggleActive(listing)}
+                        ariaLabel={`Toggle ${listing.title} active status`}
+                      />
+                    </div>
                     <button
                       type="button"
                       aria-label={`Delete ${listing.title}`}
                       onClick={() => handleDelete(listing.id)}
-                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg cursor-pointer"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl cursor-pointer"
                       style={{
                         color: theme.statusDanger,
                         border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
@@ -620,7 +647,9 @@ const DEFAULT_A11Y_PREFS = [
 ];
 
 export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) {
-  const { settings, theme, scaled, updateSettings } = useAccessibility();
+  const { settings, appearance, theme, scaled, updateSettings, setAppearance } = useAccessibility();
+  const { showToast } = useToast();
+  const [offlineSim, setOfflineSim] = useState(isSimulatedOffline());
 
   const togglePref = (pref: string) => {
     const exists = settings.defaultCommPrefs.includes(pref);
@@ -630,68 +659,149 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
     void updateSettings({ defaultCommPrefs: next });
   };
 
+  const appearanceOptions: {
+    mode: AppearanceMode;
+    label: string;
+    desc: string;
+    icon: React.ComponentType<{ size?: number }>;
+    previewBg: string;
+    previewCard: string;
+    previewAccent: string;
+  }[] = [
+    {
+      mode: 'light',
+      label: 'Light',
+      desc: 'Warm Alabaster',
+      icon: Sun,
+      previewBg: '#FAF8F5',
+      previewCard: '#FFFFFF',
+      previewAccent: '#115E59',
+    },
+    {
+      mode: 'dark',
+      label: 'Dark',
+      desc: 'Warm Obsidian',
+      icon: Moon,
+      previewBg: '#111312',
+      previewCard: '#1A1D1C',
+      previewAccent: '#14B8A6',
+    },
+    {
+      mode: 'high-contrast',
+      label: 'Contrast',
+      desc: 'WCAG AAA',
+      icon: Contrast,
+      previewBg: '#FFFFFF',
+      previewCard: '#FFFFFF',
+      previewAccent: '#0B4642',
+    },
+  ];
+
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
-      <TopBar title="Accessibility & Display" onBack={onBack} />
-      <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+      <TopBar title="Display & Accessibility" onBack={onBack} />
+      <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-5 pb-12 flex flex-col gap-5">
         {/* Live Preview Card */}
         <section className="sb-card p-5 flex flex-col gap-3" aria-label="Live display preview">
           <div className="flex items-center justify-between gap-2">
             <AppText variant="caption" muted>
               LIVE PREVIEW
             </AppText>
-            <StatusBadge status="ACCEPTED" customLabel="High Legibility" />
+            <StatusBadge
+              status="ACCEPTED"
+              customLabel={
+                appearance === 'high-contrast'
+                  ? 'WCAG AAA'
+                  : appearance === 'dark'
+                    ? 'Dark Mode'
+                    : 'Warm Light'
+              }
+            />
           </div>
           <AppText variant="sectionHeader" as="h2">
             Conversational Arabic for Beginners
           </AppText>
           <AppText variant="body" muted>
-            Preview how SkillBridge headings, body copy, borders, and buttons adapt immediately across every screen.
+            See how SkillBridge typography, surfaces, borders, and contrast adapt live across all 32 screens.
           </AppText>
           <div className="pt-1">
             <AppButton fullWidth onClick={() => undefined}>
-              Sample Primary Button
+              Sample Primary Action
             </AppButton>
           </div>
         </section>
 
-        {/* High Contrast Toggle */}
-        <section className="sb-card p-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <AppText variant="cardTitle" as="h2">
-                High-Contrast Mode (WCAG AAA)
-              </AppText>
-              <AppText variant="caption" muted>
-                Pure white surfaces, black ink, bold 2px outlines, and larger touch targets.
-              </AppText>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={settings.highContrast}
-              aria-label="Toggle High-Contrast Mode"
-              onClick={() => void updateSettings({ highContrast: !settings.highContrast })}
-              className="min-w-[72px] min-h-[48px] px-4 rounded-full font-bold shrink-0 cursor-pointer"
-              style={{
-                backgroundColor: settings.highContrast ? theme.brandPrimary : theme.bgCanvas,
-                color: settings.highContrast ? '#FFFFFF' : theme.inkPrimary,
-                border: `${theme.borderWidth}px solid ${settings.highContrast ? theme.brandPrimary : theme.borderHairline}`,
-                fontSize: `${scaled(13)}px`,
-              }}
-            >
-              {settings.highContrast ? 'ON' : 'OFF'}
-            </button>
+        {/* iOS-Style Visual Appearance Picker */}
+        <section className="sb-card p-5 flex flex-col gap-3.5">
+          <div>
+            <AppText variant="cardTitle" as="h2">
+              Appearance
+            </AppText>
+            <AppText variant="caption" muted>
+              Choose Warm Light, Obsidian Dark, or WCAG AAA High-Contrast.
+            </AppText>
           </div>
+          <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="App appearance">
+            {appearanceOptions.map((opt) => {
+              const selected = appearance === opt.mode;
+              const Icon = opt.icon;
+              return (
+                <button
+                  key={opt.mode}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => {
+                    void setAppearance(opt.mode);
+                    showToast(`Switched to ${opt.label} appearance`, 'info');
+                  }}
+                  className="sb-pressable flex flex-col items-center gap-2 p-2.5 rounded-2xl cursor-pointer text-center"
+                  style={{
+                    backgroundColor: selected ? theme.brandPrimarySoft : theme.bgCanvas,
+                    border: `2px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                  }}
+                >
+                  {/* Mini iOS Device Theme Preview */}
+                  <div
+                    className="w-full h-14 rounded-xl p-2 flex flex-col justify-between overflow-hidden"
+                    style={{
+                      backgroundColor: opt.previewBg,
+                      border: opt.mode === 'high-contrast' ? '2px solid #000000' : '1px solid rgba(128,128,128,0.2)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="w-7 h-1.5 rounded-full" style={{ backgroundColor: opt.previewAccent }} />
+                      <Icon size={12} />
+                    </div>
+                    <div
+                      className="w-full h-5 rounded-md"
+                      style={{
+                        backgroundColor: opt.previewCard,
+                        border: opt.mode === 'high-contrast' ? '1.5px solid #000000' : '1px solid rgba(128,128,128,0.18)',
+                      }}
+                    />
+                  </div>
+                  <div className="flex flex-col items-center">
+                    <span className="font-semibold leading-tight" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                      {opt.label}
+                    </span>
+                    <span className="leading-tight" style={{ fontSize: `${scaled(11)}px`, color: theme.inkSecondary }}>
+                      {opt.desc}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-          <div
-            className="pt-4 flex flex-col gap-2.5"
-            style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
-          >
+        {/* Typography & Motion Controls (Native iOS Switches) */}
+        <section className="sb-card p-5 flex flex-col gap-4">
+          <div className="flex flex-col gap-2.5">
             <AppText variant="cardTitle" as="h2">
               Text Size
             </AppText>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="radiogroup" aria-label="Text size scale">
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Text size scale">
               {TEXT_SCALES.map((opt) => {
                 const selected = settings.textScale === opt.value;
                 return (
@@ -701,15 +811,16 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
                     role="radio"
                     aria-checked={selected}
                     onClick={() => void updateSettings({ textScale: opt.value })}
-                    className="min-h-[54px] px-3 py-2 rounded-xl font-semibold flex flex-col items-center justify-center gap-0.5 cursor-pointer"
+                    className="sb-pressable min-h-[54px] px-2 py-2 rounded-xl font-semibold flex flex-col items-center justify-center gap-0.5 cursor-pointer"
                     style={{
-                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgCanvas,
+                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                       border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                      fontSize: `${scaled(13)}px`,
+                      fontSize: `${scaled(12.5)}px`,
                     }}
                   >
-                    <span>{opt.label}</span>
+                    <span style={{ fontSize: `${Math.round(14 * opt.value)}px`, lineHeight: 1.1 }}>Aa</span>
+                    <span className="opacity-90">{opt.value.toFixed(1)}x</span>
                   </button>
                 );
               })}
@@ -720,54 +831,58 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
             className="pt-4 flex items-center justify-between gap-4"
             style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
           >
-            <div>
+            <div className="min-w-0">
               <AppText variant="cardTitle" as="h2">
                 Reduce Motion
               </AppText>
               <AppText variant="caption" muted>
-                Minimize screen transitions and animated indicators.
+                Minimize screen slides, spring sheets, and splash animations.
               </AppText>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={settings.reduceMotion}
-              aria-label="Toggle Reduce Motion"
-              onClick={() => void updateSettings({ reduceMotion: !settings.reduceMotion })}
-              className="min-w-[72px] min-h-[48px] px-4 rounded-full font-bold shrink-0 cursor-pointer"
-              style={{
-                backgroundColor: settings.reduceMotion ? theme.brandPrimary : theme.bgCanvas,
-                color: settings.reduceMotion ? '#FFFFFF' : theme.inkPrimary,
-                border: `${theme.borderWidth}px solid ${settings.reduceMotion ? theme.brandPrimary : theme.borderHairline}`,
-                fontSize: `${scaled(13)}px`,
-              }}
-            >
-              {settings.reduceMotion ? 'ON' : 'OFF'}
-            </button>
+            <IOSSwitch
+              checked={settings.reduceMotion}
+              onChange={(next) => void updateSettings({ reduceMotion: next })}
+              ariaLabel="Toggle Reduce Motion"
+            />
           </div>
         </section>
 
+        {/* Language & Communication Support (Native Pills, No Browser <select>) */}
         <section className="sb-card p-5 flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="a11y-lang" className="font-semibold" style={{ fontSize: `${scaled(15)}px` }}>
+          <div className="flex flex-col gap-2">
+            <AppText variant="cardTitle" as="h2">
               Preferred App Language
-            </label>
-            <select
-              id="a11y-lang"
-              value={settings.appLanguage}
-              onChange={(e) => void updateSettings({ appLanguage: e.target.value })}
-              className="sb-input w-full px-3"
-              style={{ fontSize: `${scaled(14)}px` }}
-            >
-              {APP_LANGUAGES.map((lang) => (
-                <option key={lang} value={lang}>
-                  {lang}
-                </option>
-              ))}
-            </select>
+            </AppText>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Preferred app language">
+              {APP_LANGUAGES.map((lang) => {
+                const selected = settings.appLanguage === lang;
+                return (
+                  <button
+                    key={lang}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => void updateSettings({ appLanguage: lang })}
+                    className="sb-pressable inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgCanvas,
+                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                      fontSize: `${scaled(13)}px`,
+                    }}
+                  >
+                    {selected && <Check size={14} aria-hidden="true" />}
+                    <span>{lang}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div
+            className="pt-4 flex flex-col gap-2"
+            style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+          >
             <AppText variant="cardTitle" as="h3">
               Default Session Communication Support
             </AppText>
@@ -780,10 +895,10 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
                     type="button"
                     aria-pressed={selected}
                     onClick={() => togglePref(pref)}
-                    className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full font-medium cursor-pointer"
+                    className="sb-pressable inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-full font-medium cursor-pointer"
                     style={{
-                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgCanvas,
+                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                       border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                       fontSize: `${scaled(13)}px`,
                     }}
@@ -795,6 +910,35 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
               })}
             </div>
           </div>
+        </section>
+
+        {/* Tucked-in Offline Resilience Demo Toggle (moved out of Sessions navbar) */}
+        <section className="sb-card p-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+              style={{ backgroundColor: theme.statusWarningBg, color: theme.statusWarning }}
+            >
+              <WifiOff size={18} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <AppText variant="cardTitle" as="h3">
+                Offline Resilience Preview
+              </AppText>
+              <AppText variant="caption" muted>
+                Simulate offline mode to test graceful recovery banners.
+              </AppText>
+            </div>
+          </div>
+          <IOSSwitch
+            checked={offlineSim}
+            onChange={(next) => {
+              setSimulatedOffline(next);
+              setOfflineSim(next);
+              showToast(next ? 'Offline preview enabled' : 'Back online', 'info');
+            }}
+            ariaLabel="Toggle Offline Resilience Preview"
+          />
         </section>
       </main>
     </div>
@@ -927,17 +1071,16 @@ export function SafetyCenterScreen({
                   />
                 </div>
 
-                <label className="flex items-center gap-3 min-h-[48px] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={alsoBlock}
-                    onChange={(e) => setAlsoBlock(e.target.checked)}
-                    className="w-5 h-5 accent-[#115E59]"
-                  />
-                  <span style={{ fontSize: `${scaled(14)}px` }}>
+                <div className="flex items-center justify-between gap-3 py-1 min-h-[48px]">
+                  <span style={{ fontSize: `${scaled(14)}px`, color: theme.inkPrimary }}>
                     Also block {targetUserName ?? 'this user'} from messaging or viewing my listings
                   </span>
-                </label>
+                  <IOSSwitch
+                    checked={alsoBlock}
+                    onChange={setAlsoBlock}
+                    ariaLabel={`Also block ${targetUserName ?? 'this user'}`}
+                  />
+                </div>
 
                 <AppButton type="submit" variant="danger" fullWidth disabled={submitting}>
                   {submitting ? 'Submitting Report…' : 'Submit Private Report'}

@@ -3,8 +3,10 @@ export type SessionMode = 'ONLINE' | 'IN_PERSON' | 'BOTH';
 export type SessionStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'COMPLETED' | 'CANCELLED';
 export type RequestStatus = 'OPEN' | 'MATCHED' | 'CLOSED';
 export type TextScale = 1.0 | 1.2 | 1.4;
+export type AppearanceMode = 'light' | 'dark' | 'high-contrast';
 
 export interface AccessibilitySettings {
+  appearance?: AppearanceMode;
   highContrast: boolean;
   textScale: TextScale;
   reduceMotion: boolean;

@@ -26,6 +26,32 @@
   --sb-text-scale: 1;
 }
 
+html.dark-mode {
+  --sb-canvas: #111312;
+  --sb-surface: #1A1D1C;
+  --sb-subtle: #242927;
+  --sb-border: #2E3432;
+  --sb-border-width: 1px;
+  --sb-ink-primary: #F5F3EE;
+  --sb-ink-secondary: #A8A29E;
+  --sb-brand-primary: #14B8A6;
+  --sb-brand-primary-hover: #0D9488;
+  --sb-brand-primary-soft: #132E2B;
+  --sb-brand-accent: #E07A5F;
+  --sb-brand-accent-soft: #351F19;
+  --sb-brand-accent-ink: #FCD5C8;
+  --sb-status-success: #4ADE80;
+  --sb-status-success-bg: #122B1D;
+  --sb-status-warning: #FBBF24;
+  --sb-status-warning-bg: #2E2210;
+  --sb-status-danger: #F87171;
+  --sb-status-danger-bg: #331618;
+  --sb-shadow-card: 0 4px 16px -4px rgba(0, 0, 0, 0.45);
+  --sb-shadow-float: 0 12px 32px -6px rgba(0, 0, 0, 0.65);
+  --sb-shadow-nav: 0 -6px 24px -4px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
 html.hc-mode {
   --sb-canvas: #FFFFFF;
   --sb-surface: #FFFFFF;
@@ -253,7 +279,7 @@ html.hc-mode .sb-header-glass {
 }
 
 .sb-skeleton {
-  background: linear-gradient(90deg, var(--sb-subtle) 25%, #EAE5DC 50%, var(--sb-subtle) 75%);
+  background: linear-gradient(90deg, var(--sb-subtle) 25%, color-mix(in srgb, var(--sb-border) 60%, var(--sb-subtle)) 50%, var(--sb-subtle) 75%);
   background-size: 200% 100%;
   animation: sb-shimmer 1.4s ease-in-out infinite;
   border-radius: 10px;

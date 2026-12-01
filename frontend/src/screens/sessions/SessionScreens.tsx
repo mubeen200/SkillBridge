@@ -482,24 +482,14 @@ export function MySessionsScreen({
       >
         <div className="max-w-4xl mx-auto flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
-            <AppText variant="screenTitle" as="h1">
-              My Sessions
-            </AppText>
-            <button
-              type="button"
-              onClick={handleToggleOfflinePreview}
-              aria-pressed={offlineToggle}
-              className="inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-full font-semibold cursor-pointer"
-              style={{
-                backgroundColor: offlineToggle ? theme.statusWarningBg : theme.bgSurface,
-                color: offlineToggle ? '#78350F' : theme.inkSecondary,
-                border: `${theme.borderWidth}px solid ${offlineToggle ? theme.statusWarning : theme.borderHairline}`,
-                fontSize: `${scaled(12)}px`,
-              }}
-            >
-              {offlineToggle ? <WifiOff size={15} aria-hidden="true" /> : <Wifi size={15} aria-hidden="true" />}
-              <span>{offlineToggle ? 'Offline Preview ON' : 'Test Offline'}</span>
-            </button>
+            <div>
+              <AppText variant="screenTitle" as="h1">
+                My Sessions
+              </AppText>
+              <AppText variant="caption" muted>
+                Manage your swaps, requests &amp; upcoming calls
+              </AppText>
+            </div>
           </div>
 
           <div

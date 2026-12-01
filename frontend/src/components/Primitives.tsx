@@ -153,7 +153,7 @@ export function AppButton({
   const radius = settings.highContrast ? '10px' : '9999px';
 
   let bg = theme.brandPrimary;
-  let color = '#FFFFFF';
+  let color = theme.brandPrimaryInk;
   let border = `${theme.borderWidth}px solid ${settings.highContrast ? '#1C1917' : theme.brandPrimary}`;
 
   if (variant === 'secondary') {
@@ -199,6 +199,51 @@ export function AppButton({
       }}
     >
       {children}
+    </button>
+  );
+}
+
+export function IOSSwitch({
+  checked,
+  onChange,
+  ariaLabel,
+  disabled = false,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  ariaLabel: string;
+  disabled?: boolean;
+}) {
+  const { theme, settings } = useAccessibility();
+  const isHC = settings.highContrast;
+
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={ariaLabel}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="relative inline-flex items-center shrink-0 w-[54px] h-[32px] rounded-full p-[3px] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50"
+      style={{
+        backgroundColor: checked ? theme.brandPrimary : theme.bgSubtle,
+        border: isHC
+          ? '2px solid #1C1917'
+          : `1px solid ${checked ? theme.brandPrimary : theme.borderHairline}`,
+      }}
+    >
+      <span
+        aria-hidden="true"
+        className="w-[24px] h-[24px] rounded-full transition-transform duration-200"
+        style={{
+          backgroundColor: '#FFFFFF',
+          border: isHC ? '2px solid #1C1917' : 'none',
+          boxShadow: isHC ? 'none' : '0 2px 5px rgba(0,0,0,0.22)',
+          transform: checked ? 'translateX(22px)' : 'translateX(0px)',
+          transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        }}
+      />
     </button>
   );
 }
@@ -477,9 +522,11 @@ export function BottomTabBar({
   return (
     <nav
       aria-label="Main navigation"
-      className="sticky bottom-0 z-30 w-full px-2 pt-2 pb-safe"
+      className="sticky bottom-0 z-30 w-full px-2 pt-1.5 pb-safe backdrop-blur-xl"
       style={{
-        backgroundColor: theme.bgSurface,
+        backgroundColor: settings.highContrast
+          ? '#FFFFFF'
+          : 'color-mix(in srgb, var(--sb-surface) 90%, transparent)',
         borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}`,
         boxShadow: 'var(--sb-shadow-nav)',
       }}
@@ -492,7 +539,16 @@ export function BottomTabBar({
             <button
               key={tab.id}
               type="button"
-              onClick={() => onSelectTab(tab.id)}
+              onClick={() => {
+                if (isActive) {
+                  window.scrollTo({
+                    top: 0,
+                    behavior: settings.reduceMotion ? 'auto' : 'smooth',
+                  });
+                } else {
+                  onSelectTab(tab.id);
+                }
+              }}
               aria-current={isActive ? 'page' : undefined}
               aria-label={tab.label}
               className="sb-pressable relative flex flex-col items-center justify-center gap-1 min-h-[56px] py-1 px-1 rounded-xl font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2"
