@@ -55,6 +55,8 @@ export class SkillsService {
             bio: true,
             city: true,
             isVerified: true,
+            teachSkills: true,
+            learnSkills: true,
             reviewsReceived: { select: { rating: true } },
             _count: { select: { sessionsAsMentor: { where: { status: 'COMPLETED' } } } },
           },
@@ -83,6 +85,8 @@ export class SkillsService {
             city: true,
             isVerified: true,
             languages: true,
+            teachSkills: true,
+            learnSkills: true,
             reviewsReceived: {
               orderBy: { createdAt: 'desc' },
               take: 5,

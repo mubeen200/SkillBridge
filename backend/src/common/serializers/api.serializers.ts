@@ -119,6 +119,7 @@ export function serializeSkillListing(
     mentorRating: avgRating,
     mentorSessionsCount: sessionsCount,
     mentorBio: mentor?.bio ?? '',
+    mentorLearnSkills: mentor?.learnSkills ?? [],
     title: listing.title,
     category: listing.category,
     coverImage: resolveCoverImage(listing.title, listing.category),

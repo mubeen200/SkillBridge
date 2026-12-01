@@ -4,12 +4,14 @@ import { messagesApi, notificationsApi, sessionsApi } from '../api/endpoints';
 import { BottomTabBar, type MainTab } from '../components/Primitives';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import {
   ForgotPasswordScreen,
   OnboardingScreen,
   SignInScreen,
   SignUpScreen,
   SplashScreen,
+  WelcomeShowcaseScreen,
 } from '../screens/auth/AuthScreens';
 import {
   ActiveSearchScreen,
@@ -46,6 +48,7 @@ import type { NotificationItem, SessionItem, SkillListing } from '../types/api';
 
 type ScreenRoute =
   | { name: 'Splash' }
+  | { name: 'Welcome' }
   | { name: 'SignIn' }
   | { name: 'SignUp' }
   | { name: 'ForgotPassword' }
@@ -81,6 +84,7 @@ const DEFAULT_FILTERS: ExploreFiltersState = {
 export function RootNavigator() {
   const { isAuthenticated, authReady, login, logout } = useAuth();
   const { settings } = useAccessibility();
+  const { showToast } = useToast();
   const [stack, setStack] = useState<ScreenRoute[]>([{ name: 'Splash' }]);
   const [navDir, setNavDir] = useState<'push' | 'pop' | 'tab'>('tab');
   const [filters, setFilters] = useState<ExploreFiltersState>(DEFAULT_FILTERS);
@@ -152,7 +156,21 @@ export function RootNavigator() {
     }
   }, [isAuthenticated, login, resetTo]);
 
+  const requireAuth = (action: () => void, reason = 'Sign in to continue') => {
+    if (!isAuthenticated) {
+      showToast(reason, 'info');
+      push({ name: 'SignIn' });
+      return;
+    }
+    action();
+  };
+
   const handleSelectTab = (tab: MainTab) => {
+    if (tab !== 'explore' && !isAuthenticated) {
+      showToast('Sign in to access your sessions, chats & profile', 'info');
+      push({ name: 'SignIn' });
+      return;
+    }
     resetTo({ name: 'Tabs', tab });
     void refreshBadges();
   };
@@ -198,10 +216,22 @@ export function RootNavigator() {
           if (isAuthenticated) {
             resetTo({ name: 'Tabs', tab: 'explore' });
           } else {
-            resetTo({ name: 'SignIn' });
+            resetTo({ name: 'Welcome' });
           }
         }}
       />
+    );
+  }
+
+  if (current.name === 'Welcome') {
+    return renderAnimatedScreen(
+      'Welcome',
+      <WelcomeShowcaseScreen
+        onExploreAsGuest={() => resetTo({ name: 'Tabs', tab: 'explore' })}
+        onSignIn={() => push({ name: 'SignIn' })}
+        onCreateAccount={() => push({ name: 'SignUp' })}
+        onOpenAccessibility={() => push({ name: 'AccessibilitySettings' })}
+      />,
     );
   }
 
@@ -265,7 +295,12 @@ export function RootNavigator() {
         skillId={current.skillId}
         onBack={pop}
         onOpenMentor={(mentorId) => push({ name: 'MentorProfile', mentorId })}
-        onRequestSession={(skill, isSwap) => push({ name: 'RequestSession', skill, isSwap })}
+        onRequestSession={(skill, isSwap) =>
+          requireAuth(
+            () => push({ name: 'RequestSession', skill, isSwap }),
+            'Sign in to book sessions or propose a skill swap',
+          )
+        }
       />,
     );
   }
@@ -452,8 +487,12 @@ export function RootNavigator() {
             onOpenSearch={() => push({ name: 'Search', initialQuery: filters.search })}
             onSelectSkill={(skill) => push({ name: 'SkillDetail', skillId: skill.id })}
             onOpenCommunityRequests={() => push({ name: 'CommunityRequests' })}
-            onOpenOfferSkill={() => push({ name: 'OfferSkill' })}
-            onOpenNotifications={() => push({ name: 'Notifications' })}
+            onOpenOfferSkill={() =>
+              requireAuth(() => push({ name: 'OfferSkill' }), 'Sign in to offer a skill')
+            }
+            onOpenNotifications={() =>
+              requireAuth(() => push({ name: 'Notifications' }), 'Sign in to view notifications')
+            }
             unreadNotifications={unreadNotifications}
           />
         )}
@@ -486,7 +525,7 @@ export function RootNavigator() {
             onOpenSafety={() => push({ name: 'SafetyCenter' })}
             onSignOut={() => {
               logout();
-              resetTo({ name: 'SignIn' });
+              resetTo({ name: 'Welcome' });
             }}
           />
         )}

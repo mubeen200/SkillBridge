@@ -7,22 +7,26 @@ import {
   MapPin,
   MessageCircle,
   ShieldCheck,
+  Sparkles,
   Star,
   Video,
 } from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
 import type { SkillListing } from '../types/api';
+import type { SkillMatchInfo } from '../utils/matching';
 import { formatLevelLabel, formatModeLabel } from '../utils/logic';
 import { AppText, Avatar } from './Primitives';
 
 export function SkillCard({
   skill,
+  match,
   onSelect,
   onToggleBookmark,
   showBookmark = false,
   compact = false,
 }: {
   skill: SkillListing;
+  match?: SkillMatchInfo | null;
   onSelect: (skill: SkillListing) => void;
   onToggleBookmark?: (skillId: string) => void;
   showBookmark?: boolean;
@@ -145,6 +149,31 @@ export function SkillCard({
 
       {/* Card Body */}
       <div className="p-4 flex flex-col gap-3">
+        {match?.badgeLabel && (
+          <div className="flex items-center gap-1.5">
+            <span
+              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-semibold"
+              style={{
+                backgroundColor: isHC
+                  ? '#FFFFFF'
+                  : match.isMutualSwap
+                    ? theme.brandAccentSoft
+                    : theme.brandPrimarySoft,
+                color: isHC
+                  ? '#000000'
+                  : match.isMutualSwap
+                    ? theme.brandAccentInk
+                    : theme.brandPrimary,
+                border: isHC ? '2px solid #1C1917' : 'none',
+                fontSize: `${scaled(11.5)}px`,
+              }}
+            >
+              <Sparkles size={11} aria-hidden="true" />
+              <span>{match.badgeLabel}</span>
+            </span>
+          </div>
+        )}
+
         {/* Title Row (with level badge when cover is hidden in compact/HC mode) */}
         <div className="flex items-start justify-between gap-2">
           <AppText

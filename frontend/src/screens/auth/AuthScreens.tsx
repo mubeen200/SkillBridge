@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Accessibility,
   ArrowRight,
+  Captions,
   Check,
   CheckCircle2,
+  Compass,
   Eye,
   EyeOff,
   KeyRound,
@@ -11,14 +14,17 @@ import {
   Mail,
   MapPin,
   Plus,
+  Repeat2,
+  Sparkles,
   User as UserIcon,
   X,
 } from 'lucide-react';
-import { authApi, usersApi } from '../../api/endpoints';
+import { authApi, skillsApi, usersApi } from '../../api/endpoints';
 import { ApiError } from '../../api/client';
 import { AppButton, AppText, SkillBridgeLogo, TopBar } from '../../components/Primitives';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
+import type { SkillListing } from '../../types/api';
 import { validatePassword } from '../../utils/logic';
 
 /* -------------------------------------------------------------------------- */
@@ -88,6 +94,210 @@ export function SplashScreen({ onFinished }: { onFinished: () => void }) {
           <AppText variant="caption" muted>
             Preparing your community space…
           </AppText>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Value-First Welcome Showcase (3 Interactive Slides + Guest Browse)         */
+/* -------------------------------------------------------------------------- */
+const WELCOME_SLIDES = [
+  {
+    eyebrow: 'Peer-to-Peer Learning',
+    title: 'Trade skills, not tuition fees.',
+    body: 'Teach Python, guitar, or calligraphy for 45 minutes — and learn Figma, photography, or languages from welcoming neighbors.',
+    badge: 'Mutual 1-on-1 Swap',
+    previewTitle: 'Python Basics ↔ Figma UI',
+    previewMeta: 'Amina & Mubeen · 45 min · Online',
+    icon: Repeat2,
+    cover:
+      'https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=900&q=80',
+  },
+  {
+    eyebrow: 'Inclusive by Design',
+    title: 'Built for every kind of learner.',
+    body: 'Filter mentors by Live Captions, Text-Chat Friendly sessions, Urdu/English/Arabic languages, and WCAG AAA High-Contrast mode.',
+    badge: 'Accessible Community',
+    previewTitle: 'Captioned · Multilingual · 1.4x Text',
+    previewMeta: 'WCAG AAA High-Contrast & Dark Mode built in',
+    icon: Captions,
+    cover:
+      'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80',
+  },
+  {
+    eyebrow: 'Real Connections',
+    title: 'Start browsing before signing up.',
+    body: 'Explore verified mentors, read honest learner reviews, and earn Skill Credits every time you share your craft.',
+    badge: '6 Verified Mentors Live',
+    previewTitle: 'Earn 1 Credit · Spend 1 Credit',
+    previewMeta: 'Zero fees, verified reviews & safe meetups',
+    icon: Sparkles,
+    cover:
+      'https://images.unsplash.com/photo-1452860606245-08befc0ff44b?auto=format&fit=crop&w=900&q=80',
+  },
+];
+
+export function WelcomeShowcaseScreen({
+  onExploreAsGuest,
+  onSignIn,
+  onCreateAccount,
+  onOpenAccessibility,
+}: {
+  onExploreAsGuest: () => void;
+  onSignIn: () => void;
+  onCreateAccount: () => void;
+  onOpenAccessibility: () => void;
+}) {
+  const { theme, scaled, settings } = useAccessibility();
+  const [slideIdx, setSlideIdx] = useState(0);
+  const slide = WELCOME_SLIDES[slideIdx];
+  const SlideIcon = slide.icon;
+
+  return (
+    <main
+      className="min-h-[100dvh] flex flex-col justify-between px-4 sm:px-6 py-5 pb-safe"
+      style={{ backgroundColor: theme.bgCanvas }}
+    >
+      {/* Top brand + display shortcut */}
+      <div className="w-full max-w-md mx-auto flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <SkillBridgeLogo size={32} />
+          <span
+            className="font-editorial font-bold tracking-tight"
+            style={{ fontSize: `${scaled(19)}px`, color: theme.inkPrimary }}
+          >
+            Skill<span style={{ color: theme.brandPrimary }}>Bridge</span>
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenAccessibility}
+          className="sb-pressable inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-full font-semibold cursor-pointer"
+          style={{
+            backgroundColor: theme.bgSurface,
+            color: theme.brandPrimary,
+            border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+            fontSize: `${scaled(12.5)}px`,
+          }}
+        >
+          <Accessibility size={16} aria-hidden="true" />
+          <span>Display</span>
+        </button>
+      </div>
+
+      {/* Interactive Story Visual Card */}
+      <div className="w-full max-w-md mx-auto my-4 flex flex-col gap-5">
+        <motion.div
+          key={slideIdx}
+          initial={settings.reduceMotion ? false : { opacity: 0, x: 18 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col gap-5"
+        >
+          <div className="sb-card overflow-hidden">
+            {!settings.highContrast && (
+              <div className="relative h-52 sm:h-56 w-full bg-[#ECE7DE] overflow-hidden">
+                <img
+                  src={slide.cover}
+                  alt={slide.title}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+                <div
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(28,25,23,0.12) 0%, rgba(28,25,23,0.62) 100%)',
+                  }}
+                />
+                <div className="absolute bottom-3.5 left-3.5 right-3.5 flex flex-col gap-1.5 text-white">
+                  <span
+                    className="self-start inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold"
+                    style={{ backgroundColor: theme.brandAccent }}
+                  >
+                    <SlideIcon size={12} aria-hidden="true" />
+                    {slide.badge}
+                  </span>
+                  <div className="font-editorial font-semibold text-lg leading-tight">
+                    {slide.previewTitle}
+                  </div>
+                  <div className="text-xs opacity-90">{slide.previewMeta}</div>
+                </div>
+              </div>
+            )}
+            <div className="p-5 flex flex-col gap-2">
+              <span
+                className="text-xs font-bold uppercase tracking-wider"
+                style={{ color: theme.brandPrimary }}
+              >
+                {slide.eyebrow}
+              </span>
+              <AppText variant="screenTitle" as="h1">
+                {slide.title}
+              </AppText>
+              <AppText variant="body" muted>
+                {slide.body}
+              </AppText>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Progress Dots */}
+        <div className="flex items-center justify-center gap-2" role="tablist" aria-label="Welcome highlights">
+          {WELCOME_SLIDES.map((s, idx) => {
+            const active = idx === slideIdx;
+            return (
+              <button
+                key={s.eyebrow}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={`Slide ${idx + 1}: ${s.eyebrow}`}
+                onClick={() => setSlideIdx(idx)}
+                className="h-2.5 rounded-full transition-all cursor-pointer"
+                style={{
+                  width: active ? '28px' : '10px',
+                  backgroundColor: active ? theme.brandPrimary : theme.borderHairline,
+                }}
+              />
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Bottom Value-First CTAs */}
+      <div className="w-full max-w-md mx-auto flex flex-col gap-2.5">
+        {slideIdx < WELCOME_SLIDES.length - 1 ? (
+          <AppButton fullWidth size="lg" onClick={() => setSlideIdx((i) => i + 1)}>
+            <span>Continue</span>
+            <ArrowRight size={18} aria-hidden="true" />
+          </AppButton>
+        ) : (
+          <AppButton fullWidth size="lg" onClick={onCreateAccount}>
+            <span>Create Free Account</span>
+            <ArrowRight size={18} aria-hidden="true" />
+          </AppButton>
+        )}
+
+        <AppButton variant="secondary" fullWidth size="lg" onClick={onExploreAsGuest}>
+          <Compass size={18} aria-hidden="true" />
+          <span>Explore Skills as Guest</span>
+        </AppButton>
+
+        <div className="text-center pt-1">
+          <span style={{ fontSize: `${scaled(13.5)}px`, color: theme.inkSecondary }}>
+            Already have an account?{' '}
+          </span>
+          <button
+            type="button"
+            onClick={onSignIn}
+            className="min-h-[40px] px-1 font-semibold underline underline-offset-4 cursor-pointer"
+            style={{ color: theme.brandPrimary, fontSize: `${scaled(13.5)}px` }}
+          >
+            Sign In
+          </button>
         </div>
       </div>
     </main>
@@ -827,6 +1037,33 @@ export function OnboardingScreen({
     settings.defaultCommPrefs.length ? settings.defaultCommPrefs : ['Captioned Video', 'Text-Chat Friendly'],
   );
   const [saving, setSaving] = useState(false);
+  const [allListings, setAllListings] = useState<SkillListing[]>([]);
+
+  useEffect(() => {
+    skillsApi
+      .list()
+      .then((rows) => setAllListings(rows))
+      .catch(() => undefined);
+  }, []);
+
+  const liveMatchCount = React.useMemo(() => {
+    if (allListings.length === 0) return 0;
+    const matched = allListings.filter((listing) => {
+      const langHit = listing.languages.some((l) =>
+        languages.some((ul) => ul.toLowerCase() === l.toLowerCase()),
+      );
+      const learnHit = learnSkills.some(
+        (g) =>
+          listing.title.toLowerCase().includes(g.toLowerCase()) ||
+          listing.category.toLowerCase().includes(g.toLowerCase()),
+      );
+      const swapHit = (listing.mentorLearnSkills ?? []).some((w) =>
+        teachSkills.some((t) => w.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(w.toLowerCase())),
+      );
+      return langHit || learnHit || swapHit;
+    });
+    return Math.max(1, matched.length);
+  }, [allListings, languages, learnSkills, teachSkills]);
 
   const toggleItem = (list: string[], value: string, setter: (v: string[]) => void) => {
     setter(list.includes(value) ? list.filter((i) => i !== value) : [...list, value]);
@@ -885,6 +1122,26 @@ export function OnboardingScreen({
             }}
           />
         </div>
+
+        {/* Live Dynamic Mentor Match Counter */}
+        {liveMatchCount > 0 && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="px-4 py-2.5 rounded-2xl flex items-center gap-2.5 font-semibold"
+            style={{
+              backgroundColor: theme.brandPrimarySoft,
+              color: theme.brandPrimary,
+              border: `${theme.borderWidth}px solid ${settings.highContrast ? '#1C1917' : 'rgba(17,94,89,0.2)'}`,
+              fontSize: `${scaled(13)}px`,
+            }}
+          >
+            <Sparkles size={16} className="shrink-0" aria-hidden="true" />
+            <span>
+              {liveMatchCount} live {liveMatchCount === 1 ? 'skill listing' : 'skill listings'} match your goals &amp; languages right now!
+            </span>
+          </div>
+        )}
 
         {step === 1 ? (
           <>

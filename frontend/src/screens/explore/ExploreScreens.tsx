@@ -53,6 +53,7 @@ import type {
   SkillListing,
 } from '../../types/api';
 import { formatLevelLabel, formatModeLabel, formatRelativeTime } from '../../utils/logic';
+import { computeSkillMatch } from '../../utils/matching';
 import { shareNative } from '../../utils/share';
 
 export interface ExploreFiltersState {
@@ -149,6 +150,17 @@ export function ExploreHomeScreen({
 
   const isHC = settings.highContrast;
 
+  const rankedSkills = React.useMemo(() => {
+    const withMatch = skills.map((s) => ({
+      skill: s,
+      match: computeSkillMatch(s, user, settings.defaultCommPrefs),
+    }));
+    if (!user) return withMatch;
+    return withMatch.sort((a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0));
+  }, [skills, user, settings.defaultCommPrefs]);
+
+  const featuredEntry = rankedSkills[0];
+
   return (
     <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
       <header
@@ -164,7 +176,9 @@ export function ExploreHomeScreen({
                 Explore Skills
               </AppText>
               <AppText variant="caption" muted>
-                Hi {user?.fullName.split(' ')[0] ?? 'there'} — discover mentors &amp; skill swaps
+                {user
+                  ? `Hi ${user.fullName.split(' ')[0]} — matched to your swap goals`
+                  : 'Browsing as Guest — discover community mentors'}
               </AppText>
             </div>
 
@@ -172,16 +186,16 @@ export function ExploreHomeScreen({
               <button
                 type="button"
                 onClick={onOpenOfferSkill}
-                className="inline-flex items-center gap-1.5 min-h-[48px] px-4 rounded-full font-semibold cursor-pointer"
+                className="sb-pressable inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
                 style={{
                   backgroundColor: theme.brandPrimary,
-                  color: '#FFFFFF',
+                  color: theme.brandPrimaryInk,
                   border: isHC ? '2px solid #1C1917' : 'none',
                   fontSize: `${scaled(13)}px`,
                 }}
               >
-                <Plus size={17} aria-hidden="true" />
-                <span>Offer Skill</span>
+                <Plus size={16} aria-hidden="true" />
+                <span>{user ? 'Offer Skill' : 'Sign In'}</span>
               </button>
 
               <button
@@ -275,17 +289,17 @@ export function ExploreHomeScreen({
       {offlineError && <OfflineBanner message={offlineError} onRetry={loadSkills} retrying={loading} />}
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
-        {/* Featured Swap Spotlight (Editorial Hero Card) */}
-        {!loading && skills.length > 0 && filters.category === 'All' && activeFilterCount === 0 && !filters.search && (
+        {/* Featured Swap Spotlight (Auto-Ranked Best Mutual Swap Match) */}
+        {!loading && featuredEntry && filters.category === 'All' && activeFilterCount === 0 && !filters.search && (
           <section
             aria-label="Featured swap match"
-            onClick={() => onSelectSkill(skills[0])}
+            onClick={() => onSelectSkill(featuredEntry.skill)}
             role="button"
             tabIndex={0}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                onSelectSkill(skills[0]);
+                onSelectSkill(featuredEntry.skill);
               }
             }}
             className="sb-card sb-card-interactive overflow-hidden p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
@@ -304,31 +318,40 @@ export function ExploreHomeScreen({
             }}
           >
             <div className="flex flex-col gap-2 min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold tracking-wide uppercase"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold tracking-wide"
                   style={{
                     backgroundColor: isHC ? '#1C1917' : theme.brandAccent,
                     color: '#FFFFFF',
                   }}
                 >
                   <Sparkles size={12} aria-hidden="true" />
-                  Top Swap Match
+                  {featuredEntry.match?.isMutualSwap
+                    ? `${featuredEntry.match.score}% Mutual Swap`
+                    : featuredEntry.match
+                      ? `${featuredEntry.match.score}% Top Match`
+                      : 'Featured Swap'}
                 </span>
-                <span className="text-xs font-medium opacity-85">
-                  {skills[0].durationMins} min · {formatModeLabel(skills[0].mode)}
+                {featuredEntry.match?.wantedByMentor && (
+                  <span className="text-xs font-semibold opacity-95">
+                    Wants {featuredEntry.match.wantedByMentor}
+                  </span>
+                )}
+                <span className="text-xs font-medium opacity-80">
+                  {featuredEntry.skill.durationMins}m · {formatModeLabel(featuredEntry.skill.mode)}
                 </span>
               </div>
               <h2
                 className="font-editorial font-semibold leading-snug text-balance"
                 style={{ fontSize: `${scaled(21)}px` }}
               >
-                {skills[0].title}
+                {featuredEntry.skill.title}
               </h2>
               <div className="flex items-center gap-2 pt-0.5">
-                <Avatar src={skills[0].mentorAvatar} name={skills[0].mentorName} size={30} />
+                <Avatar src={featuredEntry.skill.mentorAvatar} name={featuredEntry.skill.mentorName} size={30} />
                 <span className="text-sm font-medium opacity-95 truncate">
-                  with {skills[0].mentorName} · {skills[0].languages.slice(0, 2).join(', ')}
+                  with {featuredEntry.skill.mentorName} · {featuredEntry.skill.languages.slice(0, 2).join(', ')}
                 </span>
               </div>
             </div>
@@ -336,7 +359,7 @@ export function ExploreHomeScreen({
               className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-full font-semibold shrink-0 self-start sm:self-center"
               style={{
                 backgroundColor: isHC ? '#0B4642' : '#FAF8F5',
-                color: isHC ? '#FFFFFF' : theme.brandPrimary,
+                color: isHC ? '#FFFFFF' : '#115E59',
                 fontSize: `${scaled(13.5)}px`,
               }}
             >
@@ -532,8 +555,8 @@ export function ExploreHomeScreen({
               </AppText>
             </div>
             <div className={`grid grid-cols-1 ${isHC ? '' : 'md:grid-cols-2'} gap-4`}>
-              {skills.map((skill) => (
-                <SkillCard key={skill.id} skill={skill} onSelect={onSelectSkill} />
+              {rankedSkills.map(({ skill, match }) => (
+                <SkillCard key={skill.id} skill={skill} match={match} onSelect={onSelectSkill} />
               ))}
             </div>
           </section>
@@ -939,6 +962,10 @@ export function SkillDetailScreen({
 
   const handleBookmark = async () => {
     if (!skill || bookmarkBusy) return;
+    if (!user) {
+      showToast('Sign in to save skills to your bookmarks', 'info');
+      return;
+    }
     setBookmarkBusy(true);
     try {
       const res = await skillsApi.toggleBookmark(skill.id);
