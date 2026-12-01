@@ -87,6 +87,8 @@ model User {
   reportsReceived     Report[]            @relation("ReportsReceived")
   blockedUsers        Block[]             @relation("BlocksInitiated")
   blockedByUsers      Block[]             @relation("BlocksReceived")
+  workshopsHosted     Workshop[]          @relation("HostedWorkshops")
+  workshopRsvps       WorkshopRsvp[]
 }
 
 model PasswordResetToken {
@@ -280,4 +282,37 @@ model Block {
   blocked User @relation("BlocksReceived", fields: [blockedId], references: [id], onDelete: Cascade)
 
   @@unique([blockerId, blockedId])
+}
+
+model Workshop {
+  id                String      @id @default(cuid())
+  hostId            String
+  title             String
+  category          String
+  description       String
+  scheduledAt       DateTime
+  durationMins      Int         @default(45)
+  mode              SessionMode @default(ONLINE)
+  maxSeats          Int         @default(6)
+  languages         String[]    @default(["English"])
+  accessibilityTags String[]    @default([])
+  meetingLink       String?
+  createdAt         DateTime    @default(now())
+
+  host  User           @relation("HostedWorkshops", fields: [hostId], references: [id], onDelete: Cascade)
+  rsvps WorkshopRsvp[]
+
+  @@index([scheduledAt])
+}
+
+model WorkshopRsvp {
+  id         String   @id @default(cuid())
+  workshopId String
+  userId     String
+  createdAt  DateTime @default(now())
+
+  workshop Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workshopId, userId])
 }

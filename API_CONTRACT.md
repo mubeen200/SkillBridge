@@ -100,3 +100,10 @@
 | `GET` | `/safety/blocks` | JWT | 25 | Lists blocked users |
 | `POST` | `/safety/blocks/:targetUserId` | JWT | 25 | Blocks a user |
 | `DELETE` | `/safety/blocks/:targetUserId` | JWT | 25 | Unblocks a user |
+
+### Community Circles / Group Workshops (`/api/workshops`)
+| Method | Endpoint | Auth | Screens | Request Body / Notes |
+| :--- | :--- | :---: | :---: | :--- |
+| `GET` | `/workshops` | Public / Optional JWT | 3 | Lists upcoming small-group Community Circles with `seatsTaken`, `maxSeats`, `isJoined` |
+| `POST` | `/workshops` | JWT | — | `{ title, category, description, scheduledAt, durationMins?, mode?, maxSeats?, languages?, accessibilityTags? }` |
+| `POST` | `/workshops/:id/rsvp` | JWT | 3 | 1-tap RSVP toggle → `{ joined: boolean, seatsTaken: number }` |

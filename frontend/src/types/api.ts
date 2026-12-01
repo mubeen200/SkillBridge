@@ -194,3 +194,23 @@ export interface MentorPublicProfile {
   reviews: Review[];
   badges: CommunityBadge[];
 }
+
+export interface WorkshopItem {
+  id: string;
+  hostId: string;
+  hostName: string;
+  hostAvatar: string;
+  hostVerified: boolean;
+  title: string;
+  category: string;
+  description: string;
+  scheduledAt: string;
+  durationMins: number;
+  mode: SessionMode;
+  maxSeats: number;
+  seatsTaken: number;
+  isJoined: boolean;
+  languages: string[];
+  accessibilityTags: string[];
+  meetingLink?: string;
+}

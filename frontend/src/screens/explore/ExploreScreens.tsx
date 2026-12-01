@@ -26,11 +26,12 @@ import {
   SlidersHorizontal,
   Sparkles,
   Star,
+  Users,
   Utensils,
   Video,
   X,
 } from 'lucide-react';
-import { requestsApi, skillsApi, usersApi } from '../../api/endpoints';
+import { requestsApi, skillsApi, usersApi, workshopsApi } from '../../api/endpoints';
 import { ApiError } from '../../api/client';
 import {
   AppButton,
@@ -51,8 +52,9 @@ import type {
   SessionMode,
   SkillLevel,
   SkillListing,
+  WorkshopItem,
 } from '../../types/api';
-import { formatLevelLabel, formatModeLabel, formatRelativeTime } from '../../utils/logic';
+import { formatLevelLabel, formatModeLabel, formatRelativeTime, formatSessionDate } from '../../utils/logic';
 import { computeSkillMatch } from '../../utils/matching';
 import { shareNative } from '../../utils/share';
 
@@ -113,7 +115,10 @@ export function ExploreHomeScreen({
 }) {
   const { user } = useAuth();
   const { theme, settings, scaled } = useAccessibility();
+  const { showToast } = useToast();
   const [skills, setSkills] = useState<SkillListing[]>([]);
+  const [workshops, setWorkshops] = useState<WorkshopItem[]>([]);
+  const [rsvpBusyId, setRsvpBusyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [offlineError, setOfflineError] = useState<string | null>(null);
 
@@ -121,21 +126,51 @@ export function ExploreHomeScreen({
     setLoading(true);
     setOfflineError(null);
     try {
-      const data = await skillsApi.list({
-        search: filters.search || undefined,
-        category: filters.category === 'All' ? undefined : filters.category,
-        mode: filters.mode || undefined,
-        level: filters.level || undefined,
-        language: filters.language || undefined,
-        accessibilityTag: filters.accessibilityTag || undefined,
-      });
+      const [data, circles] = await Promise.all([
+        skillsApi.list({
+          search: filters.search || undefined,
+          category: filters.category === 'All' ? undefined : filters.category,
+          mode: filters.mode || undefined,
+          level: filters.level || undefined,
+          language: filters.language || undefined,
+          accessibilityTag: filters.accessibilityTag || undefined,
+        }),
+        workshopsApi.list().catch(() => [] as WorkshopItem[]),
+      ]);
       setSkills(data);
+      setWorkshops(circles);
     } catch (err) {
       setOfflineError(err instanceof ApiError ? err.message : 'Unable to load skills.');
     } finally {
       setLoading(false);
     }
   }, [filters]);
+
+  const handleToggleCircle = async (circle: WorkshopItem) => {
+    if (!user) {
+      showToast('Sign in to RSVP for Community Circles', 'info');
+      onOpenOfferSkill();
+      return;
+    }
+    if (rsvpBusyId) return;
+    setRsvpBusyId(circle.id);
+    try {
+      const res = await workshopsApi.toggleRsvp(circle.id);
+      setWorkshops((prev) =>
+        prev.map((w) =>
+          w.id === circle.id ? { ...w, isJoined: res.joined, seatsTaken: res.seatsTaken } : w,
+        ),
+      );
+      showToast(
+        res.joined ? `Joined "${circle.title}"!` : `Left "${circle.title}"`,
+        res.joined ? 'success' : 'info',
+      );
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to update RSVP', 'error');
+    } finally {
+      setRsvpBusyId(null);
+    }
+  };
 
   useEffect(() => {
     void loadSkills();
@@ -441,6 +476,123 @@ export function ExploreHomeScreen({
                   </div>
                 </article>
               ))}
+            </div>
+          </section>
+        )}
+
+        {/* Live Community Circles (Small-Group Micro-Workshops) */}
+        {!loading && workshops.length > 0 && filters.category === 'All' && activeFilterCount === 0 && !filters.search && (
+          <section aria-label="Live community circles" className="flex flex-col gap-2.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <AppText variant="sectionHeader" as="h2">
+                  Community Circles
+                </AppText>
+                <span
+                  className="px-2 py-0.5 rounded-full text-[11px] font-bold"
+                  style={{
+                    backgroundColor: theme.brandAccentSoft,
+                    color: theme.brandAccentInk,
+                  }}
+                >
+                  Small Groups
+                </span>
+              </div>
+              <AppText variant="caption" muted>
+                1-tap RSVP
+              </AppText>
+            </div>
+            <div className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1">
+              {workshops.map((circle) => {
+                const seatsLeft = Math.max(0, circle.maxSeats - circle.seatsTaken);
+                return (
+                  <article
+                    key={circle.id}
+                    className="sb-card w-[286px] shrink-0 snap-start p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                          style={{
+                            backgroundColor: theme.brandPrimarySoft,
+                            color: theme.brandPrimary,
+                          }}
+                        >
+                          {circle.category}
+                        </span>
+                        <span
+                          className="inline-flex items-center gap-1 text-xs font-semibold tabular-nums"
+                          style={{ color: seatsLeft <= 2 ? theme.brandAccent : theme.inkSecondary }}
+                        >
+                          <Users size={13} aria-hidden="true" />
+                          {circle.seatsTaken}/{circle.maxSeats} joined
+                        </span>
+                      </div>
+
+                      <h3
+                        className="font-editorial font-semibold leading-snug"
+                        style={{ fontSize: `${scaled(16)}px`, color: theme.inkPrimary }}
+                      >
+                        {circle.title}
+                      </h3>
+
+                      <p
+                        className="line-clamp-2"
+                        style={{ fontSize: `${scaled(12.5)}px`, color: theme.inkSecondary }}
+                      >
+                        {circle.description}
+                      </p>
+
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <Avatar src={circle.hostAvatar} name={circle.hostName} size={24} />
+                        <span className="text-xs font-medium truncate" style={{ color: theme.inkPrimary }}>
+                          Hosted by {circle.hostName}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]" style={{ color: theme.inkSecondary }}>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock size={12} aria-hidden="true" />
+                          {formatSessionDate(circle.scheduledAt)}
+                        </span>
+                        {circle.accessibilityTags[0] && (
+                          <span
+                            className="px-2 py-0.5 rounded-full font-medium"
+                            style={{ backgroundColor: theme.bgSubtle, color: theme.inkPrimary }}
+                          >
+                            {circle.accessibilityTags[0]}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={rsvpBusyId === circle.id || (!circle.isJoined && seatsLeft === 0)}
+                      onClick={() => void handleToggleCircle(circle)}
+                      className="sb-pressable w-full min-h-[42px] px-3 rounded-full font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      style={{
+                        backgroundColor: circle.isJoined ? theme.statusSuccessBg : theme.brandPrimary,
+                        color: circle.isJoined ? theme.statusSuccess : theme.brandPrimaryInk,
+                        border: circle.isJoined ? `1px solid ${theme.statusSuccess}` : 'none',
+                        fontSize: `${scaled(13)}px`,
+                      }}
+                    >
+                      {circle.isJoined ? (
+                        <>
+                          <Check size={15} aria-hidden="true" />
+                          <span>Going · Tap to leave</span>
+                        </>
+                      ) : seatsLeft === 0 ? (
+                        <span>Circle Full</span>
+                      ) : (
+                        <span>Join Circle ({seatsLeft} spots left)</span>
+                      )}
+                    </button>
+                  </article>
+                );
+              })}
             </div>
           </section>
         )}

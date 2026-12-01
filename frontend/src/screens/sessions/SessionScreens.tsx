@@ -1,11 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import {
+  Award,
   Calendar,
+  CalendarPlus,
   Check,
   Clock,
   ExternalLink,
   MessageSquare,
   RefreshCw,
+  Share2,
+  Sparkles,
   Star,
   Video,
   Wifi,
@@ -19,13 +24,17 @@ import {
   Avatar,
   EmptyState,
   OfflineBanner,
+  SkillBridgeLogo,
   StatusBadge,
   TopBar,
 } from '../../components/Primitives';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import type { SessionItem, SessionMode, SkillListing } from '../../types/api';
+import { downloadSessionIcs } from '../../utils/calendar';
 import { formatModeLabel, formatSessionDate, isSafeUrl } from '../../utils/logic';
+import { shareNative } from '../../utils/share';
 
 const TIME_SLOTS = [
   { label: '10:00 AM', hour: 10, minute: 0 },
@@ -726,10 +735,12 @@ export function SessionDetailScreen({
   onSessionMutated: () => void;
 }) {
   const { user } = useAuth();
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
+  const { showToast } = useToast();
   const [session, setSession] = useState<SessionItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [showMilestone, setShowMilestone] = useState(false);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -886,6 +897,20 @@ export function SessionDetailScreen({
             </div>
           )}
 
+          {session.status === 'ACCEPTED' && (
+            <AppButton
+              variant="secondary"
+              fullWidth
+              onClick={() => {
+                downloadSessionIcs(session);
+                showToast('Calendar invite (.ics) downloaded!', 'success');
+              }}
+            >
+              <CalendarPlus size={18} aria-hidden="true" />
+              <span>Add to Apple / Google Calendar</span>
+            </AppButton>
+          )}
+
           {(session.status === 'PENDING' || session.status === 'ACCEPTED') && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <AppButton variant="secondary" fullWidth onClick={() => onOpenReschedule(session)}>
@@ -897,7 +922,10 @@ export function SessionDetailScreen({
                   variant="terracotta"
                   fullWidth
                   disabled={busy}
-                  onClick={() => mutate(() => sessionsApi.complete(session.id))}
+                  onClick={async () => {
+                    await mutate(() => sessionsApi.complete(session.id));
+                    setShowMilestone(true);
+                  }}
                 >
                   <Check size={16} aria-hidden="true" />
                   <span>Mark Completed</span>
@@ -923,6 +951,104 @@ export function SessionDetailScreen({
           )}
         </section>
       </main>
+
+      {/* Swap Milestone Celebration Modal (Viral Shareable Moment) */}
+      {showMilestone && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Session completed milestone"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4"
+          onClick={() => setShowMilestone(false)}
+        >
+          <motion.div
+            initial={settings.reduceMotion ? false : { scale: 0.88, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', damping: 22, stiffness: 320 }}
+            onClick={(e) => e.stopPropagation()}
+            className="sb-card w-full max-w-sm p-6 flex flex-col items-center text-center gap-4"
+            style={{
+              backgroundColor: theme.bgSurface,
+              boxShadow: 'var(--sb-shadow-float)',
+            }}
+          >
+            <div
+              className="w-20 h-20 rounded-3xl flex items-center justify-center"
+              style={{
+                backgroundColor: theme.brandPrimarySoft,
+                border: `${theme.borderWidth}px solid ${theme.brandPrimary}`,
+              }}
+            >
+              <SkillBridgeLogo size={52} animated />
+            </div>
+
+            <span
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
+              style={{ backgroundColor: theme.brandAccentSoft, color: theme.brandAccentInk }}
+            >
+              <Sparkles size={13} aria-hidden="true" />
+              SkillBridge Milestone
+            </span>
+
+            <div className="flex flex-col gap-1">
+              <AppText variant="screenTitle" as="h2">
+                Session Completed!
+              </AppText>
+              <AppText variant="body" muted>
+                You completed <strong>{session.skillTitle}</strong> with {otherUserName}.
+              </AppText>
+            </div>
+
+            <div
+              className="w-full p-3.5 rounded-2xl flex items-center justify-center gap-2 font-semibold"
+              style={{
+                backgroundColor: theme.brandPrimarySoft,
+                color: theme.brandPrimary,
+                fontSize: `${scaled(13.5)}px`,
+              }}
+            >
+              <Award size={18} aria-hidden="true" />
+              <span>
+                {isMentor ? '+1 Skill Credit earned for teaching!' : 'Community impact & badges updated!'}
+              </span>
+            </div>
+
+            <div className="w-full flex flex-col gap-2 pt-1">
+              {!isMentor && !session.hasReview && (
+                <AppButton
+                  fullWidth
+                  onClick={() => {
+                    setShowMilestone(false);
+                    onLeaveReview(session);
+                  }}
+                >
+                  <Star size={17} aria-hidden="true" />
+                  <span>Leave a 5-Star Review</span>
+                </AppButton>
+              )}
+
+              <AppButton
+                variant="secondary"
+                fullWidth
+                onClick={async () => {
+                  const res = await shareNative({
+                    title: 'SkillBridge Milestone!',
+                    text: `I just completed "${session.skillTitle}" on SkillBridge — trading practical skills with zero fees!`,
+                  });
+                  if (res === 'copied') showToast('Milestone copied to share!', 'success');
+                }}
+              >
+                <Share2 size={16} aria-hidden="true" />
+                <span>Share Milestone</span>
+              </AppButton>
+
+              <AppButton variant="ghost" fullWidth onClick={() => setShowMilestone(false)}>
+                Done
+              </AppButton>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 }

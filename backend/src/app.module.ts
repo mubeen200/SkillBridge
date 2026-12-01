@@ -10,6 +10,7 @@ import { SafetyModule } from './safety/safety.module';
 import { SessionsModule } from './sessions/sessions.module';
 import { SkillsModule } from './skills/skills.module';
 import { UsersModule } from './users/users.module';
+import { WorkshopsModule } from './workshops/workshops.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { UsersModule } from './users/users.module';
     ReviewsModule,
     NotificationsModule,
     SafetyModule,
+    WorkshopsModule,
   ],
 })
 export class AppModule {}

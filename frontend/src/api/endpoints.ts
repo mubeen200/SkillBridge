@@ -16,6 +16,7 @@ import type {
   SkillLevel,
   SkillListing,
   User,
+  WorkshopItem,
 } from '../types/api';
 
 export interface AuthResponse {
@@ -253,5 +254,14 @@ export const safetyApi = {
   unblockUser: (targetUserId: string) =>
     apiRequest<{ blocked: boolean }>(`/safety/blocks/${encodeURIComponent(targetUserId)}`, {
       method: 'DELETE',
+    }),
+};
+
+export const workshopsApi = {
+  list: () => apiRequest<WorkshopItem[]>('/workshops'),
+
+  toggleRsvp: (id: string) =>
+    apiRequest<{ joined: boolean; seatsTaken: number }>(`/workshops/${encodeURIComponent(id)}/rsvp`, {
+      method: 'POST',
     }),
 };

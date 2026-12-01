@@ -194,6 +194,13 @@ export function MessagesInboxScreen({
 /* -------------------------------------------------------------------------- */
 /* Screen 19: In-App Chat Thread                                              */
 /* -------------------------------------------------------------------------- */
+const CHAT_ICEBREAKERS = [
+  'Hi! What should I prepare beforehand?',
+  'Could we keep live captions enabled?',
+  'Excited for our skill swap!',
+  'Does our scheduled time still work?',
+];
+
 export function ChatThreadScreen({
   otherUserId,
   onBack,
@@ -380,12 +387,33 @@ export function ChatThreadScreen({
 
       <form
         onSubmit={handleSend}
-        className="sb-header-glass sticky bottom-0 z-20 px-4 sm:px-6 pt-2.5 pb-safe"
+        className="sb-header-glass sticky bottom-0 z-20 px-4 sm:px-6 pt-2 pb-safe flex flex-col gap-2"
         style={{
           borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}`,
         }}
       >
-        <div className="max-w-3xl mx-auto flex items-center gap-2 pb-1">
+        {/* 1-Tap Friendly Icebreaker Chips */}
+        {!draft.trim() && (
+          <div className="max-w-3xl w-full mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {CHAT_ICEBREAKERS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => setDraft(chip)}
+                className="sb-pressable shrink-0 px-3 py-1.5 rounded-full font-medium whitespace-nowrap cursor-pointer"
+                style={{
+                  backgroundColor: theme.bgSubtle,
+                  color: theme.inkPrimary,
+                  border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+                  fontSize: `${scaled(12)}px`,
+                }}
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="max-w-3xl w-full mx-auto flex items-center gap-2 pb-1">
           <input
             type="text"
             aria-label="Write a message"

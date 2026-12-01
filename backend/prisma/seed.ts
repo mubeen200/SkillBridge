@@ -435,7 +435,70 @@ async function main() {
     });
   }
 
-  console.log('Rich seed completed! 6 mentors & 8 skill listings ready.');
+  // 4. Seed Community Circles (Small-Group Micro-Workshops) if none exist yet
+  const existingWorkshops = await prisma.workshop.count();
+  if (existingWorkshops === 0) {
+    const circle1 = await prisma.workshop.create({
+      data: {
+        hostId: amina.id,
+        title: 'Sunday Figma Auto-Layout Crit',
+        category: 'Design',
+        description:
+          'Bring 1 mobile screen and get supportive, practical peer critique in a calm small group.',
+        scheduledAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+        durationMins: 45,
+        mode: SessionMode.ONLINE,
+        maxSeats: 6,
+        languages: ['English', 'Urdu'],
+        accessibilityTags: ['Captioned Video', 'Text-Chat Friendly'],
+        meetingLink: 'https://meet.jit.si/skillbridge-figma-crit',
+      },
+    });
+
+    const circle2 = await prisma.workshop.create({
+      data: {
+        hostId: bilal.id,
+        title: 'Beginner Acoustic Jam Circle',
+        category: 'Music',
+        description:
+          'Practice strumming 3 easy chords together—zero stage fright, cameras optional.',
+        scheduledAt: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000),
+        durationMins: 50,
+        mode: SessionMode.BOTH,
+        maxSeats: 8,
+        languages: ['Urdu', 'English', 'Punjabi'],
+        accessibilityTags: ['Flexible Pacing', 'Text-Chat Friendly'],
+        meetingLink: 'https://meet.jit.si/skillbridge-acoustic-jam',
+      },
+    });
+
+    await prisma.workshop.create({
+      data: {
+        hostId: sara.id,
+        title: 'Calm Urdu Calligraphy & Tea',
+        category: 'Languages',
+        description:
+          'Relaxed weekend lettering circle practicing classic strokes together from home.',
+        scheduledAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+        durationMins: 60,
+        mode: SessionMode.ONLINE,
+        maxSeats: 6,
+        languages: ['Urdu', 'English'],
+        accessibilityTags: ['Captioned Video', 'Flexible Pacing'],
+        meetingLink: 'https://meet.jit.si/skillbridge-calligraphy-circle',
+      },
+    });
+
+    await prisma.workshopRsvp.createMany({
+      data: [
+        { workshopId: circle1.id, userId: bilal.id },
+        { workshopId: circle1.id, userId: zainab.id },
+        { workshopId: circle2.id, userId: hassan.id },
+      ],
+    });
+  }
+
+  console.log('Rich seed completed! 6 mentors, 8 skill listings & 3 Community Circles ready.');
 }
 
 main()
