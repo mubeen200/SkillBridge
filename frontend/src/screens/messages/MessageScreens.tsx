@@ -364,7 +364,7 @@ export function ChatThreadScreen({
                   }`}
                   style={{
                     backgroundColor: isMine ? theme.brandPrimary : theme.bgSurface,
-                    color: isMine ? '#FFFFFF' : theme.inkPrimary,
+                    color: isMine ? theme.brandPrimaryInk : theme.inkPrimary,
                     border: isMine
                       ? `${theme.borderWidth}px solid ${theme.brandPrimary}`
                       : `${theme.borderWidth}px solid ${theme.borderHairline}`,

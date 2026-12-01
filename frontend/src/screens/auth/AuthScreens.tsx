@@ -1170,7 +1170,7 @@ export function OnboardingScreen({
                       className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full font-medium cursor-pointer"
                       style={{
                         backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                        color: selected ? '#FFFFFF' : theme.inkPrimary,
+                        color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                         border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                         fontSize: `${scaled(14)}px`,
                       }}
@@ -1270,7 +1270,7 @@ export function OnboardingScreen({
                       className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full font-medium cursor-pointer"
                       style={{
                         backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                        color: selected ? '#FFFFFF' : theme.inkPrimary,
+                        color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                         border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                         fontSize: `${scaled(14)}px`,
                       }}

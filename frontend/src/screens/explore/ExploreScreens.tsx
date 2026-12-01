@@ -278,7 +278,7 @@ export function ExploreHomeScreen({
               className="relative inline-flex items-center justify-center gap-1.5 min-w-[48px] min-h-[48px] px-3.5 rounded-xl font-semibold cursor-pointer shrink-0"
               style={{
                 backgroundColor: activeFilterCount > 0 ? theme.brandPrimary : theme.bgSurface,
-                color: activeFilterCount > 0 ? '#FFFFFF' : theme.inkPrimary,
+                color: activeFilterCount > 0 ? theme.brandPrimaryInk : theme.inkPrimary,
                 border: `${theme.borderWidth}px solid ${activeFilterCount > 0 ? theme.brandPrimary : theme.borderHairline}`,
                 fontSize: `${scaled(14)}px`,
               }}
@@ -286,7 +286,10 @@ export function ExploreHomeScreen({
               <SlidersHorizontal size={18} aria-hidden="true" />
               <span className="hidden sm:inline">Filters</span>
               {activeFilterCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-xs font-bold bg-white text-[#115E59]">
+                <span
+                  className="px-1.5 py-0.5 rounded-full text-xs font-bold"
+                  style={{ backgroundColor: theme.bgSurface, color: theme.brandPrimary }}
+                >
                   {activeFilterCount}
                 </span>
               )}
@@ -307,7 +310,7 @@ export function ExploreHomeScreen({
                   className="sb-pressable inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap cursor-pointer shrink-0"
                   style={{
                     backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                    color: selected ? '#FFFFFF' : theme.inkPrimary,
+                    color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                     border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                     fontSize: `${scaled(13)}px`,
                   }}
@@ -393,8 +396,16 @@ export function ExploreHomeScreen({
             <span
               className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-full font-semibold shrink-0 self-start sm:self-center"
               style={{
-                backgroundColor: isHC ? '#0B4642' : '#FAF8F5',
-                color: isHC ? '#FFFFFF' : '#115E59',
+                backgroundColor: isHC
+                  ? '#0B4642'
+                  : theme.mode === 'dark'
+                    ? theme.brandPrimary
+                    : '#FAF8F5',
+                color: isHC
+                  ? '#FFFFFF'
+                  : theme.mode === 'dark'
+                    ? theme.brandPrimaryInk
+                    : '#115E59',
                 fontSize: `${scaled(13.5)}px`,
               }}
             >
@@ -441,8 +452,13 @@ export function ExploreHomeScreen({
                       />
                     )}
                     <span
-                      className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
-                      style={{ backgroundColor: 'rgba(255,255,255,0.94)', color: theme.inkPrimary }}
+                      className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold backdrop-blur-md"
+                      style={{
+                        backgroundColor:
+                          theme.mode === 'dark' ? 'rgba(17,19,18,0.86)' : 'rgba(255,255,255,0.94)',
+                        color: theme.mode === 'dark' ? '#F5F3EE' : '#1C1917',
+                        border: theme.mode === 'dark' ? '1px solid rgba(255,255,255,0.16)' : 'none',
+                      }}
                     >
                       {item.category}
                     </span>
@@ -612,7 +628,7 @@ export function ExploreHomeScreen({
               className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
               style={{
                 backgroundColor: isHC ? '#1C1917' : theme.brandPrimary,
-                color: '#FFFFFF',
+                color: isHC ? '#FFFFFF' : theme.brandPrimaryInk,
               }}
             >
               <HandHeart size={19} aria-hidden="true" />
@@ -823,7 +839,7 @@ export function ExploreFilterModal({
                     className="min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
                     style={{
                       backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                       border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                       fontSize: `${scaled(13)}px`,
                     }}
@@ -851,7 +867,7 @@ export function ExploreFilterModal({
                     className="min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
                     style={{
                       backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                       border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                       fontSize: `${scaled(13)}px`,
                     }}
@@ -879,7 +895,7 @@ export function ExploreFilterModal({
                     className="min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
                     style={{
                       backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                       border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                       fontSize: `${scaled(13)}px`,
                     }}
@@ -907,7 +923,7 @@ export function ExploreFilterModal({
                     className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full font-semibold cursor-pointer"
                     style={{
                       backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                       border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                       fontSize: `${scaled(13)}px`,
                     }}
@@ -1189,9 +1205,11 @@ export function SkillDetailScreen({
               aria-label="Go back"
               className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
               style={{
-                backgroundColor: 'rgba(255,255,255,0.92)',
-                color: '#1C1917',
-                boxShadow: '0 4px 14px rgba(0,0,0,0.16)',
+                backgroundColor:
+                  theme.mode === 'dark' ? 'rgba(17,19,18,0.84)' : 'rgba(255,255,255,0.92)',
+                color: theme.mode === 'dark' ? '#F5F3EE' : '#1C1917',
+                border: theme.mode === 'dark' ? '1px solid rgba(255,255,255,0.16)' : 'none',
+                boxShadow: '0 4px 14px rgba(0,0,0,0.18)',
               }}
             >
               <ArrowLeft size={20} />
@@ -1204,9 +1222,11 @@ export function SkillDetailScreen({
                 aria-label="Share this skill"
                 className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
                 style={{
-                  backgroundColor: 'rgba(255,255,255,0.92)',
-                  color: '#1C1917',
-                  boxShadow: '0 4px 14px rgba(0,0,0,0.16)',
+                  backgroundColor:
+                    theme.mode === 'dark' ? 'rgba(17,19,18,0.84)' : 'rgba(255,255,255,0.92)',
+                  color: theme.mode === 'dark' ? '#F5F3EE' : '#1C1917',
+                  border: theme.mode === 'dark' ? '1px solid rgba(255,255,255,0.16)' : 'none',
+                  boxShadow: '0 4px 14px rgba(0,0,0,0.18)',
                 }}
               >
                 <Share2 size={19} />
@@ -1219,12 +1239,14 @@ export function SkillDetailScreen({
                 aria-pressed={Boolean(skill.isBookmarked)}
                 className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
                 style={{
-                  backgroundColor: 'rgba(255,255,255,0.92)',
-                  color: '#115E59',
-                  boxShadow: '0 4px 14px rgba(0,0,0,0.16)',
+                  backgroundColor:
+                    theme.mode === 'dark' ? 'rgba(17,19,18,0.84)' : 'rgba(255,255,255,0.92)',
+                  color: theme.brandPrimary,
+                  border: theme.mode === 'dark' ? '1px solid rgba(255,255,255,0.16)' : 'none',
+                  boxShadow: '0 4px 14px rgba(0,0,0,0.18)',
                 }}
               >
-                <Bookmark size={20} fill={skill.isBookmarked ? '#115E59' : 'none'} />
+                <Bookmark size={20} fill={skill.isBookmarked ? theme.brandPrimary : 'none'} />
               </button>
             </div>
           </div>
@@ -2084,7 +2106,7 @@ export function OfferSkillScreen({
                       className="min-h-[42px] px-3.5 rounded-full font-medium cursor-pointer"
                       style={{
                         backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                        color: selected ? '#FFFFFF' : theme.inkPrimary,
+                        color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                         border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                         fontSize: `${scaled(13)}px`,
                       }}
@@ -2140,7 +2162,7 @@ export function OfferSkillScreen({
                       className="min-w-[48px] min-h-[42px] px-3 rounded-lg font-semibold cursor-pointer"
                       style={{
                         backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                        color: selected ? '#FFFFFF' : theme.inkPrimary,
+                        color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                         border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                         fontSize: `${scaled(13)}px`,
                       }}

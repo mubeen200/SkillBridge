@@ -174,7 +174,7 @@ export function RequestSessionScreen({
                 className="min-h-[48px] px-3 rounded-xl font-semibold cursor-pointer"
                 style={{
                   backgroundColor: isSwap ? theme.brandPrimary : theme.bgSurface,
-                  color: isSwap ? '#FFFFFF' : theme.inkPrimary,
+                  color: isSwap ? theme.brandPrimaryInk : theme.inkPrimary,
                   border: `${theme.borderWidth}px solid ${isSwap ? theme.brandPrimary : theme.borderHairline}`,
                   fontSize: `${scaled(14)}px`,
                 }}
@@ -188,7 +188,7 @@ export function RequestSessionScreen({
                 className="min-h-[48px] px-3 rounded-xl font-semibold cursor-pointer"
                 style={{
                   backgroundColor: !isSwap ? theme.brandPrimary : theme.bgSurface,
-                  color: !isSwap ? '#FFFFFF' : theme.inkPrimary,
+                  color: !isSwap ? theme.brandPrimaryInk : theme.inkPrimary,
                   border: `${theme.borderWidth}px solid ${!isSwap ? theme.brandPrimary : theme.borderHairline}`,
                   fontSize: `${scaled(14)}px`,
                 }}
@@ -230,7 +230,7 @@ export function RequestSessionScreen({
                     className="sb-pressable flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl cursor-pointer"
                     style={{
                       backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                       border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                     }}
                   >
@@ -292,7 +292,7 @@ export function RequestSessionScreen({
                     className="flex-1 min-h-[48px] px-4 rounded-xl font-semibold cursor-pointer"
                     style={{
                       backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                       border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                       fontSize: `${scaled(14)}px`,
                     }}
@@ -528,7 +528,7 @@ export function MySessionsScreen({
                   className="min-h-[44px] px-2 rounded-lg font-semibold cursor-pointer"
                   style={{
                     backgroundColor: selected ? theme.brandPrimary : 'transparent',
-                    color: selected ? '#FFFFFF' : theme.inkPrimary,
+                    color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                     fontSize: `${scaled(13)}px`,
                   }}
                 >
@@ -871,7 +871,7 @@ export function SessionDetailScreen({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-full font-semibold"
-                style={{ backgroundColor: theme.brandPrimary, color: '#FFFFFF', fontSize: `${scaled(14)}px` }}
+                style={{ backgroundColor: theme.brandPrimary, color: theme.brandPrimaryInk, fontSize: `${scaled(14)}px` }}
               >
                 <span>Join Video Room</span>
                 <ExternalLink size={16} aria-hidden="true" />
@@ -1119,7 +1119,7 @@ export function RescheduleSessionScreen({
                     className="sb-pressable flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl cursor-pointer"
                     style={{
                       backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                       border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                     }}
                   >
@@ -1291,7 +1291,7 @@ export function LeaveReviewScreen({
                     className="min-h-[42px] px-3.5 rounded-full font-medium cursor-pointer"
                     style={{
                       backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? '#FFFFFF' : theme.inkPrimary,
+                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
                       border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                       fontSize: `${scaled(13)}px`,
                     }}

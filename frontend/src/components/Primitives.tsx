@@ -421,7 +421,7 @@ export function OfflineBanner({
         <AlertTriangle size={18} style={{ color: theme.statusWarning }} className="shrink-0" aria-hidden="true" />
         <span
           className="font-semibold"
-          style={{ color: '#78350F', fontSize: `${scaled(13)}px` }}
+          style={{ color: theme.statusWarning, fontSize: `${scaled(13)}px` }}
         >
           {message}
         </span>
@@ -432,8 +432,8 @@ export function OfflineBanner({
         disabled={retrying}
         className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-full font-semibold shrink-0 cursor-pointer"
         style={{
-          backgroundColor: '#FFFFFF',
-          color: '#78350F',
+          backgroundColor: theme.bgSurface,
+          color: theme.statusWarning,
           border: `1.5px solid ${theme.statusWarning}`,
           fontSize: `${scaled(13)}px`,
         }}

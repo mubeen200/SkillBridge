@@ -76,20 +76,22 @@ export function SkillCard({
           {/* Top-left Category & Duration pills */}
           <div className="absolute top-3 left-3 flex items-center gap-1.5">
             <span
-              className="px-2.5 py-1 rounded-full font-semibold tracking-tight"
+              className="px-2.5 py-1 rounded-full font-semibold tracking-tight backdrop-blur-md"
               style={{
-                backgroundColor: 'rgba(255,255,255,0.94)',
-                color: theme.inkPrimary,
+                backgroundColor:
+                  theme.mode === 'dark' ? 'rgba(17,19,18,0.86)' : 'rgba(255,255,255,0.94)',
+                color: theme.mode === 'dark' ? '#F5F3EE' : '#1C1917',
+                border: theme.mode === 'dark' ? '1px solid rgba(255,255,255,0.16)' : 'none',
                 fontSize: `${scaled(11.5)}px`,
               }}
             >
               {skill.category}
             </span>
             <span
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold backdrop-blur-md"
               style={{
-                backgroundColor: 'rgba(28,25,23,0.72)',
-                color: '#FFFFFF',
+                backgroundColor: 'rgba(17,19,18,0.8)',
+                color: '#F5F3EE',
                 fontSize: `${scaled(11.5)}px`,
               }}
             >
@@ -113,10 +115,12 @@ export function SkillCard({
                   e.stopPropagation();
                   onToggleBookmark(skill.id);
                 }}
-                className="sb-pressable w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
+                className="sb-pressable w-10 h-10 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
                 style={{
-                  backgroundColor: 'rgba(255,255,255,0.94)',
+                  backgroundColor:
+                    theme.mode === 'dark' ? 'rgba(17,19,18,0.86)' : 'rgba(255,255,255,0.94)',
                   color: theme.brandPrimary,
+                  border: theme.mode === 'dark' ? '1px solid rgba(255,255,255,0.16)' : 'none',
                 }}
               >
                 <Bookmark
