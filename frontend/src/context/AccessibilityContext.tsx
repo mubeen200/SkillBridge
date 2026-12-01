@@ -3,6 +3,7 @@ import { usersApi } from '../api/endpoints';
 import { getAuthToken } from '../api/client';
 import { getThemeTokens, scaleFontSize, type ThemePalette } from '../theme/tokens';
 import type { AccessibilitySettings, AppearanceMode, TextScale } from '../types/api';
+import { syncNativeStatusBar } from '../utils/haptics';
 
 const STORAGE_KEY = 'skillbridge_accessibility_prefs_v2';
 
@@ -80,6 +81,7 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
         appearance === 'dark' ? '#111312' : appearance === 'high-contrast' ? '#FFFFFF' : '#115E59',
       );
     }
+    syncNativeStatusBar(appearance);
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...settings, appearance }));
     } catch {

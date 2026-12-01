@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
 import type { SessionStatus } from '../types/api';
+import { hapticLight, hapticSelection } from '../utils/haptics';
 import { getStatusDisplay } from '../utils/logic';
 
 export function SkillBridgeLogo({
@@ -179,7 +180,10 @@ export function AppButton({
       id={id}
       type={type}
       disabled={disabled}
-      onClick={onClick}
+      onClick={() => {
+        hapticLight();
+        onClick?.();
+      }}
       aria-label={ariaLabel}
       className={`sb-pressable inline-flex items-center justify-center gap-2 px-5 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
         fullWidth ? 'w-full' : ''
@@ -224,7 +228,10 @@ export function IOSSwitch({
       aria-checked={checked}
       aria-label={ariaLabel}
       disabled={disabled}
-      onClick={() => onChange(!checked)}
+      onClick={() => {
+        hapticSelection();
+        onChange(!checked);
+      }}
       className="relative inline-flex items-center shrink-0 w-[54px] h-[32px] rounded-full p-[3px] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50"
       style={{
         backgroundColor: checked ? theme.brandPrimary : theme.bgSubtle,
@@ -540,6 +547,7 @@ export function BottomTabBar({
               key={tab.id}
               type="button"
               onClick={() => {
+                hapticLight();
                 if (isActive) {
                   window.scrollTo({
                     top: 0,

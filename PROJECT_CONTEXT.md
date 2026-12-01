@@ -98,4 +98,5 @@ SkillBridge intentionally supports diverse user groups beyond the "average" user
 - [x] Scaffold **NestJS Backend** (`backend/` — 9 modules + Swagger `/api/docs`) & **`API_CONTRACT.md`**
 - [x] Connect PostgreSQL (`docker-compose.yml`), run `prisma migrate dev` & `prisma:seed`, verify live API & Swagger `/api/docs`
 - [ ] Finish generating screens in Google Stitch & export to Figma
-- [x] Build frontend in Google AI Studio using `DESIGN.md` & `API_CONTRACT.md`, then integrate with NestJS backend (`frontend/` Vite proxy → NestJS `:3000` → PostgreSQL)
+- [x] Build frontend in Google AI Studio using `DESIGN.md` & `API_CONTRACT.md`, then integrate with NestJS backend (`frontend/` Vite proxy → NestJS `:4000` → PostgreSQL `:5433`)
+- [x] Ship Releases A–D: Warm Obsidian Dark Mode, animated iOS switches, native Share sheet, 3-slide Welcome & Guest Browse, Live Mutual-Swap Match Engine, Community Circles (`Workshop` table), Chat Icebreakers, Calendar `.ics` export, Milestone Celebrations, and Capacitor iOS/Android native packaging (`@capacitor/haptics` + `@capacitor/status-bar`)

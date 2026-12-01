@@ -1,7 +1,13 @@
+const ENV_API_BASE = (import.meta as any).env?.VITE_API_BASE_URL as string | undefined;
+
 export const API_BASE_URL =
-  typeof window !== 'undefined' && window.location.origin
-    ? `${window.location.origin}/api`
-    : 'http://localhost:3000/api';
+  ENV_API_BASE && ENV_API_BASE.trim()
+    ? ENV_API_BASE.trim().replace(/\/$/, '')
+    : typeof window !== 'undefined' &&
+        window.location.origin &&
+        !window.location.origin.startsWith('capacitor://')
+      ? `${window.location.origin}/api`
+      : 'http://localhost:4000/api';
 
 const TOKEN_STORAGE_KEY = 'skillbridge_access_token_v1';
 

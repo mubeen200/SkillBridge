@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useState } from 'react';
 import { CheckCircle2, Info, AlertCircle } from 'lucide-react';
 import { useAccessibility } from './AccessibilityContext';
+import { hapticSuccess } from '../utils/haptics';
 
 type ToastTone = 'success' | 'info' | 'error';
 
@@ -22,6 +23,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const showToast = useCallback((message: string, tone: ToastTone = 'success') => {
     const id = Date.now();
+    if (tone === 'success') hapticSuccess();
     setToast({ id, message, tone });
     window.setTimeout(() => {
       setToast((curr) => (curr?.id === id ? null : curr));
