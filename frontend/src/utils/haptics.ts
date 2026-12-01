@@ -40,7 +40,7 @@ export function syncNativeStatusBar(appearance: AppearanceMode): void {
   const isDark = appearance === 'dark';
   void StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light }).catch(() => undefined);
   if (Capacitor.getPlatform() === 'android') {
-    const bg = isDark ? '#111312' : appearance === 'high-contrast' ? '#FFFFFF' : '#FAF8F5';
+    const bg = isDark ? '#0D0F0E' : appearance === 'high-contrast' ? '#FFFFFF' : '#F5F6F8';
     void StatusBar.setBackgroundColor({ color: bg }).catch(() => undefined);
   }
 }

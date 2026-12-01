@@ -529,11 +529,11 @@ export function BottomTabBar({
   return (
     <nav
       aria-label="Main navigation"
-      className="sticky bottom-0 z-30 w-full px-2 pt-1.5 pb-safe backdrop-blur-xl"
+      className="sticky bottom-0 z-30 w-full px-3 pt-1.5 pb-safe backdrop-blur-2xl"
       style={{
         backgroundColor: settings.highContrast
           ? '#FFFFFF'
-          : 'color-mix(in srgb, var(--sb-surface) 90%, transparent)',
+          : 'color-mix(in srgb, var(--sb-surface) 88%, transparent)',
         borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}`,
         boxShadow: 'var(--sb-shadow-nav)',
       }}
@@ -559,7 +559,7 @@ export function BottomTabBar({
               }}
               aria-current={isActive ? 'page' : undefined}
               aria-label={tab.label}
-              className="sb-pressable relative flex flex-col items-center justify-center gap-1 min-h-[56px] py-1 px-1 rounded-xl font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2"
+              className="sb-pressable relative flex flex-col items-center justify-center gap-0.5 min-h-[50px] py-1 px-1 rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2"
               style={{
                 backgroundColor:
                   settings.highContrast && isActive
@@ -575,20 +575,14 @@ export function BottomTabBar({
                       : isActive
                         ? theme.brandPrimary
                         : theme.inkSecondary,
-                border: settings.highContrast ? '2px solid #1C1917' : '1px solid transparent',
+                border: settings.highContrast ? '2px solid #000000' : 'none',
               }}
             >
-              <div
-                className="relative flex items-center justify-center px-3.5 py-1 rounded-full transition-colors"
-                style={{
-                  backgroundColor:
-                    !settings.highContrast && isActive ? theme.brandPrimarySoft : 'transparent',
-                }}
-              >
-                <Icon size={20} strokeWidth={isActive ? 2.4 : 1.9} />
+              <div className="relative flex items-center justify-center py-0.5">
+                <Icon size={22} strokeWidth={isActive ? 2.4 : 1.75} />
                 {tab.badge && tab.badge > 0 ? (
                   <span
-                    className="absolute -top-1 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold tabular-nums"
+                    className="absolute -top-1 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold tabular-nums"
                     style={{
                       backgroundColor: theme.brandAccent,
                       color: '#FFFFFF',
@@ -599,9 +593,9 @@ export function BottomTabBar({
                 ) : null}
               </div>
               <span
-                className="leading-tight truncate max-w-full"
+                className="leading-tight truncate max-w-full tracking-tight"
                 style={{
-                  fontSize: `${Math.min(13.5, scaled(11.5))}px`,
+                  fontSize: `${Math.min(13, scaled(10.5))}px`,
                   fontWeight: isActive ? 700 : 500,
                 }}
               >

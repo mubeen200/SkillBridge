@@ -671,11 +671,11 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
     {
       mode: 'light',
       label: 'Light',
-      desc: 'Warm Alabaster',
+      desc: 'iOS Porcelain',
       icon: Sun,
-      previewBg: '#FAF8F5',
+      previewBg: '#F5F6F8',
       previewCard: '#FFFFFF',
-      previewAccent: '#115E59',
+      previewAccent: '#0A6C67',
     },
     {
       mode: 'dark',

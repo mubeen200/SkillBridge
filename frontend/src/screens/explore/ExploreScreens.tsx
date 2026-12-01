@@ -39,6 +39,7 @@ import {
   Avatar,
   EmptyState,
   OfflineBanner,
+  SkillBridgeLogo,
   SkillCardSkeleton,
   TopBar,
 } from '../../components/Primitives';
@@ -199,55 +200,66 @@ export function ExploreHomeScreen({
   return (
     <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
       <header
-        className="sb-header-glass sticky top-0 z-20 px-4 sm:px-6 pt-3 pb-3"
+        className="sb-header-glass sticky top-0 z-20 px-4 sm:px-6 pt-3 pb-0"
         style={{
           borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
         }}
       >
         <div className="max-w-5xl mx-auto flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <AppText variant="screenTitle" as="h1">
-                Explore Skills
-              </AppText>
-              <AppText variant="caption" muted>
-                {user
-                  ? `Hi ${user.fullName.split(' ')[0]} — matched to your swap goals`
-                  : 'Browsing as Guest — discover community mentors'}
-              </AppText>
+          {/* Compact Top Row: Brand Crest + Actions */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <SkillBridgeLogo size={30} />
+              <div className="flex items-baseline gap-1.5 min-w-0">
+                <h1
+                  className="font-wordmark font-bold tracking-tight truncate"
+                  style={{ fontSize: `${scaled(21)}px`, color: theme.inkPrimary }}
+                >
+                  Skill<span style={{ color: theme.brandPrimary }}>Bridge</span>
+                </h1>
+                {!user && (
+                  <span
+                    className="px-2 py-0.5 rounded-full text-[10px] font-semibold"
+                    style={{ backgroundColor: theme.bgSubtle, color: theme.inkSecondary }}
+                  >
+                    Guest
+                  </span>
+                )}
+              </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={onOpenOfferSkill}
-                className="sb-pressable inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
+                className="sb-pressable inline-flex items-center gap-1 min-h-[38px] px-3.5 rounded-full font-semibold cursor-pointer"
                 style={{
                   backgroundColor: theme.brandPrimary,
                   color: theme.brandPrimaryInk,
-                  border: isHC ? '2px solid #1C1917' : 'none',
-                  fontSize: `${scaled(13)}px`,
+                  border: isHC ? '2px solid #000000' : 'none',
+                  fontSize: `${scaled(12.5)}px`,
                 }}
               >
-                <Plus size={16} aria-hidden="true" />
-                <span>{user ? 'Offer Skill' : 'Sign In'}</span>
+                <Plus size={15} aria-hidden="true" />
+                <span>{user ? 'Offer' : 'Sign In'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenNotifications}
                 aria-label={`Notifications${unreadNotifications > 0 ? ` (${unreadNotifications} unread)` : ''}`}
-                className="relative min-w-[48px] min-h-[48px] rounded-full flex items-center justify-center cursor-pointer"
+                className="sb-pressable relative w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
                 style={{
                   backgroundColor: theme.bgSurface,
                   color: theme.inkPrimary,
                   border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+                  boxShadow: 'var(--sb-shadow-card)',
                 }}
               >
-                <Bell size={20} aria-hidden="true" />
+                <Bell size={18} aria-hidden="true" />
                 {unreadNotifications > 0 && (
                   <span
-                    className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[11px] font-bold"
+                    className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold"
                     style={{ backgroundColor: theme.brandAccent, color: '#FFFFFF' }}
                   >
                     {unreadNotifications}
@@ -257,38 +269,56 @@ export function ExploreHomeScreen({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 min-w-0">
+          {/* Airbnb-Style Unified Floating Search Pill (Filter Embedded Inside) */}
+          <div
+            className="flex items-center gap-2 pl-4 pr-1.5 py-1.5 rounded-full min-w-0"
+            style={{
+              backgroundColor: theme.bgSurface,
+              border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+              boxShadow: 'var(--sb-shadow-card)',
+            }}
+          >
             <button
               type="button"
               onClick={onOpenSearch}
               aria-label="Search skills, mentors, or topics"
-              className="sb-input flex-1 min-w-0 overflow-hidden flex items-center gap-2.5 px-3.5 text-left cursor-pointer"
-              style={{ color: filters.search ? theme.inkPrimary : theme.inkSecondary, fontSize: `${Math.min(18, scaled(15))}px` }}
+              className="flex-1 min-w-0 flex items-center gap-2.5 text-left min-h-[38px] cursor-pointer"
             >
-              <Search size={18} className="shrink-0" style={{ color: theme.inkSecondary }} aria-hidden="true" />
-              <span className="truncate block min-w-0">
-                {filters.search || 'Search skills, mentors, or languages…'}
-              </span>
+              <Search size={18} className="shrink-0" style={{ color: theme.inkPrimary }} aria-hidden="true" />
+              <div className="min-w-0 flex flex-col">
+                <span
+                  className="font-semibold truncate leading-tight"
+                  style={{ color: theme.inkPrimary, fontSize: `${scaled(13.5)}px` }}
+                >
+                  {filters.search || 'What do you want to learn?'}
+                </span>
+                <span
+                  className="truncate leading-tight"
+                  style={{ color: theme.inkSecondary, fontSize: `${scaled(11.5)}px` }}
+                >
+                  {user
+                    ? `Matched for ${user.fullName.split(' ')[0]} · Any language · Online or local`
+                    : 'Mentors · 1-on-1 Swaps · Captioned & multilingual'}
+                </span>
+              </div>
             </button>
 
             <button
               type="button"
               onClick={onOpenFilterModal}
               aria-label={`Filter skills${activeFilterCount ? ` (${activeFilterCount} active)` : ''}`}
-              className="relative inline-flex items-center justify-center gap-1.5 min-w-[48px] min-h-[48px] px-3.5 rounded-xl font-semibold cursor-pointer shrink-0"
+              className="sb-pressable relative w-10 h-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
               style={{
-                backgroundColor: activeFilterCount > 0 ? theme.brandPrimary : theme.bgSurface,
+                backgroundColor: activeFilterCount > 0 ? theme.brandPrimary : theme.bgSubtle,
                 color: activeFilterCount > 0 ? theme.brandPrimaryInk : theme.inkPrimary,
-                border: `${theme.borderWidth}px solid ${activeFilterCount > 0 ? theme.brandPrimary : theme.borderHairline}`,
-                fontSize: `${scaled(14)}px`,
+                border: isHC ? '2px solid #000000' : 'none',
               }}
             >
-              <SlidersHorizontal size={18} aria-hidden="true" />
-              <span className="hidden sm:inline">Filters</span>
+              <SlidersHorizontal size={16} aria-hidden="true" />
               {activeFilterCount > 0 && (
                 <span
-                  className="px-1.5 py-0.5 rounded-full text-xs font-bold"
-                  style={{ backgroundColor: theme.bgSurface, color: theme.brandPrimary }}
+                  className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold"
+                  style={{ backgroundColor: theme.brandAccent, color: '#FFFFFF' }}
                 >
                   {activeFilterCount}
                 </span>
@@ -296,7 +326,12 @@ export function ExploreHomeScreen({
             </button>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1" role="tablist" aria-label="Skill categories">
+          {/* Airbnb-Style Icon-Over-Label Underline Category Strip (Zero Boxy Pills) */}
+          <div
+            className="flex items-center gap-5 overflow-x-auto no-scrollbar -mx-1 px-1 pt-0.5"
+            role="tablist"
+            aria-label="Skill categories"
+          >
             {CATEGORIES.map((cat) => {
               const selected = filters.category === cat;
               const CatIcon = CATEGORY_ICONS[cat] ?? Sparkles;
@@ -307,16 +342,28 @@ export function ExploreHomeScreen({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => onChangeFilters({ ...filters, category: cat })}
-                  className="sb-pressable inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-full font-semibold whitespace-nowrap cursor-pointer shrink-0"
+                  className="sb-pressable relative flex flex-col items-center justify-center gap-1 pb-2.5 pt-1 whitespace-nowrap cursor-pointer shrink-0 transition-colors"
                   style={{
-                    backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                    color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
-                    border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                    fontSize: `${scaled(13)}px`,
+                    color: selected ? theme.inkPrimary : theme.inkSecondary,
                   }}
                 >
-                  <CatIcon size={14} />
-                  <span>{cat}</span>
+                  <CatIcon size={19} />
+                  <span
+                    className="leading-none tracking-tight"
+                    style={{
+                      fontSize: `${scaled(11.5)}px`,
+                      fontWeight: selected ? 700 : 500,
+                    }}
+                  >
+                    {cat}
+                  </span>
+                  {selected && (
+                    <span
+                      className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full"
+                      style={{ backgroundColor: theme.brandPrimary }}
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -326,8 +373,8 @@ export function ExploreHomeScreen({
 
       {offlineError && <OfflineBanner message={offlineError} onRetry={loadSkills} retrying={loading} />}
 
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
-        {/* Featured Swap Spotlight (Auto-Ranked Best Mutual Swap Match) */}
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-6">
+        {/* App Store "Today" Full-Bleed Photo Hero Card (Top Mutual Swap Match) */}
         {!loading && featuredEntry && filters.category === 'All' && activeFilterCount === 0 && !filters.search && (
           <section
             aria-label="Featured swap match"
@@ -340,27 +387,42 @@ export function ExploreHomeScreen({
                 onSelectSkill(featuredEntry.skill);
               }
             }}
-            className="sb-card sb-card-interactive overflow-hidden p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer"
+            className="sb-card sb-card-interactive relative overflow-hidden cursor-pointer"
             style={{
-              backgroundColor: isHC
-                ? '#FFFFFF'
-                : theme.mode === 'dark'
-                  ? '#0F4C47'
-                  : theme.brandPrimary,
-              color: isHC ? '#000000' : '#FFFFFF',
-              border: isHC
-                ? '2px solid #1C1917'
-                : theme.mode === 'dark'
-                  ? '1px solid rgba(20, 184, 166, 0.35)'
-                  : '1px solid #0D4B47',
+              minHeight: isHC ? undefined : '236px',
+              backgroundColor: isHC ? '#FFFFFF' : '#0F172A',
+              border: isHC ? '2px solid #000000' : 'none',
+              boxShadow: isHC ? 'none' : 'var(--sb-shadow-float)',
             }}
           >
-            <div className="flex flex-col gap-2 min-w-0">
+            {!isHC && featuredEntry.skill.coverImage && (
+              <>
+                <img
+                  src={featuredEntry.skill.coverImage}
+                  alt={featuredEntry.skill.title}
+                  referrerPolicy="no-referrer"
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+                <div
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(15,23,42,0.18) 0%, rgba(15,23,42,0.34) 42%, rgba(15,23,42,0.92) 100%)',
+                  }}
+                />
+              </>
+            )}
+
+            <div
+              className="relative z-10 h-full min-h-[236px] p-5 flex flex-col justify-between gap-4"
+              style={{ color: isHC ? '#000000' : '#FFFFFF' }}
+            >
+              {/* Top Row: Frosted Match Pill */}
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold tracking-wide"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-tight backdrop-blur-md"
                   style={{
-                    backgroundColor: isHC ? '#1C1917' : theme.brandAccent,
+                    backgroundColor: isHC ? '#000000' : 'rgba(228, 87, 69, 0.94)',
                     color: '#FFFFFF',
                   }}
                 >
@@ -369,49 +431,56 @@ export function ExploreHomeScreen({
                     ? `${featuredEntry.match.score}% Mutual Swap`
                     : featuredEntry.match
                       ? `${featuredEntry.match.score}% Top Match`
-                      : 'Featured Swap'}
+                      : 'Editor Pick'}
                 </span>
                 {featuredEntry.match?.wantedByMentor && (
-                  <span className="text-xs font-semibold opacity-95">
+                  <span
+                    className="px-2.5 py-1 rounded-full text-xs font-semibold backdrop-blur-md"
+                    style={{
+                      backgroundColor: isHC ? '#FFFFFF' : 'rgba(15, 23, 42, 0.55)',
+                      color: isHC ? '#000000' : '#F8FAFC',
+                      border: isHC ? '2px solid #000000' : '1px solid rgba(255,255,255,0.18)',
+                    }}
+                  >
                     Wants {featuredEntry.match.wantedByMentor}
                   </span>
                 )}
-                <span className="text-xs font-medium opacity-80">
-                  {featuredEntry.skill.durationMins}m · {formatModeLabel(featuredEntry.skill.mode)}
-                </span>
               </div>
-              <h2
-                className="font-editorial font-semibold leading-snug text-balance"
-                style={{ fontSize: `${scaled(21)}px` }}
-              >
-                {featuredEntry.skill.title}
-              </h2>
-              <div className="flex items-center gap-2 pt-0.5">
-                <Avatar src={featuredEntry.skill.mentorAvatar} name={featuredEntry.skill.mentorName} size={30} />
-                <span className="text-sm font-medium opacity-95 truncate">
-                  with {featuredEntry.skill.mentorName} · {featuredEntry.skill.languages.slice(0, 2).join(', ')}
-                </span>
+
+              {/* Bottom Row: Bold Title, Mentor & Glass Action Pill */}
+              <div className="flex flex-col gap-3">
+                <h2
+                  className="font-editorial font-bold leading-tight text-balance"
+                  style={{ fontSize: `${scaled(22)}px` }}
+                >
+                  {featuredEntry.skill.title}
+                </h2>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Avatar src={featuredEntry.skill.mentorAvatar} name={featuredEntry.skill.mentorName} size={32} />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold truncate leading-tight">
+                        {featuredEntry.skill.mentorName}
+                      </div>
+                      <div className="text-xs opacity-80 truncate">
+                        {featuredEntry.skill.durationMins}m · {formatModeLabel(featuredEntry.skill.mode)} · {featuredEntry.skill.languages.slice(0, 2).join(', ')}
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    className="inline-flex items-center justify-center gap-1 min-h-[38px] px-4 rounded-full font-semibold shrink-0 backdrop-blur-md"
+                    style={{
+                      backgroundColor: isHC ? '#0B4642' : 'rgba(255, 255, 255, 0.94)',
+                      color: isHC ? '#FFFFFF' : '#0F172A',
+                      fontSize: `${scaled(13)}px`,
+                    }}
+                  >
+                    <span>Explore</span>
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </span>
+                </div>
               </div>
             </div>
-            <span
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-full font-semibold shrink-0 self-start sm:self-center"
-              style={{
-                backgroundColor: isHC
-                  ? '#0B4642'
-                  : theme.mode === 'dark'
-                    ? theme.brandPrimary
-                    : '#FAF8F5',
-                color: isHC
-                  ? '#FFFFFF'
-                  : theme.mode === 'dark'
-                    ? theme.brandPrimaryInk
-                    : '#115E59',
-                fontSize: `${scaled(13.5)}px`,
-              }}
-            >
-              <span>View Swap</span>
-              <ArrowRight size={15} aria-hidden="true" />
-            </span>
           </section>
         )}
 

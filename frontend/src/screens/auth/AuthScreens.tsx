@@ -71,7 +71,7 @@ export function SplashScreen({ onFinished }: { onFinished: () => void }) {
         {/* Staggered Wordmark & Tagline */}
         <div className={`flex flex-col items-center gap-1.5 ${settings.reduceMotion ? '' : 'sb-splash-fade'}`}>
           <h1
-            className="font-editorial font-bold tracking-tight"
+            className="font-wordmark font-bold tracking-tight"
             style={{ fontSize: `${scaled(34)}px`, color: theme.inkPrimary }}
           >
             Skill<span style={{ color: theme.brandPrimary }}>Bridge</span>
@@ -166,7 +166,7 @@ export function WelcomeShowcaseScreen({
         <div className="flex items-center gap-2">
           <SkillBridgeLogo size={32} />
           <span
-            className="font-editorial font-bold tracking-tight"
+            className="font-wordmark font-bold tracking-tight"
             style={{ fontSize: `${scaled(19)}px`, color: theme.inkPrimary }}
           >
             Skill<span style={{ color: theme.brandPrimary }}>Bridge</span>
