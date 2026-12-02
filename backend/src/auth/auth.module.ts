@@ -12,10 +12,17 @@ import { JwtStrategy } from './jwt.strategy';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET') || 'skillbridge-dev-secret-change-me',
-        signOptions: { expiresIn: (config.get<string>('JWT_EXPIRES_IN') || '7d') as any },
-      }),
+      useFactory: (config: ConfigService) => {
+        const secret = config.get<string>('JWT_SECRET');
+        const isProd = config.get<string>('NODE_ENV') === 'production';
+        if (isProd && (!secret || secret === 'skillbridge-dev-secret-change-me')) {
+          throw new Error('JWT_SECRET must be set to a strong secret in production');
+        }
+        return {
+          secret: secret || 'skillbridge-dev-secret-change-me',
+          signOptions: { expiresIn: (config.get<string>('JWT_EXPIRES_IN') || '7d') as any },
+        };
+      },
     }),
   ],
   controllers: [AuthController],

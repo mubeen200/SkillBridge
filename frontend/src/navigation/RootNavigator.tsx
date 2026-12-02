@@ -87,7 +87,7 @@ const DEFAULT_FILTERS: ExploreFiltersState = {
 };
 
 export function RootNavigator() {
-  const { user, isAuthenticated, authReady, login, logout } = useAuth();
+  const { user, isAuthenticated, authReady, login, logout, refreshMe } = useAuth();
   const { settings } = useAccessibility();
   const { showToast } = useToast();
   const [stack, setStack] = useState<ScreenRoute[]>([{ name: 'Splash' }]);
@@ -99,6 +99,7 @@ export function RootNavigator() {
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [pendingSessions, setPendingSessions] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const autostartAttemptedRef = useRef(false);
 
   const current = stack[stack.length - 1];
 
@@ -178,10 +179,12 @@ export function RootNavigator() {
     }
   }, [isAuthenticated, refreshBadges]);
 
-  // Support ?autostart=1 for rapid demo/verification
+  // Support ?autostart=1 for rapid demo/verification (runs once per page load so Sign Out works)
   useEffect(() => {
+    if (autostartAttemptedRef.current) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('autostart') === '1' && !isAuthenticated) {
+      autostartAttemptedRef.current = true;
       login('mubeen@skillbridge.app', 'SkillBridge123')
         .then(() => resetTo({ name: 'Tabs', tab: 'explore' }))
         .catch(() => resetTo({ name: 'SignIn' }));
@@ -423,6 +426,10 @@ export function RootNavigator() {
             'Sign in to message community members',
           )
         }
+        onRequireAuth={(reason) => {
+          showToast(reason, 'info');
+          push({ name: 'SignIn' });
+        }}
       />,
     );
   }
@@ -494,7 +501,10 @@ export function RootNavigator() {
         onOpenChat={(otherUserId) => push({ name: 'ChatThread', otherUserId })}
         onOpenReschedule={(session) => push({ name: 'RescheduleSession', session })}
         onLeaveReview={(session) => push({ name: 'LeaveReview', session })}
-        onSessionMutated={() => void refreshBadges()}
+        onSessionMutated={() => {
+          void refreshBadges();
+          void refreshMe();
+        }}
       />,
     );
   }
@@ -505,7 +515,7 @@ export function RootNavigator() {
       <RescheduleSessionScreen
         session={current.session}
         onBack={pop}
-        onUpdated={(updated) => replace({ name: 'SessionDetail', sessionId: updated.id })}
+        onUpdated={() => pop()}
       />,
     );
   }
@@ -534,7 +544,7 @@ export function RootNavigator() {
         onReportUser={(targetUserId, targetUserName) =>
           push({ name: 'SafetyCenter', targetUserId, targetUserName })
         }
-        onReadMessages={() => void refreshBadges()}
+        onReadMessages={refreshBadges}
       />,
     );
   }

@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, SessionMode, SkillLevel } from '@prisma/client';
 import { serializeSkillListing } from '../common/serializers/api.serializers';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -12,14 +12,45 @@ import {
 export class SkillsService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll(query: FilterSkillsQueryDto, currentUserId?: string) {
-    let blockedIds: string[] = [];
-    if (currentUserId) {
-      const blocks = await this.prisma.block.findMany({
-        where: { OR: [{ blockerId: currentUserId }, { blockedId: currentUserId }] },
-      });
-      blockedIds = blocks.map((b) => (b.blockerId === currentUserId ? b.blockedId : b.blockerId));
+  private async getBlockedIds(currentUserId?: string): Promise<string[]> {
+    if (!currentUserId) return [];
+    const blocks = await this.prisma.block.findMany({
+      where: { OR: [{ blockerId: currentUserId }, { blockedId: currentUserId }] },
+      select: { blockerId: true, blockedId: true },
+    });
+    return blocks.map((b) => (b.blockerId === currentUserId ? b.blockedId : b.blockerId));
+  }
+
+  private async getMentorRatingsMap(mentorIds: string[]): Promise<Map<string, number>> {
+    if (mentorIds.length === 0) return new Map();
+    const groups = await this.prisma.review.groupBy({
+      by: ['mentorId'],
+      where: { mentorId: { in: mentorIds } },
+      _avg: { rating: true },
+    });
+    const map = new Map<string, number>();
+    for (const g of groups) {
+      map.set(g.mentorId, g._avg.rating ? Number(g._avg.rating.toFixed(1)) : 0);
     }
+    return map;
+  }
+
+  async findAll(query: FilterSkillsQueryDto, currentUserId?: string) {
+    const blockedIds = await this.getBlockedIds(currentUserId);
+
+    const modeFilter: Prisma.SkillListingWhereInput =
+      query.mode === SessionMode.ONLINE || query.mode === SessionMode.IN_PERSON
+        ? { mode: { in: [query.mode, SessionMode.BOTH] } }
+        : query.mode
+          ? { mode: query.mode }
+          : {};
+
+    const levelFilter: Prisma.SkillListingWhereInput =
+      query.level && query.level !== SkillLevel.ALL_LEVELS
+        ? { level: { in: [query.level, SkillLevel.ALL_LEVELS] } }
+        : query.level
+          ? { level: query.level }
+          : {};
 
     const where: Prisma.SkillListingWhereInput = {
       isActive: true,
@@ -27,20 +58,10 @@ export class SkillsService {
       ...(query.category && query.category !== 'All'
         ? { category: { equals: query.category, mode: 'insensitive' } }
         : {}),
-      ...(query.mode ? { mode: query.mode } : {}),
-      ...(query.level ? { level: query.level } : {}),
+      ...modeFilter,
+      ...levelFilter,
       ...(query.language ? { languages: { has: query.language } } : {}),
       ...(query.accessibilityTag ? { accessibilityTags: { has: query.accessibilityTag } } : {}),
-      ...(query.search
-        ? {
-            OR: [
-              { title: { contains: query.search, mode: 'insensitive' } },
-              { description: { contains: query.search, mode: 'insensitive' } },
-              { category: { contains: query.search, mode: 'insensitive' } },
-              { mentor: { fullName: { contains: query.search, mode: 'insensitive' } } },
-            ],
-          }
-        : {}),
     };
 
     const listings = await this.prisma.skillListing.findMany({
@@ -57,7 +78,6 @@ export class SkillsService {
             isVerified: true,
             teachSkills: true,
             learnSkills: true,
-            reviewsReceived: { select: { rating: true } },
             _count: { select: { sessionsAsMentor: { where: { status: 'COMPLETED' } } } },
           },
         },
@@ -65,9 +85,30 @@ export class SkillsService {
       },
     });
 
-    return listings.map((item) =>
+    const searchNeedle = query.search?.trim().toLowerCase();
+    const filtered = searchNeedle
+      ? listings.filter((item) => {
+          const haystack = [
+            item.title,
+            item.description,
+            item.category,
+            item.mentor?.fullName ?? '',
+            ...(item.languages ?? []),
+            ...(item.accessibilityTags ?? []),
+          ]
+            .join(' ')
+            .toLowerCase();
+          return haystack.includes(searchNeedle);
+        })
+      : listings;
+
+    const mentorIds = Array.from(new Set(filtered.map((item) => item.mentorId)));
+    const ratingsMap = await this.getMentorRatingsMap(mentorIds);
+
+    return filtered.map((item) =>
       serializeSkillListing(item, {
         isBookmarked: Array.isArray(item.bookmarks) ? item.bookmarks.length > 0 : false,
+        mentorRating: ratingsMap.get(item.mentorId) ?? 0,
       }),
     );
   }
@@ -101,8 +142,21 @@ export class SkillsService {
 
     if (!listing) throw new NotFoundException('Skill listing not found');
 
+    if (currentUserId && listing.mentorId !== currentUserId) {
+      const blockedIds = await this.getBlockedIds(currentUserId);
+      if (blockedIds.includes(listing.mentorId)) {
+        throw new NotFoundException('Skill listing not found');
+      }
+    }
+
+    const ratingAgg = await this.prisma.review.aggregate({
+      where: { mentorId: listing.mentorId },
+      _avg: { rating: true },
+    });
+
     return serializeSkillListing(listing, {
       isBookmarked: Array.isArray(listing.bookmarks) ? listing.bookmarks.length > 0 : false,
+      mentorRating: ratingAgg._avg.rating ? Number(ratingAgg._avg.rating.toFixed(1)) : 0,
     });
   }
 
@@ -119,11 +173,27 @@ export class SkillsService {
       },
       include: {
         mentor: {
-          select: { id: true, fullName: true, avatarUrl: true, bio: true, isVerified: true },
+          select: {
+            id: true,
+            fullName: true,
+            avatarUrl: true,
+            bio: true,
+            isVerified: true,
+            learnSkills: true,
+            _count: { select: { sessionsAsMentor: { where: { status: 'COMPLETED' } } } },
+          },
         },
       },
     });
-    return serializeSkillListing(created);
+
+    const ratingAgg = await this.prisma.review.aggregate({
+      where: { mentorId },
+      _avg: { rating: true },
+    });
+
+    return serializeSkillListing(created, {
+      mentorRating: ratingAgg._avg.rating ? Number(ratingAgg._avg.rating.toFixed(1)) : 0,
+    });
   }
 
   async update(id: string, mentorId: string, dto: UpdateSkillListingDto) {
@@ -143,11 +213,27 @@ export class SkillsService {
       },
       include: {
         mentor: {
-          select: { id: true, fullName: true, avatarUrl: true, bio: true, isVerified: true },
+          select: {
+            id: true,
+            fullName: true,
+            avatarUrl: true,
+            bio: true,
+            isVerified: true,
+            learnSkills: true,
+            _count: { select: { sessionsAsMentor: { where: { status: 'COMPLETED' } } } },
+          },
         },
       },
     });
-    return serializeSkillListing(updated);
+
+    const ratingAgg = await this.prisma.review.aggregate({
+      where: { mentorId },
+      _avg: { rating: true },
+    });
+
+    return serializeSkillListing(updated, {
+      mentorRating: ratingAgg._avg.rating ? Number(ratingAgg._avg.rating.toFixed(1)) : 0,
+    });
   }
 
   async remove(id: string, mentorId: string) {
@@ -156,11 +242,35 @@ export class SkillsService {
     if (listing.mentorId !== mentorId) {
       throw new ForbiddenException('You can only delete your own skill listings');
     }
+    const linkedSessions = await this.prisma.session.count({
+      where: { skillListingId: id },
+    });
+    if (linkedSessions > 0) {
+      // Preserve session history & reviews by pausing instead of cascading deletion
+      await this.prisma.skillListing.update({
+        where: { id },
+        data: { isActive: false },
+      });
+      return { deleted: false, archived: true, message: 'Listing paused to preserve session history and reviews.' };
+    }
     await this.prisma.skillListing.delete({ where: { id } });
     return { deleted: true };
   }
 
   async toggleBookmark(userId: string, skillListingId: string) {
+    const listing = await this.prisma.skillListing.findUnique({
+      where: { id: skillListingId },
+      select: { id: true, mentorId: true },
+    });
+    if (!listing) throw new NotFoundException('Skill listing not found');
+
+    if (listing.mentorId !== userId) {
+      const blockedIds = await this.getBlockedIds(userId);
+      if (blockedIds.includes(listing.mentorId)) {
+        throw new ForbiddenException('You cannot bookmark listings from this user');
+      }
+    }
+
     const existing = await this.prisma.bookmark.findUnique({
       where: { userId_skillListingId: { userId, skillListingId } },
     });
@@ -175,8 +285,16 @@ export class SkillsService {
   }
 
   async getMyBookmarks(userId: string) {
+    const blockedIds = await this.getBlockedIds(userId);
+
     const bookmarks = await this.prisma.bookmark.findMany({
-      where: { userId },
+      where: {
+        userId,
+        skillListing: {
+          isActive: true,
+          ...(blockedIds.length > 0 ? { mentorId: { notIn: blockedIds } } : {}),
+        },
+      },
       orderBy: { createdAt: 'desc' },
       include: {
         skillListing: {
@@ -188,7 +306,7 @@ export class SkillsService {
                 avatarUrl: true,
                 bio: true,
                 isVerified: true,
-                reviewsReceived: { select: { rating: true } },
+                learnSkills: true,
                 _count: { select: { sessionsAsMentor: { where: { status: 'COMPLETED' } } } },
               },
             },
@@ -196,6 +314,15 @@ export class SkillsService {
         },
       },
     });
-    return bookmarks.map((b) => serializeSkillListing(b.skillListing, { isBookmarked: true }));
+
+    const mentorIds = Array.from(new Set(bookmarks.map((b) => b.skillListing.mentorId)));
+    const ratingsMap = await this.getMentorRatingsMap(mentorIds);
+
+    return bookmarks.map((b) =>
+      serializeSkillListing(b.skillListing, {
+        isBookmarked: true,
+        mentorRating: ratingsMap.get(b.skillListing.mentorId) ?? 0,
+      }),
+    );
   }
 }

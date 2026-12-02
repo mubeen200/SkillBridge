@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   serializeBadge,
+  serializePublicUser,
   serializeReview,
   serializeSkillListing,
   serializeUser,
@@ -66,10 +67,32 @@ export class UsersService {
     };
   }
 
-  async getPublicProfile(userId: string) {
+  async getPublicProfile(userId: string, viewerId?: string) {
+    if (viewerId && viewerId !== userId) {
+      const blocked = await this.prisma.block.findFirst({
+        where: {
+          OR: [
+            { blockerId: viewerId, blockedId: userId },
+            { blockerId: userId, blockedId: viewerId },
+          ],
+        },
+        select: { id: true },
+      });
+      if (blocked) throw new NotFoundException('Mentor profile not found');
+    }
+
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      include: {
+      select: {
+        id: true,
+        fullName: true,
+        bio: true,
+        avatarUrl: true,
+        city: true,
+        isVerified: true,
+        languages: true,
+        teachSkills: true,
+        learnSkills: true,
         skillListings: {
           where: { isActive: true },
           orderBy: { createdAt: 'desc' },
@@ -81,8 +104,10 @@ export class UsersService {
                 avatarUrl: true,
                 bio: true,
                 isVerified: true,
+                learnSkills: true,
               },
             },
+            bookmarks: viewerId ? { where: { userId: viewerId }, select: { id: true } } : false,
           },
         },
         reviewsReceived: {
@@ -112,9 +137,10 @@ export class UsersService {
     };
 
     return {
-      user: serializeUser(user, stats),
+      user: serializePublicUser(user, stats),
       listings: user.skillListings.map((l) =>
         serializeSkillListing(l, {
+          isBookmarked: Array.isArray(l.bookmarks) ? l.bookmarks.length > 0 : false,
           mentorRating: avgRating.average,
           mentorSessionsCount: user._count.sessionsAsMentor,
         }),
@@ -167,7 +193,7 @@ export class UsersService {
   }
 
   async getCreditsAndBadges(userId: string) {
-    const [user, transactions, badges] = await Promise.all([
+    const [user, transactions, earnedAgg, spentAgg, badges] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: { skillCredits: true },
@@ -177,18 +203,22 @@ export class UsersService {
         orderBy: { createdAt: 'desc' },
         take: 25,
       }),
+      this.prisma.creditTransaction.aggregate({
+        where: { userId, delta: { gt: 0 } },
+        _sum: { delta: true },
+      }),
+      this.prisma.creditTransaction.aggregate({
+        where: { userId, delta: { lt: 0 } },
+        _sum: { delta: true },
+      }),
       this.prisma.userBadge.findMany({
         where: { userId },
         orderBy: { earnedAt: 'desc' },
       }),
     ]);
 
-    const earned = transactions
-      .filter((t) => t.delta > 0)
-      .reduce((sum, t) => sum + t.delta, 0);
-    const spent = transactions
-      .filter((t) => t.delta < 0)
-      .reduce((sum, t) => sum + Math.abs(t.delta), 0);
+    const earned = earnedAgg._sum.delta ?? 0;
+    const spent = Math.abs(spentAgg._sum.delta ?? 0);
 
     return {
       availableCredits: user?.skillCredits ?? 0,

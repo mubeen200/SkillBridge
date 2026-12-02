@@ -1697,25 +1697,30 @@ export function MentorProfileScreen({
   onMessageMentor: (mentorId: string, mentorName: string) => void;
   onReportMentor: (mentorId: string, mentorName: string) => void;
 }) {
+  const { user: currentUser } = useAuth();
   const { theme, scaled } = useAccessibility();
   const [profile, setProfile] = useState<MentorPublicProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const loadProfile = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const data = await usersApi.getPublicProfile(mentorId);
+      setProfile(data);
+    } catch (err) {
+      setLoadError(err instanceof ApiError ? err.message : 'Unable to load mentor profile.');
+    } finally {
+      setLoading(false);
+    }
+  }, [mentorId]);
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    usersApi
-      .getPublicProfile(mentorId)
-      .then((data) => {
-        if (active) setProfile(data);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [mentorId]);
+    void loadProfile();
+  }, [loadProfile]);
+
+  const isOwnProfile = Boolean(currentUser && profile && currentUser.id === profile.user.id);
 
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
@@ -1723,7 +1728,7 @@ export function MentorProfileScreen({
         title="Mentor Profile"
         onBack={onBack}
         rightAction={
-          profile && (
+          profile && !isOwnProfile && (
             <button
               type="button"
               onClick={() => onReportMentor(profile.user.id, profile.user.fullName)}
@@ -1738,8 +1743,13 @@ export function MentorProfileScreen({
       />
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
-        {loading || !profile ? (
+        {loading ? (
           <div className="sb-card p-6 h-64 animate-pulse" />
+        ) : !profile ? (
+          <OfflineBanner
+            message={loadError ?? 'Mentor profile not found.'}
+            onRetry={() => void loadProfile()}
+          />
         ) : (
           <>
             <section className="sb-card p-5 flex flex-col gap-4">
@@ -1792,13 +1802,15 @@ export function MentorProfileScreen({
                 </div>
               </div>
 
-              <AppButton
-                fullWidth
-                onClick={() => onMessageMentor(profile.user.id, profile.user.fullName)}
-              >
-                <MessageSquare size={18} aria-hidden="true" />
-                <span>Message {profile.user.fullName.split(' ')[0]}</span>
-              </AppButton>
+              {!isOwnProfile && (
+                <AppButton
+                  fullWidth
+                  onClick={() => onMessageMentor(profile.user.id, profile.user.fullName)}
+                >
+                  <MessageSquare size={18} aria-hidden="true" />
+                  <span>Message {profile.user.fullName.split(' ')[0]}</span>
+                </AppButton>
+              )}
             </section>
 
             {profile.badges.length > 0 && (
@@ -1877,14 +1889,18 @@ export function MentorProfileScreen({
 export function CommunityRequestsScreen({
   onBack,
   onOpenChat,
+  onRequireAuth,
 }: {
   onBack: () => void;
   onOpenChat: (otherUserId: string) => void;
+  onRequireAuth: (reason: string) => void;
 }) {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const { theme, scaled } = useAccessibility();
+  const { showToast } = useToast();
   const [requests, setRequests] = useState<CommunityRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showPostForm, setShowPostForm] = useState(false);
   const [wantedSkill, setWantedSkill] = useState('');
   const [category, setCategory] = useState('Languages');
@@ -1895,9 +1911,12 @@ export function CommunityRequestsScreen({
 
   const loadRequests = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await requestsApi.list();
       setRequests(data);
+    } catch (err) {
+      setLoadError(err instanceof ApiError ? err.message : 'Unable to load community requests.');
     } finally {
       setLoading(false);
     }
@@ -1909,6 +1928,10 @@ export function CommunityRequestsScreen({
 
   const handlePostRequest = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAuthenticated) {
+      onRequireAuth('Sign in to post a community skill request');
+      return;
+    }
     if (!wantedSkill.trim()) return;
     setSubmitting(true);
     try {
@@ -1918,24 +1941,36 @@ export function CommunityRequestsScreen({
         offeredSwapSkill: offeredSwapSkill.trim() || undefined,
         mode,
         languages: user?.languages ?? ['English'],
-        accessibilityNeeds: ['Captioned Video'],
+        accessibilityNeeds: user?.accessibility.defaultCommPrefs ?? [],
         notes: notes.trim() || undefined,
       });
       setWantedSkill('');
       setOfferedSwapSkill('');
       setNotes('');
       setShowPostForm(false);
+      showToast('Community request posted!', 'success');
       await loadRequests();
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to post request.', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleOfferToTeach = async (req: CommunityRequest) => {
-    await requestsApi.updateStatus(req.id, 'MATCHED');
-    await loadRequests();
-    if (req.requesterId !== user?.id) {
-      onOpenChat(req.requesterId);
+    if (!isAuthenticated) {
+      onRequireAuth('Sign in to offer to teach this skill');
+      return;
+    }
+    try {
+      await requestsApi.updateStatus(req.id, 'MATCHED');
+      showToast(`Matched! Opening chat with ${req.requesterName.split(' ')[0]}…`, 'success');
+      await loadRequests();
+      if (req.requesterId !== user?.id) {
+        onOpenChat(req.requesterId);
+      }
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to match request.', 'error');
     }
   };
 
@@ -1945,7 +1980,15 @@ export function CommunityRequestsScreen({
         title="Community Requests"
         onBack={onBack}
         rightAction={
-          <AppButton onClick={() => setShowPostForm((p) => !p)}>
+          <AppButton
+            onClick={() => {
+              if (!isAuthenticated) {
+                onRequireAuth('Sign in to post a community skill request');
+                return;
+              }
+              setShowPostForm((p) => !p);
+            }}
+          >
             <Plus size={16} aria-hidden="true" />
             <span>{showPostForm ? 'Cancel' : 'Post Request'}</span>
           </AppButton>
@@ -1953,6 +1996,7 @@ export function CommunityRequestsScreen({
       />
 
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+        {loadError && <OfflineBanner message={loadError} onRetry={() => void loadRequests()} />}
         {showPostForm && (
           <form onSubmit={handlePostRequest} className="sb-card p-5 flex flex-col gap-4">
             <AppText variant="sectionHeader" as="h2">

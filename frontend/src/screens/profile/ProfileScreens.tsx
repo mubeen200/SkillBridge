@@ -25,13 +25,14 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { safetyApi, skillsApi, usersApi } from '../../api/endpoints';
-import { isSimulatedOffline, setSimulatedOffline } from '../../api/client';
+import { ApiError, isSimulatedOffline, setSimulatedOffline } from '../../api/client';
 import {
   AppButton,
   AppText,
   Avatar,
   EmptyState,
   IOSSwitch,
+  OfflineBanner,
   StatusBadge,
   TopBar,
 } from '../../components/Primitives';
@@ -1163,13 +1164,24 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
   const { theme, scaled } = useAccessibility();
   const [summary, setSummary] = useState<CreditSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const loadCredits = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const data = await usersApi.getMyCredits();
+      setSummary(data);
+    } catch (err) {
+      setLoadError(err instanceof ApiError ? err.message : 'Unable to load skill credits.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    usersApi
-      .getMyCredits()
-      .then(setSummary)
-      .finally(() => setLoading(false));
-  }, []);
+    void loadCredits();
+  }, [loadCredits]);
 
   const badgeIcon = (icon: CreditSummary['badges'][number]['icon']) => {
     if (icon === 'swap') return Repeat2;
@@ -1178,12 +1190,23 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
     return Globe;
   };
 
+  const formatCreditDate = (raw: string) => {
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return raw;
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar title="Skill Credits & Badges" onBack={onBack} />
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
-        {loading || !summary ? (
+        {loading ? (
           <div className="sb-card p-6 h-56 animate-pulse" />
+        ) : !summary ? (
+          <OfflineBanner
+            message={loadError ?? 'Unable to load skill credits.'}
+            onRetry={() => void loadCredits()}
+          />
         ) : (
           <>
             <section
@@ -1284,7 +1307,7 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
                   <div className="min-w-0">
                     <AppText variant="cardTitle">{item.title}</AppText>
                     <AppText variant="caption" muted>
-                      {item.date}
+                      {formatCreditDate(item.date)}
                     </AppText>
                   </div>
                   <span

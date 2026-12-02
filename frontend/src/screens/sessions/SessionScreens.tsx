@@ -739,14 +739,18 @@ export function SessionDetailScreen({
   const { showToast } = useToast();
   const [session, setSession] = useState<SessionItem | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showMilestone, setShowMilestone] = useState(false);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await sessionsApi.getById(sessionId);
       setSession(data);
+    } catch (err) {
+      setLoadError(err instanceof ApiError ? err.message : 'Unable to load session details.');
     } finally {
       setLoading(false);
     }
@@ -756,23 +760,41 @@ export function SessionDetailScreen({
     void loadDetail();
   }, [loadDetail]);
 
-  const mutate = async (fn: () => Promise<SessionItem>) => {
+  const mutate = async (fn: () => Promise<SessionItem>): Promise<boolean> => {
     setBusy(true);
     try {
       const updated = await fn();
       setSession(updated);
       onSessionMutated();
+      return true;
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Action failed. Please try again.', 'error');
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
-  if (loading || !session) {
+  if (loading) {
     return (
       <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
         <TopBar title="Session Details" onBack={onBack} />
         <main className="max-w-2xl w-full mx-auto p-6">
           <div className="sb-card p-6 h-64 animate-pulse" />
+        </main>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+        <TopBar title="Session Details" onBack={onBack} />
+        <main className="max-w-2xl w-full mx-auto p-6">
+          <OfflineBanner
+            message={loadError ?? 'Session not found.'}
+            onRetry={() => void loadDetail()}
+          />
         </main>
       </div>
     );
@@ -923,8 +945,8 @@ export function SessionDetailScreen({
                   fullWidth
                   disabled={busy}
                   onClick={async () => {
-                    await mutate(() => sessionsApi.complete(session.id));
-                    setShowMilestone(true);
+                    const ok = await mutate(() => sessionsApi.complete(session.id));
+                    if (ok) setShowMilestone(true);
                   }}
                 >
                   <Check size={16} aria-hidden="true" />
@@ -935,12 +957,23 @@ export function SessionDetailScreen({
                   variant="danger"
                   fullWidth
                   disabled={busy}
-                  onClick={() => mutate(() => sessionsApi.cancel(session.id))}
+                  onClick={() => void mutate(() => sessionsApi.cancel(session.id))}
                 >
                   Cancel Request
                 </AppButton>
               )}
             </div>
+          )}
+
+          {session.status === 'ACCEPTED' && (
+            <AppButton
+              variant="danger"
+              fullWidth
+              disabled={busy}
+              onClick={() => void mutate(() => sessionsApi.cancel(session.id))}
+            >
+              Cancel Session
+            </AppButton>
           )}
 
           {session.status === 'COMPLETED' && !session.hasReview && !isMentor && (

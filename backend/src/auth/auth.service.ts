@@ -46,6 +46,14 @@ export class AuthService {
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email.toLowerCase() },
+      include: {
+        _count: {
+          select: {
+            sessionsAsMentor: { where: { status: 'COMPLETED' } },
+            sessionsAsLearner: { where: { status: 'COMPLETED' } },
+          },
+        },
+      },
     });
     if (!user) {
       throw new UnauthorizedException('Invalid email or password');
@@ -56,60 +64,91 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
+    const reviewAgg = await this.prisma.review.aggregate({
+      where: { mentorId: user.id },
+      _avg: { rating: true },
+      _count: { rating: true },
+    });
+    const stats = {
+      taughtCount: user._count.sessionsAsMentor,
+      learnedCount: user._count.sessionsAsLearner,
+      rating: reviewAgg._avg.rating ? Number(reviewAgg._avg.rating.toFixed(1)) : 0,
+      reviewCount: reviewAgg._count.rating,
+    };
+
     const accessToken = this.signToken(user.id, user.email);
     return {
       accessToken,
-      user: this.sanitizeUser(user),
+      user: serializeUser(user, stats),
     };
   }
 
   async forgotPassword(dto: ForgotPasswordDto) {
+    const genericMessage =
+      'If an account exists with this email, a password reset link has been sent.';
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email.toLowerCase() },
     });
 
     if (!user) {
-      return {
-        message: 'If an account exists with this email, a reset link has been sent.',
-      };
+      return { message: genericMessage };
     }
 
-    const token = crypto.randomBytes(24).toString('hex');
+    const rawToken = crypto.randomBytes(24).toString('hex');
+    const tokenHash = this.hashResetToken(rawToken);
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
-    await this.prisma.passwordResetToken.create({
-      data: { userId: user.id, token, expiresAt },
-    });
+    await this.prisma.$transaction([
+      this.prisma.passwordResetToken.updateMany({
+        where: { userId: user.id, used: false },
+        data: { used: true },
+      }),
+      this.prisma.passwordResetToken.create({
+        data: { userId: user.id, token: tokenHash, expiresAt },
+      }),
+    ]);
 
-    return {
-      message: 'Password reset link generated.',
-      // Returned in dev mode for easy testing without an email server
-      devResetToken: token,
-    };
+    const isProd = process.env.NODE_ENV === 'production';
+    return isProd
+      ? { message: genericMessage }
+      : {
+          message: genericMessage,
+          // Dev-only convenience token when no email provider is configured
+          devResetToken: rawToken,
+        };
   }
 
   async resetPassword(dto: ResetPasswordDto) {
+    const tokenHash = this.hashResetToken(dto.token);
+    const now = new Date();
     const record = await this.prisma.passwordResetToken.findUnique({
-      where: { token: dto.token },
+      where: { token: tokenHash },
     });
 
-    if (!record || record.used || record.expiresAt < new Date()) {
+    if (!record || record.used || record.expiresAt <= now) {
       throw new BadRequestException('Reset token is invalid or has expired');
     }
 
     const passwordHash = await bcrypt.hash(dto.newPassword, 10);
-    await this.prisma.$transaction([
-      this.prisma.user.update({
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.passwordResetToken.updateMany({
+        where: { id: record.id, used: false, expiresAt: { gt: now } },
+        data: { used: true },
+      });
+      if (claimed.count !== 1) {
+        throw new BadRequestException('Reset token is invalid or has expired');
+      }
+      await tx.user.update({
         where: { id: record.userId },
         data: { passwordHash },
-      }),
-      this.prisma.passwordResetToken.update({
-        where: { id: record.id },
-        data: { used: true },
-      }),
-    ]);
+      });
+    });
 
     return { message: 'Password has been reset successfully.' };
+  }
+
+  private hashResetToken(token: string) {
+    return crypto.createHash('sha256').update(token).digest('hex');
   }
 
   private signToken(userId: string, email: string) {

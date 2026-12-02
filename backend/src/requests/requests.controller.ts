@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import {
   CreateCommunityRequestDto,
@@ -14,9 +15,10 @@ export class RequestsController {
   constructor(private requestsService: RequestsService) {}
 
   @Get()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'List open community skill requests (Screen 27)' })
-  findAll() {
-    return this.requestsService.findAllOpen();
+  findAll(@CurrentUser() user?: AuthUser | null) {
+    return this.requestsService.findAllOpen(user?.id);
   }
 
   @Post()

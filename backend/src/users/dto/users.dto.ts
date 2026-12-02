@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsBoolean, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsArray, IsBoolean, IsIn, IsNumber, IsOptional, IsString } from 'class-validator';
 
 export class UpdateProfileDto {
   @ApiPropertyOptional({ example: 'Mubeen Ahmed' })
@@ -55,8 +55,7 @@ export class UpdateAccessibilityDto {
   @ApiPropertyOptional({ example: 1.2, description: '1.0 (Default), 1.2 (Large), 1.4 (Extra Large)' })
   @IsOptional()
   @IsNumber()
-  @Min(1.0)
-  @Max(1.6)
+  @IsIn([1.0, 1.2, 1.4])
   textScale?: number;
 
   @ApiPropertyOptional({ example: false })

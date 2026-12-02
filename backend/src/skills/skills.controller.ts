@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import {
   CreateSkillListingDto,
@@ -25,9 +26,10 @@ export class SkillsController {
   constructor(private skillsService: SkillsService) {}
 
   @Get()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Explore & filter skill listings by mode, language, level, accessibility (Screens 3, 4, 8, 28)' })
-  findAll(@Query() query: FilterSkillsQueryDto) {
-    return this.skillsService.findAll(query);
+  findAll(@Query() query: FilterSkillsQueryDto, @CurrentUser() user?: AuthUser | null) {
+    return this.skillsService.findAll(query, user?.id);
   }
 
   @Get('bookmarks/me')
@@ -39,9 +41,10 @@ export class SkillsController {
   }
 
   @Get(':id')
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Get full details of a skill listing with mentor & reviews (Screen 5)' })
-  findOne(@Param('id') id: string) {
-    return this.skillsService.findOne(id);
+  findOne(@Param('id') id: string, @CurrentUser() user?: AuthUser | null) {
+    return this.skillsService.findOne(id, user?.id);
   }
 
   @Post()

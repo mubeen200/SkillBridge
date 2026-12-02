@@ -33,28 +33,59 @@ export class ReviewsService {
       throw new ConflictException('This session has already been reviewed');
     }
 
-    const review = await this.prisma.review.create({
-      data: {
-        sessionId: dto.sessionId,
-        reviewerId,
-        mentorId: session.mentorId,
-        rating: dto.rating,
-        tags: dto.tags ?? [],
-        comment: dto.comment.trim(),
-      },
-      include: {
-        reviewer: { select: { id: true, fullName: true, avatarUrl: true } },
-      },
-    });
+    const review = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.review.create({
+        data: {
+          sessionId: dto.sessionId,
+          reviewerId,
+          mentorId: session.mentorId,
+          rating: dto.rating,
+          tags: dto.tags ?? [],
+          comment: dto.comment.trim(),
+        },
+        include: {
+          reviewer: { select: { id: true, fullName: true, avatarUrl: true } },
+        },
+      });
 
-    await this.prisma.notification.create({
-      data: {
-        userId: session.mentorId,
-        type: NotificationType.NEW_REVIEW,
-        title: `${review.reviewer.fullName} left you a ${dto.rating}-star review`,
-        body: dto.comment.slice(0, 80),
-        referenceId: review.id,
-      },
+      await tx.notification.create({
+        data: {
+          userId: session.mentorId,
+          type: NotificationType.NEW_REVIEW,
+          title: `${created.reviewer.fullName} left you a ${dto.rating}-star review`,
+          body: dto.comment.trim().slice(0, 80),
+          referenceId: session.id,
+        },
+      });
+
+      if (dto.rating === 5) {
+        const existingBadge = await tx.userBadge.findUnique({
+          where: {
+            userId_badgeKey: { userId: session.mentorId, badgeKey: 'FIVE_STAR_HELPER' },
+          },
+        });
+        if (!existingBadge) {
+          await tx.userBadge.create({
+            data: {
+              userId: session.mentorId,
+              badgeKey: 'FIVE_STAR_HELPER',
+              title: '5-Star Helper',
+              description: 'Earned a 5-star review from a community learner',
+            },
+          });
+          await tx.notification.create({
+            data: {
+              userId: session.mentorId,
+              type: NotificationType.BADGE_EARNED,
+              title: 'New badge earned: 5-Star Helper!',
+              body: 'Thank you for delivering a 5-star learning session.',
+              referenceId: session.id,
+            },
+          });
+        }
+      }
+
+      return created;
     });
 
     return serializeReview(review);

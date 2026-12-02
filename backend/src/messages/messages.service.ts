@@ -1,4 +1,9 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { NotificationType } from '@prisma/client';
 import { serializeMessage, serializeSession } from '../common/serializers/api.serializers';
 import { PrismaService } from '../prisma/prisma.service';
@@ -8,7 +13,16 @@ import { SendMessageDto } from './dto/messages.dto';
 export class MessagesService {
   constructor(private prisma: PrismaService) {}
 
+  private async getBlockedIds(userId: string): Promise<Set<string>> {
+    const blocks = await this.prisma.block.findMany({
+      where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
+      select: { blockerId: true, blockedId: true },
+    });
+    return new Set(blocks.map((b) => (b.blockerId === userId ? b.blockedId : b.blockerId)));
+  }
+
   async getInbox(userId: string) {
+    const blockedIds = await this.getBlockedIds(userId);
     const messages = await this.prisma.message.findMany({
       where: { OR: [{ senderId: userId }, { receiverId: userId }] },
       orderBy: { createdAt: 'desc' },
@@ -30,6 +44,8 @@ export class MessagesService {
     const threadsMap = new Map<string, any>();
     for (const msg of messages) {
       const other = msg.senderId === userId ? msg.receiver : msg.sender;
+      if (blockedIds.has(other.id)) continue;
+
       if (!threadsMap.has(other.id)) {
         threadsMap.set(other.id, {
           otherUser: {
@@ -49,7 +65,16 @@ export class MessagesService {
             : undefined,
           unreadCount: 0,
         });
+      } else if (!threadsMap.get(other.id).session && msg.session) {
+        threadsMap.get(other.id).session = {
+          id: msg.session.id,
+          skillTitle: msg.session.skillListing?.title ?? 'Skill Session',
+          scheduledAt: msg.session.scheduledAt,
+          isSwap: Boolean(msg.session.isSwap),
+          status: msg.session.status,
+        };
       }
+
       if (msg.receiverId === userId && !msg.isRead) {
         threadsMap.get(other.id).unreadCount += 1;
       }
@@ -59,11 +84,28 @@ export class MessagesService {
   }
 
   async getThread(userId: string, otherUserId: string) {
-    const otherUser = await this.prisma.user.findUnique({
-      where: { id: otherUserId },
-      select: { id: true, fullName: true, avatarUrl: true },
-    });
+    if (userId === otherUserId) {
+      throw new BadRequestException('Cannot open a chat thread with yourself');
+    }
+
+    const [otherUser, blocked] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: otherUserId },
+        select: { id: true, fullName: true, avatarUrl: true },
+      }),
+      this.prisma.block.findFirst({
+        where: {
+          OR: [
+            { blockerId: userId, blockedId: otherUserId },
+            { blockerId: otherUserId, blockedId: userId },
+          ],
+        },
+        select: { id: true },
+      }),
+    ]);
+
     if (!otherUser) throw new NotFoundException('User not found');
+    if (blocked) throw new ForbiddenException('You cannot view messages with this user');
 
     await this.prisma.message.updateMany({
       where: { senderId: otherUserId, receiverId: userId, isRead: false },
@@ -111,16 +153,52 @@ export class MessagesService {
   }
 
   async sendMessage(senderId: string, dto: SendMessageDto) {
-    const blocked = await this.prisma.block.findFirst({
-      where: {
-        OR: [
-          { blockerId: senderId, blockedId: dto.receiverId },
-          { blockerId: dto.receiverId, blockedId: senderId },
-        ],
-      },
-    });
+    if (senderId === dto.receiverId) {
+      throw new BadRequestException('You cannot message yourself');
+    }
+
+    const trimmedBody = dto.body.trim();
+    if (!trimmedBody) {
+      throw new BadRequestException('Message body cannot be empty');
+    }
+
+    const [receiver, blocked] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: dto.receiverId },
+        select: { id: true },
+      }),
+      this.prisma.block.findFirst({
+        where: {
+          OR: [
+            { blockerId: senderId, blockedId: dto.receiverId },
+            { blockerId: dto.receiverId, blockedId: senderId },
+          ],
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    if (!receiver) {
+      throw new NotFoundException('Recipient not found');
+    }
     if (blocked) {
       throw new ForbiddenException('You cannot message this user');
+    }
+
+    if (dto.sessionId) {
+      const session = await this.prisma.session.findUnique({
+        where: { id: dto.sessionId },
+        select: { id: true, mentorId: true, learnerId: true },
+      });
+      if (!session) {
+        throw new NotFoundException('Linked session not found');
+      }
+      const isParticipantPair =
+        (session.mentorId === senderId && session.learnerId === dto.receiverId) ||
+        (session.mentorId === dto.receiverId && session.learnerId === senderId);
+      if (!isParticipantPair) {
+        throw new ForbiddenException('You cannot attach a session you are not part of');
+      }
     }
 
     const sender = await this.prisma.user.findUnique({
@@ -128,23 +206,27 @@ export class MessagesService {
       select: { fullName: true },
     });
 
-    const message = await this.prisma.message.create({
-      data: {
-        senderId,
-        receiverId: dto.receiverId,
-        sessionId: dto.sessionId,
-        body: dto.body.trim(),
-      },
-    });
+    const message = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.message.create({
+        data: {
+          senderId,
+          receiverId: dto.receiverId,
+          sessionId: dto.sessionId,
+          body: trimmedBody,
+        },
+      });
 
-    await this.prisma.notification.create({
-      data: {
-        userId: dto.receiverId,
-        type: NotificationType.NEW_MESSAGE,
-        title: `New message from ${sender?.fullName ?? 'a community member'}`,
-        body: dto.body.slice(0, 80),
-        referenceId: senderId,
-      },
+      await tx.notification.create({
+        data: {
+          userId: dto.receiverId,
+          type: NotificationType.NEW_MESSAGE,
+          title: `New message from ${sender?.fullName ?? 'a community member'}`,
+          body: trimmedBody.slice(0, 80),
+          referenceId: senderId,
+        },
+      });
+
+      return created;
     });
 
     return serializeMessage(message);

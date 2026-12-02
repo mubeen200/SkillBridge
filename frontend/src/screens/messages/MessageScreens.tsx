@@ -21,6 +21,7 @@ import {
 } from '../../components/Primitives';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import type {
   ConversationSummary,
   MessageItem,
@@ -215,28 +216,35 @@ export function ChatThreadScreen({
   onReadMessages: () => void;
 }) {
   const { user } = useAuth();
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
+  const { showToast } = useToast();
   const [otherUser, setOtherUser] = useState<{ id: string; fullName: string; avatarUrl: string } | null>(null);
   const [session, setSession] = useState<SessionItem | undefined>(undefined);
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const initialScrolledRef = useRef(false);
+  const onReadMessagesRef = useRef(onReadMessages);
+  onReadMessagesRef.current = onReadMessages;
 
   const loadThread = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await messagesApi.getThread(otherUserId);
       setOtherUser(data.otherUser);
       setSession(data.session);
       setMessages(data.messages);
-      onReadMessages();
+      onReadMessagesRef.current();
+    } catch (err) {
+      setLoadError(err instanceof ApiError ? err.message : 'Unable to load conversation.');
     } finally {
       setLoading(false);
     }
-  }, [otherUserId, onReadMessages]);
+  }, [otherUserId]);
 
   useEffect(() => {
     initialScrolledRef.current = false;
@@ -254,10 +262,11 @@ export function ChatThreadScreen({
 
   useEffect(() => {
     if (messages.length === 0) return;
-    const behavior: ScrollBehavior = initialScrolledRef.current ? 'smooth' : 'auto';
+    const behavior: ScrollBehavior =
+      initialScrolledRef.current && !settings.reduceMotion ? 'smooth' : 'auto';
     bottomRef.current?.scrollIntoView({ behavior, block: 'end' });
     initialScrolledRef.current = true;
-  }, [messages.length]);
+  }, [messages.length, settings.reduceMotion]);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -272,6 +281,8 @@ export function ChatThreadScreen({
       });
       setMessages((prev) => [...prev, sent]);
       setDraft('');
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to send message.', 'error');
     } finally {
       setSending(false);
     }
@@ -338,6 +349,7 @@ export function ChatThreadScreen({
       )}
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-3 overflow-y-auto">
+        {loadError && <OfflineBanner message={loadError} onRetry={() => void loadThread()} />}
         {loading ? (
           <AppText variant="body" muted>
             Loading conversation…

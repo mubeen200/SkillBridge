@@ -1,8 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authApi, usersApi } from '../api/endpoints';
-import { getAuthToken, setAuthToken } from '../api/client';
+import { ApiError, getAuthToken, setAuthToken, setUnauthorizedHandler } from '../api/client';
 import type { User } from '../types/api';
 import { useAccessibility } from './AccessibilityContext';
+import { useToast } from './ToastContext';
 
 interface AuthContextValue {
   user: User | null;
@@ -26,6 +27,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const { hydrateFromServer } = useAccessibility();
+  const { showToast } = useToast();
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setUser((prev) => {
+        if (prev) {
+          showToast('Your session expired. Please sign in again.', 'info');
+        }
+        return null;
+      });
+    });
+    return () => {
+      setUnauthorizedHandler(null);
+    };
+  }, [showToast]);
 
   useEffect(() => {
     let active = true;
@@ -41,9 +57,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(res.user);
         hydrateFromServer(res.user.accessibility);
       })
-      .catch(() => {
+      .catch((err) => {
         if (!active) return;
-        setAuthToken(null);
+        // Preserve valid auth token if the user launched offline or backend had a transient 5xx
+        if (err instanceof ApiError && err.status === 401) {
+          setAuthToken(null);
+          setUser(null);
+        }
       })
       .finally(() => {
         if (active) setAuthReady(true);

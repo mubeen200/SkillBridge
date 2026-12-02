@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { JwtService } from '@nestjs/jwt';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { CreateWorkshopDto, UpdateWorkshopDto } from './dto/workshops.dto';
 import { WorkshopsService } from './workshops.service';
@@ -9,25 +9,13 @@ import { WorkshopsService } from './workshops.service';
 @ApiTags('Community Circles (Group Workshops)')
 @Controller('workshops')
 export class WorkshopsController {
-  constructor(
-    private workshopsService: WorkshopsService,
-    private jwtService: JwtService,
-  ) {}
+  constructor(private workshopsService: WorkshopsService) {}
 
   @Get()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'List upcoming small-group Community Circles with live seat counts' })
-  findAll(@Req() req: any) {
-    let userId: string | undefined;
-    const authHeader: string | undefined = req.headers?.authorization;
-    if (authHeader?.startsWith('Bearer ')) {
-      try {
-        const decoded = this.jwtService.verify(authHeader.slice(7));
-        userId = decoded?.sub;
-      } catch {
-        // Public list still works even if token is absent/expired
-      }
-    }
-    return this.workshopsService.findAll(userId);
+  findAll(@CurrentUser() user?: AuthUser | null) {
+    return this.workshopsService.findAll(user?.id);
   }
 
   @Post()

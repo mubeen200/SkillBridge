@@ -33,6 +33,29 @@ export function serializeUser(
   };
 }
 
+export function serializePublicUser(
+  user: any,
+  stats?: { taughtCount: number; learnedCount: number; rating: number; reviewCount: number },
+) {
+  return {
+    id: user.id,
+    fullName: user.fullName,
+    city: user.city ?? '',
+    bio: user.bio ?? '',
+    avatarUrl: user.avatarUrl ?? '',
+    verified: Boolean(user.isVerified),
+    languages: user.languages ?? ['English'],
+    teachSkills: user.teachSkills ?? [],
+    learnSkills: user.learnSkills ?? [],
+    stats: stats ?? {
+      taughtCount: 0,
+      learnedCount: 0,
+      rating: 0,
+      reviewCount: 0,
+    },
+  };
+}
+
 export function serializeReview(review: any) {
   return {
     id: review.id,
@@ -86,9 +109,10 @@ export function serializeSkillListing(
   opts?: { isBookmarked?: boolean; mentorRating?: number; mentorSessionsCount?: number },
 ) {
   const mentor = listing.mentor;
-  const reviews = Array.isArray(mentor?.reviewsReceived)
-    ? mentor.reviewsReceived.map(serializeReview)
-    : undefined;
+  const fullReviews = Array.isArray(mentor?.reviewsReceived)
+    ? mentor.reviewsReceived.filter((r: any) => r && r.id && r.comment !== undefined)
+    : [];
+  const reviews = fullReviews.length > 0 ? fullReviews.map(serializeReview) : undefined;
 
   const avgRating =
     opts?.mentorRating ??
@@ -237,6 +261,17 @@ export function serializeNotification(n: any) {
     created.getMonth() === now.getMonth() &&
     created.getDate() === now.getDate();
 
+  const targetRouteMap: Record<string, 'session' | 'messages' | 'credits'> = {
+    [NotificationType.SESSION_ACCEPTED]: 'session',
+    [NotificationType.SESSION_REQUEST]: 'session',
+    [NotificationType.SESSION_DECLINED]: 'session',
+    [NotificationType.SESSION_RESCHEDULED]: 'session',
+    [NotificationType.SESSION_COMPLETED]: 'session',
+    [NotificationType.NEW_REVIEW]: 'session',
+    [NotificationType.NEW_MESSAGE]: 'messages',
+    [NotificationType.BADGE_EARNED]: 'credits',
+  };
+
   return {
     id: n.id,
     type: typeMap[n.type] ?? 'SYSTEM',
@@ -245,6 +280,7 @@ export function serializeNotification(n: any) {
     read: Boolean(n.isRead),
     createdAt: n.createdAt,
     group: isToday ? 'Today' : 'Earlier',
+    targetRoute: targetRouteMap[n.type],
     targetId: n.referenceId ?? undefined,
   };
 }

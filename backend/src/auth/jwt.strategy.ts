@@ -10,10 +10,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     config: ConfigService,
     private prisma: PrismaService,
   ) {
+    const secret = config.get<string>('JWT_SECRET');
+    const isProd = config.get<string>('NODE_ENV') === 'production';
+    if (isProd && (!secret || secret === 'skillbridge-dev-secret-change-me')) {
+      throw new Error('JWT_SECRET must be set to a strong secret in production');
+    }
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: config.get<string>('JWT_SECRET') || 'skillbridge-dev-secret-change-me',
+      secretOrKey: secret || 'skillbridge-dev-secret-change-me',
     });
   }
 

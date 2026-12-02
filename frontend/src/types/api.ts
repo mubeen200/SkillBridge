@@ -188,8 +188,21 @@ export interface BlockedUser {
   blockedAt: string;
 }
 
+export interface PublicUser {
+  id: string;
+  fullName: string;
+  city: string;
+  bio: string;
+  avatarUrl: string;
+  verified: boolean;
+  languages: string[];
+  teachSkills: string[];
+  learnSkills: string[];
+  stats: UserStats;
+}
+
 export interface MentorPublicProfile {
-  user: User;
+  user: PublicUser;
   listings: SkillListing[];
   reviews: Review[];
   badges: CommunityBadge[];

@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Patch, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { AuthUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { UpdateAccessibilityDto, UpdateProfileDto } from './dto/users.dto';
 import { UsersService } from './users.service';
@@ -43,8 +44,9 @@ export class UsersController {
   }
 
   @Get(':id')
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'Get a public mentor profile with offered skills & reviews (Screen 9)' })
-  getPublicProfile(@Param('id') id: string) {
-    return this.usersService.getPublicProfile(id);
+  getPublicProfile(@Param('id') id: string, @CurrentUser() viewer?: AuthUser | null) {
+    return this.usersService.getPublicProfile(id, viewer?.id);
   }
 }

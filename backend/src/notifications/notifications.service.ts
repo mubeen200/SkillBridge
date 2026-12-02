@@ -7,12 +7,16 @@ export class NotificationsService {
   constructor(private prisma: PrismaService) {}
 
   async findMine(userId: string) {
-    const items = await this.prisma.notification.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
-      take: 40,
-    });
-    const unreadCount = items.filter((n) => !n.isRead).length;
+    const [items, unreadCount] = await Promise.all([
+      this.prisma.notification.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+        take: 40,
+      }),
+      this.prisma.notification.count({
+        where: { userId, isRead: false },
+      }),
+    ]);
     return { unreadCount, items: items.map(serializeNotification) };
   }
 

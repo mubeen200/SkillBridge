@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateReportDto } from './dto/safety.dto';
 
@@ -11,18 +11,34 @@ export class SafetyService {
       throw new BadRequestException('You cannot report yourself');
     }
 
-    await this.prisma.report.create({
-      data: {
-        reporterId,
-        reportedUserId: dto.reportedUserId,
-        reason: dto.reason,
-        details: dto.details,
-      },
+    const target = await this.prisma.user.findUnique({
+      where: { id: dto.reportedUserId },
+      select: { id: true },
     });
-
-    if (dto.alsoBlock) {
-      await this.blockUser(reporterId, dto.reportedUserId);
+    if (!target) {
+      throw new NotFoundException('User not found');
     }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.report.create({
+        data: {
+          reporterId,
+          reportedUserId: dto.reportedUserId,
+          reason: dto.reason.trim(),
+          details: dto.details?.trim(),
+        },
+      });
+
+      if (dto.alsoBlock) {
+        await tx.block.upsert({
+          where: {
+            blockerId_blockedId: { blockerId: reporterId, blockedId: dto.reportedUserId },
+          },
+          update: {},
+          create: { blockerId: reporterId, blockedId: dto.reportedUserId },
+        });
+      }
+    });
 
     return { submitted: true, blocked: Boolean(dto.alsoBlock) };
   }
@@ -30,6 +46,14 @@ export class SafetyService {
   async blockUser(blockerId: string, blockedId: string) {
     if (blockerId === blockedId) {
       throw new BadRequestException('You cannot block yourself');
+    }
+
+    const target = await this.prisma.user.findUnique({
+      where: { id: blockedId },
+      select: { id: true },
+    });
+    if (!target) {
+      throw new NotFoundException('User not found');
     }
 
     await this.prisma.block.upsert({
