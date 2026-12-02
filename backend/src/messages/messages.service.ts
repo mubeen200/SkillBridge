@@ -75,7 +75,7 @@ export class MessagesService {
         };
       }
 
-      if (msg.receiverId === userId && !msg.isRead) {
+      if (msg.receiverId === userId && msg.senderId !== userId && !msg.isRead) {
         threadsMap.get(other.id).unreadCount += 1;
       }
     }
@@ -84,24 +84,24 @@ export class MessagesService {
   }
 
   async getThread(userId: string, otherUserId: string) {
-    if (userId === otherUserId) {
-      throw new BadRequestException('Cannot open a chat thread with yourself');
-    }
+    const isSelf = userId === otherUserId;
 
     const [otherUser, blocked] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: otherUserId },
         select: { id: true, fullName: true, avatarUrl: true },
       }),
-      this.prisma.block.findFirst({
-        where: {
-          OR: [
-            { blockerId: userId, blockedId: otherUserId },
-            { blockerId: otherUserId, blockedId: userId },
-          ],
-        },
-        select: { id: true },
-      }),
+      isSelf
+        ? Promise.resolve(null)
+        : this.prisma.block.findFirst({
+            where: {
+              OR: [
+                { blockerId: userId, blockedId: otherUserId },
+                { blockerId: otherUserId, blockedId: userId },
+              ],
+            },
+            select: { id: true },
+          }),
     ]);
 
     if (!otherUser) throw new NotFoundException('User not found');
@@ -114,31 +114,35 @@ export class MessagesService {
 
     const [messages, latestSession] = await Promise.all([
       this.prisma.message.findMany({
-        where: {
-          OR: [
-            { senderId: userId, receiverId: otherUserId },
-            { senderId: otherUserId, receiverId: userId },
-          ],
-        },
+        where: isSelf
+          ? { senderId: userId, receiverId: userId }
+          : {
+              OR: [
+                { senderId: userId, receiverId: otherUserId },
+                { senderId: otherUserId, receiverId: userId },
+              ],
+            },
         orderBy: { createdAt: 'asc' },
       }),
-      this.prisma.session.findFirst({
-        where: {
-          OR: [
-            { mentorId: userId, learnerId: otherUserId },
-            { mentorId: otherUserId, learnerId: userId },
-          ],
-        },
-        orderBy: { scheduledAt: 'desc' },
-        include: {
-          skillListing: {
-            select: { id: true, title: true, durationMins: true, accessibilityTags: true },
-          },
-          mentor: { select: { id: true, fullName: true, avatarUrl: true } },
-          learner: { select: { id: true, fullName: true, avatarUrl: true } },
-          review: { select: { id: true } },
-        },
-      }),
+      isSelf
+        ? Promise.resolve(null)
+        : this.prisma.session.findFirst({
+            where: {
+              OR: [
+                { mentorId: userId, learnerId: otherUserId },
+                { mentorId: otherUserId, learnerId: userId },
+              ],
+            },
+            orderBy: { scheduledAt: 'desc' },
+            include: {
+              skillListing: {
+                select: { id: true, title: true, durationMins: true, accessibilityTags: true },
+              },
+              mentor: { select: { id: true, fullName: true, avatarUrl: true } },
+              learner: { select: { id: true, fullName: true, avatarUrl: true } },
+              review: { select: { id: true } },
+            },
+          }),
     ]);
 
     return {
@@ -153,9 +157,7 @@ export class MessagesService {
   }
 
   async sendMessage(senderId: string, dto: SendMessageDto) {
-    if (senderId === dto.receiverId) {
-      throw new BadRequestException('You cannot message yourself');
-    }
+    const isSelf = senderId === dto.receiverId;
 
     const trimmedBody = dto.body.trim();
     if (!trimmedBody) {
@@ -167,15 +169,17 @@ export class MessagesService {
         where: { id: dto.receiverId },
         select: { id: true },
       }),
-      this.prisma.block.findFirst({
-        where: {
-          OR: [
-            { blockerId: senderId, blockedId: dto.receiverId },
-            { blockerId: dto.receiverId, blockedId: senderId },
-          ],
-        },
-        select: { id: true },
-      }),
+      isSelf
+        ? Promise.resolve(null)
+        : this.prisma.block.findFirst({
+            where: {
+              OR: [
+                { blockerId: senderId, blockedId: dto.receiverId },
+                { blockerId: dto.receiverId, blockedId: senderId },
+              ],
+            },
+            select: { id: true },
+          }),
     ]);
 
     if (!receiver) {
@@ -185,7 +189,7 @@ export class MessagesService {
       throw new ForbiddenException('You cannot message this user');
     }
 
-    if (dto.sessionId) {
+    if (dto.sessionId && !isSelf) {
       const session = await this.prisma.session.findUnique({
         where: { id: dto.sessionId },
         select: { id: true, mentorId: true, learnerId: true },
@@ -211,20 +215,23 @@ export class MessagesService {
         data: {
           senderId,
           receiverId: dto.receiverId,
-          sessionId: dto.sessionId,
+          sessionId: isSelf ? undefined : dto.sessionId,
           body: trimmedBody,
+          isRead: isSelf,
         },
       });
 
-      await tx.notification.create({
-        data: {
-          userId: dto.receiverId,
-          type: NotificationType.NEW_MESSAGE,
-          title: `New message from ${sender?.fullName ?? 'a community member'}`,
-          body: trimmedBody.slice(0, 80),
-          referenceId: senderId,
-        },
-      });
+      if (!isSelf) {
+        await tx.notification.create({
+          data: {
+            userId: dto.receiverId,
+            type: NotificationType.NEW_MESSAGE,
+            title: `New message from ${sender?.fullName ?? 'a community member'}`,
+            body: trimmedBody.slice(0, 80),
+            referenceId: senderId,
+          },
+        });
+      }
 
       return created;
     });

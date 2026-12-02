@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bell,
+  Bookmark,
   Calendar,
   CheckCheck,
   Flag,
@@ -45,7 +46,8 @@ export function MessagesInboxScreen({
   onOpenThread: (otherUserId: string) => void;
   onExplore: () => void;
 }) {
-  const { theme, scaled } = useAccessibility();
+  const { user } = useAuth();
+  const { theme, scaled, settings } = useAccessibility();
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -87,9 +89,29 @@ export function MessagesInboxScreen({
         }}
       >
         <div className="max-w-3xl mx-auto flex flex-col gap-3">
-          <AppText variant="screenTitle" as="h1">
-            Messages
-          </AppText>
+          <div className="flex items-center justify-between gap-2">
+            <AppText variant="screenTitle" as="h1">
+              Messages
+            </AppText>
+            {user && (
+              <button
+                type="button"
+                onClick={() => onOpenThread(user.id)}
+                className={`sb-pressable inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full font-semibold cursor-pointer ${
+                  settings.highContrast ? '' : 'sb-glass-pill'
+                }`}
+                style={{
+                  backgroundColor: settings.highContrast ? '#FFFFFF' : undefined,
+                  color: theme.inkPrimary,
+                  border: settings.highContrast ? '2px solid #000000' : undefined,
+                  fontSize: `${scaled(12.5)}px`,
+                }}
+              >
+                <Bookmark size={14} style={{ color: theme.brandPrimary }} aria-hidden="true" />
+                <span>Notes (You)</span>
+              </button>
+            )}
+          </div>
           <div className="relative">
             <Search
               size={18}
@@ -151,7 +173,9 @@ export function MessagesInboxScreen({
                 <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold truncate" style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>
-                      {conv.otherUser.fullName}
+                      {user && conv.otherUser.id === user.id
+                        ? `${conv.otherUser.fullName} (You)`
+                        : conv.otherUser.fullName}
                     </span>
                     <span className="shrink-0 tabular-nums" style={{ fontSize: `${scaled(12)}px`, color: conv.unreadCount > 0 ? theme.brandPrimary : theme.inkSecondary, fontWeight: conv.unreadCount > 0 ? 600 : 400 }}>
                       {formatRelativeTime(conv.lastMessage.createdAt)}
@@ -205,6 +229,13 @@ const CHAT_ICEBREAKERS = [
   'Could we keep live captions enabled?',
   'Excited for our skill swap!',
   'Does our scheduled time still work?',
+];
+
+const SELF_NOTE_CHIPS = [
+  'To-do for next session: ',
+  'Key takeaway to practice: ',
+  'Link / resource to remember: ',
+  'Questions to ask my mentor: ',
 ];
 
 export function ChatThreadScreen({
@@ -293,13 +324,20 @@ export function ChatThreadScreen({
     }
   };
 
+  const isSelfChat = Boolean(user && otherUserId === user.id);
+  const chipSuggestions = isSelfChat ? SELF_NOTE_CHIPS : CHAT_ICEBREAKERS;
+
   return (
     <div className="relative h-[100dvh] overflow-hidden flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar
-        title={otherUser?.fullName ?? 'Conversation'}
+        title={
+          isSelfChat
+            ? `${otherUser?.fullName ?? user?.fullName ?? 'Saved Notes'} (You)`
+            : (otherUser?.fullName ?? 'Conversation')
+        }
         onBack={onBack}
         rightAction={
-          otherUser && (
+          otherUser && !isSelfChat ? (
             <button
               type="button"
               onClick={() => onReportUser(otherUser.id, otherUser.fullName)}
@@ -309,7 +347,7 @@ export function ChatThreadScreen({
             >
               <Flag size={20} />
             </button>
-          )
+          ) : undefined
         }
       />
 
@@ -358,9 +396,11 @@ export function ChatThreadScreen({
         {loading ? (
           <ChatMessagesSkeleton />
         ) : messages.length === 0 ? (
-          <div className="my-auto text-center py-8">
+          <div className="my-auto text-center py-8 px-4">
             <AppText variant="body" muted>
-              Say hello to {otherUser?.fullName ?? 'your community partner'} and share your learning goals or accessibility preferences.
+              {isSelfChat
+                ? 'Message yourself — save to-dos, study notes, links, or reminders for upcoming sessions.'
+                : `Say hello to ${otherUser?.fullName ?? 'your community partner'} and share your learning goals or accessibility preferences.`}
             </AppText>
           </div>
         ) : (
@@ -405,10 +445,10 @@ export function ChatThreadScreen({
         className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 sm:px-6 flex flex-col gap-2"
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
       >
-        {/* 1-Tap Friendly Icebreaker Chips */}
+        {/* 1-Tap Friendly Icebreaker / Personal Note Chips */}
         {!draft.trim() && (
           <div className="pointer-events-auto max-w-3xl w-full mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {CHAT_ICEBREAKERS.map((chip) => (
+            {chipSuggestions.map((chip) => (
               <button
                 key={chip}
                 type="button"
