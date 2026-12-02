@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Accessibility,
@@ -39,11 +39,16 @@ import { validatePassword } from '../../utils/logic';
 /* -------------------------------------------------------------------------- */
 export function SplashScreen({ onFinished }: { onFinished: () => void }) {
   const { theme, scaled, settings } = useAccessibility();
+  const onFinishedRef = useRef(onFinished);
+  onFinishedRef.current = onFinished;
 
   useEffect(() => {
-    const timer = window.setTimeout(onFinished, settings.reduceMotion ? 700 : 1650);
+    const timer = window.setTimeout(
+      () => onFinishedRef.current(),
+      settings.reduceMotion ? 600 : 1200,
+    );
     return () => window.clearTimeout(timer);
-  }, [onFinished, settings.reduceMotion]);
+  }, [settings.reduceMotion]);
 
   return (
     <main

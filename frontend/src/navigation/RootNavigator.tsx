@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { messagesApi, notificationsApi, sessionsApi } from '../api/endpoints';
 import { BottomTabBar, type MainTab } from '../components/Primitives';
@@ -23,32 +23,65 @@ import {
   SkillDetailScreen,
   type ExploreFiltersState,
 } from '../screens/explore/ExploreScreens';
-import {
-  CommunityCirclesScreen,
-  type CircleViewTab,
-} from '../screens/explore/CommunityCirclesScreen';
-import {
-  ChatThreadScreen,
-  MessagesInboxScreen,
-  NotificationsScreen,
-} from '../screens/messages/MessageScreens';
-import {
-  AccessibilitySettingsScreen,
-  EditProfileScreen,
-  MyProfileScreen,
-  SafetyCenterScreen,
-  SavedSkillsScreen,
-  SkillCreditsScreen,
-} from '../screens/profile/ProfileScreens';
-import {
-  LeaveReviewScreen,
-  MySessionsScreen,
-  RequestSentConfirmationScreen,
-  RequestSessionScreen,
-  RescheduleSessionScreen,
-  SessionDetailScreen,
-} from '../screens/sessions/SessionScreens';
+import type { CircleViewTab } from '../screens/explore/CommunityCirclesScreen';
 import type { NotificationItem, SessionItem, SkillListing } from '../types/api';
+
+const CommunityCirclesScreen = lazy(() =>
+  import('../screens/explore/CommunityCirclesScreen').then((m) => ({
+    default: m.CommunityCirclesScreen,
+  })),
+);
+const ChatThreadScreen = lazy(() =>
+  import('../screens/messages/MessageScreens').then((m) => ({ default: m.ChatThreadScreen })),
+);
+const MessagesInboxScreen = lazy(() =>
+  import('../screens/messages/MessageScreens').then((m) => ({ default: m.MessagesInboxScreen })),
+);
+const NotificationsScreen = lazy(() =>
+  import('../screens/messages/MessageScreens').then((m) => ({ default: m.NotificationsScreen })),
+);
+const AccessibilitySettingsScreen = lazy(() =>
+  import('../screens/profile/ProfileScreens').then((m) => ({
+    default: m.AccessibilitySettingsScreen,
+  })),
+);
+const EditProfileScreen = lazy(() =>
+  import('../screens/profile/ProfileScreens').then((m) => ({ default: m.EditProfileScreen })),
+);
+const MyProfileScreen = lazy(() =>
+  import('../screens/profile/ProfileScreens').then((m) => ({ default: m.MyProfileScreen })),
+);
+const SafetyCenterScreen = lazy(() =>
+  import('../screens/profile/ProfileScreens').then((m) => ({ default: m.SafetyCenterScreen })),
+);
+const SavedSkillsScreen = lazy(() =>
+  import('../screens/profile/ProfileScreens').then((m) => ({ default: m.SavedSkillsScreen })),
+);
+const SkillCreditsScreen = lazy(() =>
+  import('../screens/profile/ProfileScreens').then((m) => ({ default: m.SkillCreditsScreen })),
+);
+const LeaveReviewScreen = lazy(() =>
+  import('../screens/sessions/SessionScreens').then((m) => ({ default: m.LeaveReviewScreen })),
+);
+const MySessionsScreen = lazy(() =>
+  import('../screens/sessions/SessionScreens').then((m) => ({ default: m.MySessionsScreen })),
+);
+const RequestSentConfirmationScreen = lazy(() =>
+  import('../screens/sessions/SessionScreens').then((m) => ({
+    default: m.RequestSentConfirmationScreen,
+  })),
+);
+const RequestSessionScreen = lazy(() =>
+  import('../screens/sessions/SessionScreens').then((m) => ({ default: m.RequestSessionScreen })),
+);
+const RescheduleSessionScreen = lazy(() =>
+  import('../screens/sessions/SessionScreens').then((m) => ({
+    default: m.RescheduleSessionScreen,
+  })),
+);
+const SessionDetailScreen = lazy(() =>
+  import('../screens/sessions/SessionScreens').then((m) => ({ default: m.SessionDetailScreen })),
+);
 
 type ScreenRoute =
   | { name: 'Splash' }
@@ -98,6 +131,7 @@ export function RootNavigator() {
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [pendingSessions, setPendingSessions] = useState(0);
+  const [splashElapsed, setSplashElapsed] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const autostartAttemptedRef = useRef(false);
 
@@ -107,6 +141,16 @@ export function RootNavigator() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [current]);
+
+  // Sync browser / Android back button with in-app navigation stack
+  useEffect(() => {
+    const handlePopState = () => {
+      setNavDir('pop');
+      setStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const handleScrollToTop = useCallback(() => {
     const behavior: ScrollBehavior = settings.reduceMotion ? 'auto' : 'smooth';
@@ -136,6 +180,11 @@ export function RootNavigator() {
   const push = useCallback((route: ScreenRoute) => {
     setNavDir('push');
     setStack((prev) => [...prev, route]);
+    try {
+      window.history.pushState({ sbRoute: route.name }, '');
+    } catch {
+      // Ignore history API restrictions in embedded webviews
+    }
   }, []);
 
   const replace = useCallback((route: ScreenRoute) => {
@@ -222,9 +271,31 @@ export function RootNavigator() {
     }
   };
 
+  const routeFallback = (
+    <div className="min-h-screen flex items-center justify-center p-6">
+      <div className="sb-card p-6 w-full max-w-md h-48 animate-pulse" />
+    </div>
+  );
+
+  useEffect(() => {
+    if (current.name !== 'Splash' || !splashElapsed || !authReady) return;
+    const params = new URLSearchParams(window.location.search);
+    const deepSkillId = params.get('skill');
+    if (deepSkillId) {
+      setStack([{ name: 'Tabs', tab: 'explore' }, { name: 'SkillDetail', skillId: deepSkillId }]);
+      return;
+    }
+    if (isAuthenticated) {
+      resetTo({ name: 'Tabs', tab: 'explore' });
+    } else {
+      resetTo({ name: 'Welcome' });
+    }
+  }, [current.name, splashElapsed, authReady, isAuthenticated, resetTo]);
+
   const renderAnimatedScreen = (key: string, node: React.ReactNode) => {
+    const wrapped = <Suspense fallback={routeFallback}>{node}</Suspense>;
     if (settings.reduceMotion) {
-      return <div key={key} className="min-h-screen flex flex-col overflow-x-hidden">{node}</div>;
+      return <div key={key} className="min-h-screen flex flex-col overflow-x-hidden">{wrapped}</div>;
     }
     const initialX = navDir === 'push' ? 18 : navDir === 'pop' ? -14 : 0;
     const initialY = navDir === 'tab' ? 6 : 0;
@@ -237,7 +308,7 @@ export function RootNavigator() {
           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           className="min-h-screen flex flex-col"
         >
-          {node}
+          {wrapped}
         </motion.div>
       </div>
     );
@@ -249,9 +320,10 @@ export function RootNavigator() {
     if (!inAppShell) {
       return renderAnimatedScreen(key, node);
     }
+    const wrapped = <Suspense fallback={routeFallback}>{node}</Suspense>;
     const content = settings.reduceMotion ? (
       <div key={key} className="min-h-full flex flex-col">
-        {node}
+        {wrapped}
       </div>
     ) : (
       <motion.div
@@ -261,7 +333,7 @@ export function RootNavigator() {
         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         className="min-h-full flex flex-col"
       >
-        {node}
+        {wrapped}
       </motion.div>
     );
 
@@ -289,18 +361,7 @@ export function RootNavigator() {
   };
 
   if (current.name === 'Splash') {
-    return (
-      <SplashScreen
-        onFinished={() => {
-          if (!authReady) return;
-          if (isAuthenticated) {
-            resetTo({ name: 'Tabs', tab: 'explore' });
-          } else {
-            resetTo({ name: 'Welcome' });
-          }
-        }}
-      />
-    );
+    return <SplashScreen onFinished={() => setSplashElapsed(true)} />;
   }
 
   if (current.name === 'Welcome') {
@@ -618,6 +679,7 @@ export function RootNavigator() {
           transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
           className="min-h-full flex flex-col"
         >
+        <Suspense fallback={routeFallback}>
         {activeTab === 'explore' && (
           <ExploreHomeScreen
             filters={filters}
@@ -674,6 +736,7 @@ export function RootNavigator() {
             }}
           />
         )}
+        </Suspense>
         </motion.div>
       </div>
 

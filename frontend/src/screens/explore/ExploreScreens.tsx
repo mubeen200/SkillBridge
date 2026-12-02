@@ -1347,9 +1347,14 @@ export function SkillDetailScreen({
 
   const handleShareSkill = async () => {
     if (!skill) return;
+    const shareUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}/?skill=${encodeURIComponent(skill.id)}`
+        : undefined;
     const outcome = await shareNative({
       title: `${skill.title} on SkillBridge`,
       text: `Learn "${skill.title}" with ${skill.mentorName} (${skill.durationMins}m · ${formatModeLabel(skill.mode)}) on SkillBridge!`,
+      url: shareUrl,
     });
     if (outcome === 'copied') {
       showToast('Skill link copied to clipboard', 'info');

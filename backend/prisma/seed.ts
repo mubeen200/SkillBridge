@@ -11,9 +11,7 @@ async function main() {
   // 1. Seed 6 diverse HCI personas with real editorial portrait avatars
   const mubeen = await prisma.user.upsert({
     where: { email: 'mubeen@skillbridge.app' },
-    update: {
-      avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=240&q=80',
-    },
+    update: {},
     create: {
       email: 'mubeen@skillbridge.app',
       passwordHash,
@@ -22,7 +20,7 @@ async function main() {
       avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=240&q=80',
       city: 'Lahore',
       isVerified: true,
-      skillCredits: 4,
+      skillCredits: 2,
       languages: ['English', 'Urdu'],
       teachSkills: ['Python', 'Git & GitHub', 'Backend Basics'],
       learnSkills: ['Figma', 'UI Design', 'Acoustic Guitar'],
@@ -32,9 +30,7 @@ async function main() {
 
   const amina = await prisma.user.upsert({
     where: { email: 'amina@skillbridge.app' },
-    update: {
-      avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=240&q=80',
-    },
+    update: {},
     create: {
       email: 'amina@skillbridge.app',
       passwordHash,
@@ -53,9 +49,7 @@ async function main() {
 
   const bilal = await prisma.user.upsert({
     where: { email: 'bilal@skillbridge.app' },
-    update: {
-      avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=240&q=80',
-    },
+    update: {},
     create: {
       email: 'bilal@skillbridge.app',
       passwordHash,
@@ -74,9 +68,7 @@ async function main() {
 
   const sara = await prisma.user.upsert({
     where: { email: 'sara@skillbridge.app' },
-    update: {
-      avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=240&q=80',
-    },
+    update: {},
     create: {
       email: 'sara@skillbridge.app',
       passwordHash,
@@ -97,9 +89,7 @@ async function main() {
 
   const zainab = await prisma.user.upsert({
     where: { email: 'zainab@skillbridge.app' },
-    update: {
-      avatarUrl: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=240&q=80',
-    },
+    update: {},
     create: {
       email: 'zainab@skillbridge.app',
       passwordHash,
@@ -118,9 +108,7 @@ async function main() {
 
   const hassan = await prisma.user.upsert({
     where: { email: 'hassan@skillbridge.app' },
-    update: {
-      avatarUrl: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=240&q=80',
-    },
+    update: {},
     create: {
       email: 'hassan@skillbridge.app',
       passwordHash,
@@ -274,34 +262,41 @@ async function main() {
     const guitarListing = createdByTitle.get('Acoustic Guitar Basics (First 4 Chords)');
     const calligraphyListing = createdByTitle.get('Urdu Calligraphy for Complete Beginners');
 
-    await prisma.bookmark.create({
-      data: { userId: mubeen.id, skillListingId: guitarListing.id },
+    await prisma.bookmark.upsert({
+      where: {
+        userId_skillListingId: { userId: mubeen.id, skillListingId: guitarListing.id },
+      },
+      update: {},
+      create: { userId: mubeen.id, skillListingId: guitarListing.id },
     });
 
-    await prisma.communityRequest.createMany({
-      data: [
-        {
-          learnerId: mubeen.id,
-          wantedSkill: 'Basic Pakistan Sign Language (PSL)',
-          category: 'Languages',
-          offeredSwapSkill: 'Python Programming Basics',
-          mode: SessionMode.ONLINE,
-          languages: ['Urdu', 'English'],
-          accessibilityNeeds: ['Captioned Video', 'Text-Chat Friendly'],
-          notes: 'Would love to learn everyday greetings and polite phrases.',
-        },
-        {
-          learnerId: sara.id,
-          wantedSkill: 'Smartphone Photography & Lighting',
-          category: 'Crafts',
-          offeredSwapSkill: 'Urdu Calligraphy',
-          mode: SessionMode.ONLINE,
-          languages: ['Urdu'],
-          accessibilityNeeds: ['Flexible Pacing'],
-          notes: 'Want to take clear photos of my artwork to share with family.',
-        },
-      ],
-    });
+    const existingRequests = await prisma.communityRequest.count();
+    if (existingRequests === 0) {
+      await prisma.communityRequest.createMany({
+        data: [
+          {
+            learnerId: mubeen.id,
+            wantedSkill: 'Basic Pakistan Sign Language (PSL)',
+            category: 'Languages',
+            offeredSwapSkill: 'Python Programming Basics',
+            mode: SessionMode.ONLINE,
+            languages: ['Urdu', 'English'],
+            accessibilityNeeds: ['Captioned Video', 'Text-Chat Friendly'],
+            notes: 'Would love to learn everyday greetings and polite phrases.',
+          },
+          {
+            learnerId: sara.id,
+            wantedSkill: 'Smartphone Photography & Lighting',
+            category: 'Crafts',
+            offeredSwapSkill: 'Urdu Calligraphy',
+            mode: SessionMode.ONLINE,
+            languages: ['Urdu'],
+            accessibilityNeeds: ['Flexible Pacing'],
+            notes: 'Want to take clear photos of my artwork to share with family.',
+          },
+        ],
+      });
+    }
 
     const upcomingSession = await prisma.session.create({
       data: {
@@ -318,7 +313,7 @@ async function main() {
       },
     });
 
-    await prisma.session.create({
+    const pendingSession = await prisma.session.create({
       data: {
         skillListingId: pythonListing.id,
         mentorId: mubeen.id,
@@ -381,7 +376,7 @@ async function main() {
           userId: mubeen.id,
           type: NotificationType.SESSION_ACCEPTED,
           title: 'Amina Tariq accepted your swap request',
-          body: 'Practical Figma & UI Foundations • Tap to open chat',
+          body: 'Practical Figma & UI Foundations • Tap to open session details',
           referenceId: upcomingSession.id,
           isRead: false,
         },
@@ -390,6 +385,7 @@ async function main() {
           type: NotificationType.SESSION_REQUEST,
           title: 'New skill swap request from Bilal Khan',
           body: 'Python Basics ↔ Acoustic Guitar',
+          referenceId: pendingSession.id,
           isRead: false,
         },
       ],
@@ -412,6 +408,7 @@ async function main() {
     });
 
     await prisma.userBadge.createMany({
+      skipDuplicates: true,
       data: [
         {
           userId: mubeen.id,

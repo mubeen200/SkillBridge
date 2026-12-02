@@ -5,9 +5,9 @@
 ---
 
 ## 1. Base URL & Authentication
-- **Base URL (Local Dev):** `http://localhost:3000/api`
-  *(On a physical phone via Expo Go, replace `localhost` with your PC's LAN IP, e.g., `http://192.168.x.x:3000/api`)*
-- **Swagger Interactive Docs:** `http://localhost:3000/api/docs`
+- **Base URL (Local Dev):** `http://localhost:4000/api`
+  *(Vite dev & preview proxy `/api` → `http://localhost:4000`; on native Capacitor builds set `VITE_API_BASE_URL` to your LAN IP or deployed URL, e.g., `http://192.168.x.x:4000/api`)*
+- **Swagger Interactive Docs:** `http://localhost:4000/api/docs`
 - **Auth Header (for protected routes):**
   ```http
   Authorization: Bearer <accessToken>
@@ -41,7 +41,7 @@
 | `PATCH` | `/users/me` | JWT | 2, 7, 23 | `{ fullName?, bio?, avatarUrl?, city?, languages?, teachSkills?, learnSkills? }` |
 | `PATCH` | `/users/me/accessibility` | JWT | 24, 28 | `{ highContrast?, textScale?, reduceMotion?, appLanguage?, defaultCommPrefs? }` |
 | `GET` | `/users/me/credits` | JWT | 31 | Returns `{ availableCredits, totalEarned, totalSpent, badges, history }` |
-| `GET` | `/users/:id` | Public | 9 | Public mentor profile with active listings, reviews, badges & stats |
+| `GET` | `/users/:id` | Public / Optional JWT | 9 | Public mentor profile (`user` without private fields, `listings`, `reviews`, `badges`; respects mutual blocks) |
 
 ### Skills & Bookmarks (`/api/skills`)
 | Method | Endpoint | Auth | Screens | Request Body / Query Params |
@@ -57,9 +57,9 @@
 ### Community Requests (`/api/requests`)
 | Method | Endpoint | Auth | Screens | Request Body / Notes |
 | :--- | :--- | :---: | :---: | :--- |
-| `GET` | `/requests` | Public | 27 | Lists open community skill requests |
+| `GET` | `/requests` | Public / Optional JWT | 27 | Lists open community skill requests (excludes blocked users) |
 | `POST` | `/requests` | JWT | 27 | `{ wantedSkill, category?, offeredSwapSkill?, mode?, languages?, accessibilityNeeds?, notes? }` |
-| `PATCH` | `/requests/:id/status` | JWT | 27 | `{ status: "OPEN" \| "MATCHED" \| "CLOSED" }` |
+| `PATCH` | `/requests/:id/status` | JWT | 27 | `{ status: "OPEN" \| "MATCHED" \| "CLOSED" }` — authenticated mentors can claim `OPEN → MATCHED` (notifies requester); other changes require requester ownership |
 
 ### Sessions & 1-on-1 Swaps (`/api/sessions`)
 | Method | Endpoint | Auth | Screens | Request Body / Notes |
@@ -104,6 +104,8 @@
 ### Community Circles / Group Workshops (`/api/workshops`)
 | Method | Endpoint | Auth | Screens | Request Body / Notes |
 | :--- | :--- | :---: | :---: | :--- |
-| `GET` | `/workshops` | Public / Optional JWT | 3 | Lists upcoming small-group Community Circles with `seatsTaken`, `maxSeats`, `isJoined` |
-| `POST` | `/workshops` | JWT | — | `{ title, category, description, scheduledAt, durationMins?, mode?, maxSeats?, languages?, accessibilityTags? }` |
-| `POST` | `/workshops/:id/rsvp` | JWT | 3 | 1-tap RSVP toggle → `{ joined: boolean, seatsTaken: number }` |
+| `GET` | `/workshops` | Public / Optional JWT | 3 | Lists upcoming small-group Community Circles with `seatsTaken`, `maxSeats`, `isJoined` (excludes blocked hosts) |
+| `POST` | `/workshops` | JWT | 3 | `{ title, category, description, scheduledAt, durationMins?, mode?, maxSeats?, languages?, accessibilityTags? }` |
+| `PATCH` | `/workshops/:id` | JWT | 3 | Host updates circle details/schedule (notifies RSVP'd attendees on schedule change) |
+| `DELETE` | `/workshops/:id` | JWT | 3 | Host deletes circle (notifies RSVP'd attendees) |
+| `POST` | `/workshops/:id/rsvp` | JWT | 3 | Transactional 1-tap RSVP toggle → `{ joined: boolean, seatsTaken: number }` |
