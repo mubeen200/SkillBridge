@@ -91,7 +91,77 @@ export function CommunityCirclesScreen({
   const [sortBy, setSortBy] = useState<CircleSortOption>('soonest');
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const sortMenuRef = useRef<HTMLDivElement | null>(null);
+  const sortListRef = useRef<HTMLDivElement | null>(null);
+  const sortLastHapticIdxRef = useRef<number>(-1);
+  const [sortDragging, setSortDragging] = useState(false);
+  const [sortDragPct, setSortDragPct] = useState(0);
+  const [sortHoverIdx, setSortHoverIdx] = useState<number | null>(null);
   const [search, setSearch] = useState('');
+
+  const activeSortIndex = Math.max(
+    0,
+    SORT_OPTIONS.findIndex((o) => o.id === sortBy),
+  );
+  const visualSortIndex = sortHoverIdx !== null ? sortHoverIdx : activeSortIndex;
+
+  const computeSortFromClientY = (clientY: number) => {
+    const rect = sortListRef.current?.getBoundingClientRect();
+    if (!rect || rect.height <= 0) return { pct: activeSortIndex * 100, idx: activeSortIndex };
+    const slotH = rect.height / SORT_OPTIONS.length;
+    const relY = clientY - rect.top;
+    const clampedCenter = Math.max(slotH / 2, Math.min(rect.height - slotH / 2, relY));
+    const topPx = clampedCenter - slotH / 2;
+    const pct = (topPx / slotH) * 100;
+    const idx = Math.max(0, Math.min(SORT_OPTIONS.length - 1, Math.floor(relY / slotH)));
+    return { pct, idx };
+  };
+
+  const handleSortPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore WebKit synthetic pointer capture errors
+    }
+    const { pct, idx } = computeSortFromClientY(e.clientY);
+    setSortDragPct(pct);
+    setSortHoverIdx(idx);
+    sortLastHapticIdxRef.current = idx;
+    setSortDragging(true);
+  };
+
+  const handleSortPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!sortDragging) return;
+    const { pct, idx } = computeSortFromClientY(e.clientY);
+    setSortDragPct(pct);
+    setSortHoverIdx(idx);
+    if (idx !== sortLastHapticIdxRef.current) {
+      sortLastHapticIdxRef.current = idx;
+      hapticSelection();
+    }
+  };
+
+  const finishSortDrag = (e: React.PointerEvent<HTMLDivElement>, commit: boolean) => {
+    if (!sortDragging) return;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore WebKit pointer capture release errors
+    }
+    const { idx } = computeSortFromClientY(e.clientY);
+    setSortDragging(false);
+    setSortHoverIdx(null);
+    if (commit) {
+      const target = SORT_OPTIONS[idx];
+      if (target) {
+        hapticLight();
+        setSortBy(target.id);
+        setSortMenuOpen(false);
+      }
+    }
+  };
 
   useEffect(() => {
     if (!sortMenuOpen) return;
@@ -453,61 +523,123 @@ export function CommunityCirclesScreen({
                   >
                     Sort circles by
                   </div>
-                  {SORT_OPTIONS.map((opt) => {
-                    const active = opt.id === sortBy;
-                    const OptIcon = opt.icon;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        role="option"
-                        aria-selected={active}
-                        onClick={() => {
-                          hapticSelection();
-                          setSortBy(opt.id);
-                          setSortMenuOpen(false);
-                        }}
-                        className="w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-left cursor-pointer transition-colors"
-                        style={{
-                          backgroundColor: active
-                            ? isHC
-                              ? theme.brandPrimary
-                              : theme.brandPrimarySoft
-                            : 'transparent',
-                          color: active
-                            ? isHC
-                              ? '#FFFFFF'
-                              : theme.brandPrimary
-                            : theme.inkPrimary,
-                        }}
-                      >
-                        <OptIcon size={16} />
-                        <div className="flex-1 min-w-0">
-                          <div
-                            className="font-semibold leading-tight"
-                            style={{ fontSize: `${scaled(13.5)}px` }}
-                          >
-                            {opt.label}
+                  <div
+                    ref={sortListRef}
+                    onPointerDown={handleSortPointerDown}
+                    onPointerMove={handleSortPointerMove}
+                    onPointerUp={(e) => finishSortDrag(e, true)}
+                    onPointerCancel={(e) => finishSortDrag(e, false)}
+                    onContextMenu={(e) => e.preventDefault()}
+                    className="relative flex flex-col select-none touch-none cursor-grab active:cursor-grabbing"
+                    style={{
+                      touchAction: 'none',
+                      userSelect: 'none',
+                      WebkitUserSelect: 'none',
+                      WebkitTouchCallout: 'none',
+                    }}
+                  >
+                    {/* Gliding vertical highlight pill */}
+                    <motion.span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-0 left-0 right-0 rounded-xl"
+                      style={{
+                        height: `${100 / SORT_OPTIONS.length}%`,
+                        backgroundColor: isHC ? theme.brandPrimary : theme.brandPrimarySoft,
+                        border: isHC
+                          ? '2px solid #000000'
+                          : '1px solid rgba(255, 255, 255, 0.16)',
+                      }}
+                      animate={
+                        sortDragging
+                          ? {
+                              y: `${sortDragPct}%`,
+                              scaleX: settings.reduceMotion ? 1 : 1.02,
+                              scaleY: settings.reduceMotion ? 1 : 1.03,
+                            }
+                          : {
+                              y: `${activeSortIndex * 100}%`,
+                              scaleX: 1,
+                              scaleY: 1,
+                            }
+                      }
+                      transition={
+                        sortDragging
+                          ? { type: 'spring', stiffness: 760, damping: 44, mass: 0.4 }
+                          : settings.reduceMotion
+                            ? { duration: 0 }
+                            : { type: 'spring', stiffness: 460, damping: 32, mass: 0.7 }
+                      }
+                    />
+
+                    {SORT_OPTIONS.map((opt, idx) => {
+                      const highlighted = visualSortIndex === idx;
+                      const OptIcon = opt.icon;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          role="option"
+                          aria-selected={opt.id === sortBy}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              hapticLight();
+                              setSortBy(opt.id);
+                              setSortMenuOpen(false);
+                            } else if (e.key === 'ArrowDown') {
+                              e.preventDefault();
+                              const next = SORT_OPTIONS[(idx + 1) % SORT_OPTIONS.length];
+                              if (next) {
+                                hapticSelection();
+                                setSortBy(next.id);
+                              }
+                            } else if (e.key === 'ArrowUp') {
+                              e.preventDefault();
+                              const prev =
+                                SORT_OPTIONS[(idx - 1 + SORT_OPTIONS.length) % SORT_OPTIONS.length];
+                              if (prev) {
+                                hapticSelection();
+                                setSortBy(prev.id);
+                              }
+                            }
+                          }}
+                          className="relative z-10 w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-left cursor-pointer transition-colors"
+                          style={{
+                            color: highlighted
+                              ? isHC
+                                ? '#FFFFFF'
+                                : theme.brandPrimary
+                              : theme.inkPrimary,
+                          }}
+                        >
+                          <OptIcon size={16} />
+                          <div className="flex-1 min-w-0">
+                            <div
+                              className="font-semibold leading-tight"
+                              style={{ fontSize: `${scaled(13.5)}px` }}
+                            >
+                              {opt.label}
+                            </div>
+                            <div
+                              className="leading-tight mt-0.5 truncate"
+                              style={{
+                                fontSize: `${scaled(11)}px`,
+                                color: highlighted
+                                  ? isHC
+                                    ? 'rgba(255,255,255,0.85)'
+                                    : theme.brandPrimary
+                                  : theme.inkSecondary,
+                                opacity: highlighted ? 0.9 : 1,
+                              }}
+                            >
+                              {opt.hint}
+                            </div>
                           </div>
-                          <div
-                            className="leading-tight mt-0.5 truncate"
-                            style={{
-                              fontSize: `${scaled(11)}px`,
-                              color: active
-                                ? isHC
-                                  ? 'rgba(255,255,255,0.85)'
-                                  : theme.brandPrimary
-                                : theme.inkSecondary,
-                              opacity: active ? 0.9 : 1,
-                            }}
-                          >
-                            {opt.hint}
-                          </div>
-                        </div>
-                        {active && <Check size={16} strokeWidth={2.6} aria-hidden="true" />}
-                      </button>
-                    );
-                  })}
+                          {highlighted && <Check size={16} strokeWidth={2.6} aria-hidden="true" />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>
