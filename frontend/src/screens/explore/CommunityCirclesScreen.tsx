@@ -27,9 +27,9 @@ import {
   Avatar,
   EmptyState,
   OfflineBanner,
-  SkillCardSkeleton,
   TopBar,
 } from '../../components/Primitives';
+import { CirclesListSkeleton } from '../../components/PageSkeletons';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -584,10 +584,7 @@ export function CommunityCirclesScreen({
 
         {/* Circle Cards List */}
         {loading ? (
-          <div className="flex flex-col gap-3">
-            <SkillCardSkeleton />
-            <SkillCardSkeleton />
-          </div>
+          <CirclesListSkeleton count={3} />
         ) : visibleCircles.length === 0 ? (
           <EmptyState
             title={

@@ -11,6 +11,11 @@ import {
 import { messagesApi, notificationsApi } from '../../api/endpoints';
 import { ApiError } from '../../api/client';
 import {
+  ChatMessagesSkeleton,
+  InboxRowsSkeleton,
+  NotificationsRowsSkeleton,
+} from '../../components/PageSkeletons';
+import {
   AppButton,
   AppText,
   Avatar,
@@ -109,10 +114,7 @@ export function MessagesInboxScreen({
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-4">
         {loading ? (
-          <div className="flex flex-col gap-3">
-            <div className="sb-card p-4 h-24 animate-pulse" />
-            <div className="sb-card p-4 h-24 animate-pulse" />
-          </div>
+          <InboxRowsSkeleton count={5} />
         ) : filtered.length === 0 ? (
           <EmptyState
             title="No messages yet"
@@ -354,9 +356,7 @@ export function ChatThreadScreen({
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-3 overflow-y-auto">
         {loadError && <OfflineBanner message={loadError} onRetry={() => void loadThread()} />}
         {loading ? (
-          <AppText variant="body" muted>
-            Loading conversation…
-          </AppText>
+          <ChatMessagesSkeleton />
         ) : messages.length === 0 ? (
           <div className="my-auto text-center py-8">
             <AppText variant="body" muted>
@@ -586,7 +586,7 @@ export function NotificationsScreen({
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-6">
         {loadError && <OfflineBanner message={loadError} onRetry={() => void loadNotifications()} />}
         {loading ? (
-          <div className="sb-card p-6 h-40 animate-pulse" />
+          <NotificationsRowsSkeleton count={5} />
         ) : items.length === 0 ? (
           <EmptyState
             title="All caught up"

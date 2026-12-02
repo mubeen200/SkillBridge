@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { reviewsApi, sessionsApi } from '../../api/endpoints';
 import { ApiError, isSimulatedOffline, setSimulatedOffline } from '../../api/client';
+import { SessionsCardsSkeleton } from '../../components/PageSkeletons';
 import {
   AppButton,
   AppText,
@@ -555,10 +556,7 @@ export function MySessionsScreen({
 
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-5">
         {loading ? (
-          <div className="flex flex-col gap-4">
-            <div className="sb-card p-5 h-44 animate-pulse" />
-            <div className="sb-card p-5 h-44 animate-pulse" />
-          </div>
+          <SessionsCardsSkeleton count={3} />
         ) : visibleList.length === 0 ? (
           <EmptyState
             title={

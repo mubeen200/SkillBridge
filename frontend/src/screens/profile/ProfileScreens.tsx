@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { safetyApi, skillsApi, usersApi } from '../../api/endpoints';
 import { ApiError, isSimulatedOffline, setSimulatedOffline } from '../../api/client';
+import { NotificationsRowsSkeleton } from '../../components/PageSkeletons';
 import {
   AppButton,
   AppText,
@@ -1300,7 +1301,14 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
       <TopBar title="Skill Credits & Badges" onBack={onBack} />
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
         {loading ? (
-          <div className="sb-card p-6 h-56 animate-pulse" />
+          <div className="flex flex-col gap-4" aria-busy="true">
+            <div className="sb-card p-6 flex flex-col gap-3">
+              <div className="sb-skeleton h-4 w-32 rounded-md" />
+              <div className="sb-skeleton h-10 w-40 rounded-lg" />
+              <div className="sb-skeleton h-3.5 w-3/4 rounded-md" />
+            </div>
+            <NotificationsRowsSkeleton count={4} />
+          </div>
         ) : !summary ? (
           <OfflineBanner
             message={loadError ?? 'Unable to load skill credits.'}

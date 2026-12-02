@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { messagesApi, notificationsApi, sessionsApi } from '../api/endpoints';
+import { DeferredSkeleton, type PageSkeletonVariant } from '../components/PageSkeletons';
 import { BottomTabBar, type MainTab } from '../components/Primitives';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { useAuth } from '../context/AuthContext';
@@ -271,11 +272,52 @@ export function RootNavigator() {
     }
   };
 
-  const routeFallback = (
-    <div className="min-h-screen flex items-center justify-center p-6">
-      <div className="sb-card p-6 w-full max-w-md h-48 animate-pulse" />
-    </div>
-  );
+  const getRouteSkeletonVariant = (route: ScreenRoute): PageSkeletonVariant => {
+    switch (route.name) {
+      case 'Tabs':
+        if (route.tab === 'sessions') return 'sessions';
+        if (route.tab === 'messages') return 'inbox';
+        if (route.tab === 'profile') return 'profile';
+        return 'explore';
+      case 'SkillDetail':
+        return 'skillDetail';
+      case 'MentorProfile':
+        return 'mentorProfile';
+      case 'CommunityCircles':
+        return 'circles';
+      case 'SessionDetail':
+        return 'sessionDetail';
+      case 'ChatThread':
+        return 'chat';
+      case 'Notifications':
+        return 'notifications';
+      case 'SkillCredits':
+        return 'credits';
+      case 'SavedSkills':
+      case 'Search':
+      case 'CommunityRequests':
+        return 'saved';
+      case 'EditProfile':
+      case 'AccessibilitySettings':
+      case 'SafetyCenter':
+        return 'profile';
+      default:
+        return 'form';
+    }
+  };
+
+  const routeFallback = <DeferredSkeleton variant={getRouteSkeletonVariant(current)} />;
+
+  // Quietly warm lazy tab chunks after initial render so tab switches feel instant
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void import('../screens/sessions/SessionScreens');
+      void import('../screens/messages/MessageScreens');
+      void import('../screens/profile/ProfileScreens');
+      void import('../screens/explore/CommunityCirclesScreen');
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (current.name !== 'Splash' || !splashElapsed || !authReady) return;
