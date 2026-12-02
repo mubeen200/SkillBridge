@@ -16,43 +16,46 @@ Apply these rules in **Google Stitch prompts**, **Figma cleanup**, and **React N
 
 ---
 
-## 2. Visual Direction: "Warm Community Craft"
-SkillBridge is about real neighbors and peers sharing real skills—so it should feel **warm, tactile, trustworthy, and calm**, not like a cold crypto or SaaS dashboard.
+## 2. Visual Direction: "iOS Porcelain" + Warm Obsidian Dark + WCAG AAA Contrast
+SkillBridge pairs crisp, calm **iOS Porcelain** surfaces with deep teal and coral accents so community skill listings feel tactile, modern, and effortless to scan across Light, Dark, and High-Contrast modes.
 
-### Color Tokens (Default Light Theme)
-| Token | Hex | Usage |
+### Color Tokens (Default Light Theme — iOS Porcelain)
+| Token | Hex / Value | Usage |
 | :--- | :--- | :--- |
-| `bg.canvas` | `#FAF8F5` | Warm alabaster screen background (reduces harsh glare) |
-| `bg.surface` | `#FFFFFF` | Primary cards, inputs, bottom nav bar |
-| `bg.subtle` | `#F2EFE9` | Unselected chips, secondary surfaces, chat received bubbles |
-| `border.hairline` | `#E6E1D8` | Crisp `1px` borders (instead of heavy drop shadows) |
-| `ink.primary` | `#1C1917` | Warm charcoal headings & primary body text |
-| `ink.secondary` | `#57534E` | Metadata, subtitles, timestamps |
-| `brand.primary` | `#115E59` | Deep forest teal — primary buttons, active tabs, links |
-| `brand.primarySoft` | `#E6F4F1` | Soft teal tint for selected chips & subtle highlights |
-| `brand.accent` | `#C2593F` | Warm terracotta — "Propose Swap" highlight, mentor badges |
+| `bg.canvas` | `#F5F6F8` | Crisp porcelain screen background |
+| `bg.surface` | `#FFFFFF` | Primary cards, modals, elevated controls |
+| `bg.subtle` | `#ECEEF2` | Soft-filled inputs, unselected chips, received chat bubbles |
+| `border.hairline` | `rgba(15, 23, 42, 0.08)` | Subtle `1px` structural hairline borders |
+| `ink.primary` | `#0F172A` | Deep slate headings & primary body text |
+| `ink.secondary` | `#64748B` | Metadata, subtitles, timestamps |
+| `brand.primary` | `#0A6C67` | Deep forest teal — primary buttons, active tabs, links |
+| `brand.primarySoft` | `#E6F5F3` | Soft teal tint for selected chips & subtle highlights |
+| `brand.accent` | `#E45745` | Coral terracotta — "Propose Swap" highlight, mentor badges |
 | `status.success` | `#15803D` | Accepted / Completed (always paired with `✓` icon + text) |
 | `status.warning` | `#B45309` | Pending (always paired with `⏱` icon + text) |
-| `status.danger` | `#B91C1C` | Declined / Cancel / Report (always paired with `✕` icon + text) |
+| `status.danger` | `#DC2626` | Declined / Cancel / Report (always paired with `✕` icon + text) |
 
-### High-Contrast Accessibility Theme (In-App Toggle)
-- `bg.canvas`: `#FFFFFF`, `bg.surface`: `#FFFFFF`, `border.hairline`: `#1C1917` (`2px`), `ink.primary`: `#000000`, `brand.primary`: `#0B4642` (contrast > 10:1).
+### Dark Theme (Warm Obsidian)
+- `bg.canvas`: `#0D0F0E`, `bg.surface`: `#161918`, `bg.subtle`: `#202523`, `border.hairline`: `rgba(255, 255, 255, 0.09)`, `ink.primary`: `#F8FAFC`, `ink.secondary`: `#94A3B8`, `brand.primary`: `#14B8A6`, `brand.accent`: `#F06A57`.
+
+### High-Contrast Accessibility Theme (In-App Toggle — WCAG AAA)
+- `bg.canvas`: `#FFFFFF`, `bg.surface`: `#FFFFFF`, `border.hairline`: `#000000` (`2px`), `ink.primary`: `#000000`, `brand.primary`: `#0B4642` (contrast > 10:1), zero shadows or blur.
 
 ### Typography
-- **Headings / Display:** `Fraunces` (semi-bold, warm editorial personality) *or* `Plus Jakarta Sans` (Bold)
-- **Body / UI:** `Plus Jakarta Sans` (Regular 400, Medium 500, SemiBold 600)
+- **Brand Wordmark:** `Fraunces` (semi-bold, warm editorial personality)
+- **Headings & UI:** `Plus Jakarta Sans` (Regular 400, Medium 500, SemiBold 600, Bold 700)
 - **Scale:**
   - Screen Title: `24px` Bold
   - Section Header: `18px` SemiBold
   - Card Title: `16px` SemiBold
   - Body: `15px` Regular (`1.45` line-height)
   - Caption / Meta: `13px` Medium (never smaller than `12px`)
-- **Large Text Accessibility Mode:** Multiplies all sizes by `1.2x`.
+- **Large Text Accessibility Mode:** Scales all typography by `1.0x`, `1.2x`, or `1.4x`.
 
 ### Layout & Components
 - **Mobile Frame:** `390 × 844` (standard mobile viewport)
-- **Corner Radius:** `12px` for cards & inputs, `999px` (pill) for chips & primary buttons
-- **Elevation:** Flat `1px` warm border (`#E6E1D8`) + ultra-subtle shadow only on floating primary actions
+- **Corner Radius:** `20px` for cards, `14px` for inputs, `999px` (pill) for chips & primary buttons (`10px` in High-Contrast mode)
+- **Elevation:** Soft hairline border + subtle Porcelain card shadow (disabled in High-Contrast mode)
 - **Bottom Navigation Bar (4 Tabs, Icons + Labels):**
   1. **Explore** (Home Feed & Discovery)
   2. **Sessions** (Pending, Upcoming, Completed)

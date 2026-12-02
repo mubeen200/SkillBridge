@@ -137,8 +137,11 @@ export function MessagesInboxScreen({
                   <Avatar src={conv.otherUser.avatarUrl} name={conv.otherUser.fullName} size={50} />
                   {conv.unreadCount > 0 && (
                     <span
-                      className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-white"
-                      style={{ backgroundColor: theme.brandAccent }}
+                      className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2"
+                      style={{
+                        backgroundColor: theme.brandAccent,
+                        borderColor: theme.brandPrimarySoft,
+                      }}
                       aria-hidden="true"
                     />
                   )}
@@ -155,8 +158,8 @@ export function MessagesInboxScreen({
 
                   {conv.session && (
                     <span
-                      className="text-xs font-semibold truncate"
-                      style={{ color: theme.brandPrimary }}
+                      className="font-semibold truncate"
+                      style={{ color: theme.brandPrimary, fontSize: `${scaled(12.5)}px` }}
                     >
                       {conv.session.skillTitle}
                     </span>
@@ -387,7 +390,7 @@ export function ChatThreadScreen({
                 >
                   {msg.body}
                 </div>
-                <span className="mt-1 px-1.5" style={{ fontSize: `${scaled(11)}px`, color: theme.inkSecondary }}>
+                <span className="mt-1 px-1.5" style={{ fontSize: `${scaled(12)}px`, color: theme.inkSecondary }}>
                   {formatRelativeTime(msg.createdAt)}
                 </span>
               </div>
@@ -412,7 +415,7 @@ export function ChatThreadScreen({
                 key={chip}
                 type="button"
                 onClick={() => setDraft(chip)}
-                className="sb-pressable shrink-0 px-3 py-1.5 rounded-full font-medium whitespace-nowrap cursor-pointer"
+                className="sb-pressable shrink-0 min-h-[40px] px-3.5 rounded-full font-medium whitespace-nowrap cursor-pointer"
                 style={{
                   backgroundColor: theme.bgSubtle,
                   color: theme.inkPrimary,
@@ -458,15 +461,20 @@ export function NotificationsScreen({
   onCountChanged: (unreadCount: number) => void;
 }) {
   const { theme, scaled } = useAccessibility();
+  const { showToast } = useToast();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadNotifications = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await notificationsApi.list();
       setItems(res.items);
       onCountChanged(res.unreadCount);
+    } catch (err) {
+      setLoadError(err instanceof ApiError ? err.message : 'Unable to load notifications.');
     } finally {
       setLoading(false);
     }
@@ -477,16 +485,24 @@ export function NotificationsScreen({
   }, [loadNotifications]);
 
   const handleMarkAll = async () => {
-    const res = await notificationsApi.markAllRead();
-    setItems((prev) => prev.map((i) => ({ ...i, read: true })));
-    onCountChanged(res.unreadCount);
+    try {
+      const res = await notificationsApi.markAllRead();
+      setItems((prev) => prev.map((i) => ({ ...i, read: true })));
+      onCountChanged(res.unreadCount);
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to mark notifications read.', 'error');
+    }
   };
 
   const handleTap = async (item: NotificationItem) => {
     if (!item.read) {
-      const res = await notificationsApi.markRead(item.id);
-      setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, read: true } : i)));
-      onCountChanged(res.unreadCount);
+      try {
+        const res = await notificationsApi.markRead(item.id);
+        setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, read: true } : i)));
+        onCountChanged(res.unreadCount);
+      } catch {
+        // Navigate even if mark-read fails transiently
+      }
     }
     onNavigateFromNotification(item);
   };
@@ -568,6 +584,7 @@ export function NotificationsScreen({
       />
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-6">
+        {loadError && <OfflineBanner message={loadError} onRetry={() => void loadNotifications()} />}
         {loading ? (
           <div className="sb-card p-6 h-40 animate-pulse" />
         ) : items.length === 0 ? (

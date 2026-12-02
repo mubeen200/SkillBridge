@@ -633,6 +633,10 @@ export function RootNavigator() {
             onOpenNotifications={() =>
               requireAuth(() => push({ name: 'Notifications' }), 'Sign in to view notifications')
             }
+            onRequireAuth={(reason) => {
+              showToast(reason, 'info');
+              push({ name: 'SignIn' });
+            }}
             unreadNotifications={unreadNotifications}
           />
         )}

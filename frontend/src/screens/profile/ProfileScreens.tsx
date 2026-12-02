@@ -40,6 +40,10 @@ import { SkillCard } from '../../components/SkillCard';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import {
+  ACCESSIBILITY_OPTIONS as DEFAULT_A11Y_PREFS,
+  LANGUAGES as APP_LANGUAGES,
+} from '../../constants/catalog';
 import type {
   AppearanceMode,
   BlockedUser,
@@ -62,14 +66,19 @@ export function SavedSkillsScreen({
   onExplore: () => void;
 }) {
   const { theme } = useAccessibility();
+  const { showToast } = useToast();
   const [saved, setSaved] = useState<SkillListing[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadSaved = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const list = await skillsApi.getMyBookmarks();
       setSaved(list);
+    } catch (err) {
+      setLoadError(err instanceof ApiError ? err.message : 'Unable to load saved skills.');
     } finally {
       setLoading(false);
     }
@@ -80,14 +89,20 @@ export function SavedSkillsScreen({
   }, [loadSaved]);
 
   const handleToggleBookmark = async (skillId: string) => {
-    await skillsApi.toggleBookmark(skillId);
-    setSaved((prev) => prev.filter((s) => s.id !== skillId));
+    try {
+      await skillsApi.toggleBookmark(skillId);
+      setSaved((prev) => prev.filter((s) => s.id !== skillId));
+      showToast('Removed from saved skills', 'info');
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to update bookmark.', 'error');
+    }
   };
 
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar title="Saved Skills" onBack={onBack} />
-      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-5">
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-4">
+        {loadError && <OfflineBanner message={loadError} onRetry={() => void loadSaved()} />}
         {loading ? (
           <div className="sb-card p-6 h-44 animate-pulse" />
         ) : saved.length === 0 ? (
@@ -155,24 +170,24 @@ export function MyProfileScreen({
       label: 'Edit Profile & Manage My Listings',
       sub: 'Update bio, languages, and active skills',
       icon: Edit3,
-      bg: '#E6F4F1',
-      fg: '#115E59',
+      bg: '#E6F5F3',
+      fg: '#0A6C67',
       onClick: onOpenEditProfile,
     },
     {
       label: 'Saved Skills',
       sub: 'Your bookmarked mentors & sessions',
       icon: Bookmark,
-      bg: '#FFEDE9',
-      fg: '#C2593F',
+      bg: '#FEF0EE',
+      fg: '#E45745',
       onClick: onOpenSavedSkills,
     },
     {
       label: 'My Community Circles',
       sub: 'View joined groups, host or edit circles',
       icon: Users,
-      bg: '#EDE9FE',
-      fg: '#6D28D9',
+      bg: '#E6F5F3',
+      fg: '#0A6C67',
       onClick: onOpenCommunityCircles,
     },
     {
@@ -195,8 +210,8 @@ export function MyProfileScreen({
       label: 'Safety, Report & Blocked Users',
       sub: 'Privacy controls and community guidelines',
       icon: Shield,
-      bg: '#F2EFE9',
-      fg: '#1C1917',
+      bg: '#ECEEF2',
+      fg: '#0F172A',
       onClick: onOpenSafety,
     },
   ];
@@ -336,27 +351,30 @@ export function MyProfileScreen({
           onClick={onOpenCredits}
           className="sb-card sb-card-interactive p-5 flex items-center justify-between gap-4 text-left cursor-pointer"
           style={{
-            backgroundColor: isHC ? '#FFFFFF' : isDark ? '#0F4C47' : theme.brandPrimary,
+            backgroundColor: isHC ? '#FFFFFF' : isDark ? '#112C29' : theme.brandPrimary,
             color: isHC ? '#000000' : '#FFFFFF',
             border: isHC
-              ? '2px solid #1C1917'
+              ? `2px solid ${theme.borderHairline}`
               : isDark
                 ? '1px solid rgba(20, 184, 166, 0.35)'
-                : '1px solid #0D4B47',
+                : `1px solid ${theme.brandPrimaryHover}`,
           }}
         >
           <div className="flex items-center gap-3.5 min-w-0">
             <div
               className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
               style={{
-                backgroundColor: isHC ? '#E6F4F1' : 'rgba(255,255,255,0.16)',
+                backgroundColor: isHC ? theme.brandPrimarySoft : 'rgba(255,255,255,0.16)',
                 color: isHC ? '#000000' : '#FFFFFF',
               }}
             >
               <Coins size={24} aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-semibold uppercase tracking-wider opacity-80">
+              <div
+                className="font-semibold uppercase tracking-wider opacity-85"
+                style={{ fontSize: `${scaled(12)}px` }}
+              >
                 Skill Credits Balance
               </div>
               <div
@@ -365,7 +383,7 @@ export function MyProfileScreen({
               >
                 {user.availableCredits} Credits Available
               </div>
-              <div className="text-xs opacity-85 truncate mt-0.5">
+              <div className="opacity-85 truncate mt-0.5" style={{ fontSize: `${scaled(12.5)}px` }}>
                 View community impact &amp; earned badges
               </div>
             </div>
@@ -393,7 +411,7 @@ export function MyProfileScreen({
                     style={{
                       backgroundColor: isHC ? '#FFFFFF' : isDark ? theme.bgSubtle : row.bg,
                       color: isHC ? '#000000' : isDark ? theme.brandPrimary : row.fg,
-                      border: isHC ? '2px solid #1C1917' : 'none',
+                      border: isHC ? `2px solid ${theme.borderHairline}` : 'none',
                     }}
                   >
                     <Icon size={20} aria-hidden="true" />
@@ -437,16 +455,22 @@ export function EditProfileScreen({
 
   const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [city, setCity] = useState(user?.city ?? '');
+  const { showToast } = useToast();
   const [bio, setBio] = useState(user?.bio ?? '');
   const [languagesText, setLanguagesText] = useState(user?.languages.join(', ') ?? 'English');
   const [myListings, setMyListings] = useState<SkillListing[]>([]);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
-    const res = await usersApi.getMe();
-    setMyListings(res.skillListings);
-  }, []);
+    try {
+      const res = await usersApi.getMe();
+      setMyListings(res.skillListings);
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to load your listings.', 'error');
+    }
+  }, [showToast]);
 
   useEffect(() => {
     void loadData();
@@ -469,19 +493,44 @@ export function EditProfileScreen({
       });
       updateUserLocal(res.user);
       setSavedNotice(true);
+      showToast('Profile saved!', 'success');
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to save profile.', 'error');
     } finally {
       setSaving(false);
     }
   };
 
   const handleToggleActive = async (listing: SkillListing) => {
-    const updated = await skillsApi.update(listing.id, { isActive: !listing.isActive });
-    setMyListings((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+    try {
+      const updated = await skillsApi.update(listing.id, { isActive: !listing.isActive });
+      setMyListings((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      showToast(updated.isActive ? 'Listing resumed in Explore' : 'Listing paused', 'info');
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to update listing.', 'error');
+    }
   };
 
   const handleDelete = async (listingId: string) => {
-    await skillsApi.remove(listingId);
-    setMyListings((prev) => prev.filter((item) => item.id !== listingId));
+    try {
+      const res = (await skillsApi.remove(listingId)) as {
+        deleted?: boolean;
+        archived?: boolean;
+        message?: string;
+      };
+      setConfirmDeleteId(null);
+      if (res?.archived) {
+        setMyListings((prev) =>
+          prev.map((item) => (item.id === listingId ? { ...item, isActive: false } : item)),
+        );
+        showToast(res.message ?? 'Listing paused to preserve session history.', 'info');
+      } else {
+        setMyListings((prev) => prev.filter((item) => item.id !== listingId));
+        showToast('Skill listing deleted.', 'info');
+      }
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to delete listing.', 'error');
+    }
   };
 
   return (
@@ -600,16 +649,21 @@ export function EditProfileScreen({
                     </AppText>
                   </div>
 
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex items-center gap-3 shrink-0 flex-wrap">
                     <div className="flex items-center gap-2">
                       <span
-                        className="font-semibold"
+                        className="inline-flex items-center gap-1 font-semibold"
                         style={{
                           fontSize: `${scaled(12.5)}px`,
                           color: listing.isActive ? theme.statusSuccess : theme.inkSecondary,
                         }}
                       >
-                        {listing.isActive ? 'Active' : 'Paused'}
+                        {listing.isActive ? (
+                          <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+                        ) : (
+                          <span aria-hidden="true">⏸</span>
+                        )}
+                        <span>{listing.isActive ? 'Active' : 'Paused'}</span>
                       </span>
                       <IOSSwitch
                         checked={listing.isActive}
@@ -617,18 +671,47 @@ export function EditProfileScreen({
                         ariaLabel={`Toggle ${listing.title} active status`}
                       />
                     </div>
-                    <button
-                      type="button"
-                      aria-label={`Delete ${listing.title}`}
-                      onClick={() => handleDelete(listing.id)}
-                      className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl cursor-pointer"
-                      style={{
-                        color: theme.statusDanger,
-                        border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-                      }}
-                    >
-                      <Trash2 size={18} />
-                    </button>
+                    {confirmDeleteId === listing.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleDelete(listing.id)}
+                          className="min-h-[44px] px-3 rounded-xl font-semibold cursor-pointer"
+                          style={{
+                            backgroundColor: theme.statusDanger,
+                            color: '#FFFFFF',
+                            fontSize: `${scaled(12.5)}px`,
+                          }}
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="min-h-[44px] px-3 rounded-xl font-semibold cursor-pointer"
+                          style={{
+                            backgroundColor: theme.bgSubtle,
+                            color: theme.inkPrimary,
+                            fontSize: `${scaled(12.5)}px`,
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        aria-label={`Delete ${listing.title}`}
+                        onClick={() => setConfirmDeleteId(listing.id)}
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl cursor-pointer"
+                        style={{
+                          color: theme.statusDanger,
+                          border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+                        }}
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -647,15 +730,6 @@ const TEXT_SCALES: { value: TextScale; label: string; sample: string }[] = [
   { value: 1.0, label: 'Standard (1.0x)', sample: 'Aa' },
   { value: 1.2, label: 'Large (1.2x)', sample: 'Aa' },
   { value: 1.4, label: 'Extra Large (1.4x)', sample: 'Aa' },
-];
-
-const APP_LANGUAGES = ['English', 'Urdu', 'Arabic', 'Spanish', 'French'];
-const DEFAULT_A11Y_PREFS = [
-  'Captioned Video',
-  'Text-Chat Friendly',
-  'Flexible Pacing',
-  'Screen-Reader Friendly',
-  'Audio-Only Option',
 ];
 
 export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) {
@@ -679,6 +753,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
     previewBg: string;
     previewCard: string;
     previewAccent: string;
+    previewInk: string;
   }[] = [
     {
       mode: 'light',
@@ -688,15 +763,17 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
       previewBg: '#F5F6F8',
       previewCard: '#FFFFFF',
       previewAccent: '#0A6C67',
+      previewInk: '#0F172A',
     },
     {
       mode: 'dark',
       label: 'Dark',
       desc: 'Warm Obsidian',
       icon: Moon,
-      previewBg: '#111312',
-      previewCard: '#1A1D1C',
+      previewBg: '#0D0F0E',
+      previewCard: '#161918',
       previewAccent: '#14B8A6',
+      previewInk: '#F8FAFC',
     },
     {
       mode: 'high-contrast',
@@ -706,6 +783,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
       previewBg: '#FFFFFF',
       previewCard: '#FFFFFF',
       previewAccent: '#0B4642',
+      previewInk: '#000000',
     },
   ];
 
@@ -725,8 +803,8 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
                 appearance === 'high-contrast'
                   ? 'WCAG AAA'
                   : appearance === 'dark'
-                    ? 'Dark Mode'
-                    : 'Warm Light'
+                    ? 'Warm Obsidian'
+                    : 'iOS Porcelain'
               }
             />
           </div>
@@ -734,10 +812,15 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
             Conversational Arabic for Beginners
           </AppText>
           <AppText variant="body" muted>
-            See how SkillBridge typography, surfaces, borders, and contrast adapt live across all 32 screens.
+            See how SkillBridge typography, surfaces, borders, and contrast adapt live across all screens.
           </AppText>
           <div className="pt-1">
-            <AppButton fullWidth onClick={() => undefined}>
+            <AppButton
+              fullWidth
+              onClick={() =>
+                showToast('Preview looks great! Your display preferences apply live everywhere.', 'info')
+              }
+            >
               Sample Primary Action
             </AppButton>
           </div>
@@ -750,7 +833,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
               Appearance
             </AppText>
             <AppText variant="caption" muted>
-              Choose Warm Light, Obsidian Dark, or WCAG AAA High-Contrast.
+              Choose iOS Porcelain, Warm Obsidian Dark, or WCAG AAA High-Contrast.
             </AppText>
           </div>
           <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="App appearance">
@@ -765,7 +848,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
                   aria-checked={selected}
                   onClick={() => {
                     void setAppearance(opt.mode);
-                    showToast(`Switched to ${opt.label} appearance`, 'info');
+                    showToast(`Switched to ${opt.desc} appearance`, 'info');
                   }}
                   className="sb-pressable flex flex-col items-center gap-2 p-2.5 rounded-2xl cursor-pointer text-center"
                   style={{
@@ -781,7 +864,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
                       border: opt.mode === 'high-contrast' ? '2px solid #000000' : '1px solid rgba(128,128,128,0.2)',
                     }}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between" style={{ color: opt.previewInk }}>
                       <span className="w-7 h-1.5 rounded-full" style={{ backgroundColor: opt.previewAccent }} />
                       <Icon size={12} />
                     </div>
@@ -797,7 +880,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
                     <span className="font-semibold leading-tight" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
                       {opt.label}
                     </span>
-                    <span className="leading-tight" style={{ fontSize: `${scaled(11)}px`, color: theme.inkSecondary }}>
+                    <span className="leading-tight" style={{ fontSize: `${scaled(12)}px`, color: theme.inkSecondary }}>
                       {opt.desc}
                     </span>
                   </div>
@@ -863,9 +946,9 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
         <section className="sb-card p-5 flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <AppText variant="cardTitle" as="h2">
-              Preferred App Language
+              Preferred Learning &amp; Mentor Language
             </AppText>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Preferred app language">
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Preferred learning language">
               {APP_LANGUAGES.map((lang) => {
                 const selected = settings.appLanguage === lang;
                 return (
@@ -875,7 +958,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
                     role="radio"
                     aria-checked={selected}
                     onClick={() => void updateSettings({ appLanguage: lang })}
-                    className="sb-pressable inline-flex items-center gap-1.5 min-h-[42px] px-4 rounded-full font-semibold cursor-pointer"
+                    className="sb-pressable inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
                     style={{
                       backgroundColor: selected ? theme.brandPrimary : theme.bgCanvas,
                       color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
@@ -907,7 +990,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
                     type="button"
                     aria-pressed={selected}
                     onClick={() => togglePref(pref)}
-                    className="sb-pressable inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-full font-medium cursor-pointer"
+                    className="sb-pressable inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full font-medium cursor-pointer"
                     style={{
                       backgroundColor: selected ? theme.brandPrimary : theme.bgCanvas,
                       color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
@@ -978,6 +1061,7 @@ export function SafetyCenterScreen({
   onBack: () => void;
 }) {
   const { theme, scaled } = useAccessibility();
+  const { showToast } = useToast();
   const [blocks, setBlocks] = useState<BlockedUser[]>([]);
   const [reason, setReason] = useState(REPORT_REASONS[0]);
   const [details, setDetails] = useState('');
@@ -986,9 +1070,13 @@ export function SafetyCenterScreen({
   const [submitting, setSubmitting] = useState(false);
 
   const loadBlocks = useCallback(async () => {
-    const list = await safetyApi.getBlocks();
-    setBlocks(list);
-  }, []);
+    try {
+      const list = await safetyApi.getBlocks();
+      setBlocks(list);
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to load blocked users.', 'error');
+    }
+  }, [showToast]);
 
   useEffect(() => {
     void loadBlocks();
@@ -1006,15 +1094,23 @@ export function SafetyCenterScreen({
         alsoBlock,
       });
       setSubmitted(true);
+      showToast('Report submitted privately.', 'success');
       await loadBlocks();
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to submit report.', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleUnblock = async (uid: string) => {
-    await safetyApi.unblockUser(uid);
-    setBlocks((prev) => prev.filter((b) => b.id !== uid));
+    try {
+      await safetyApi.unblockUser(uid);
+      setBlocks((prev) => prev.filter((b) => b.id !== uid));
+      showToast('Member unblocked.', 'info');
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to unblock user.', 'error');
+    }
   };
 
   return (
@@ -1115,12 +1211,15 @@ export function SafetyCenterScreen({
               You have not blocked anyone. Blocked members cannot message you or appear in your Explore feed.
             </AppText>
           ) : (
-            <div className="flex flex-col gap-2.5">
-              {blocks.map((b) => (
+            <div className="flex flex-col">
+              {blocks.map((b, idx) => (
                 <div
                   key={b.id}
-                  className="p-3 rounded-xl flex items-center justify-between gap-3"
-                  style={{ border: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+                  className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                  style={{
+                    borderTop:
+                      idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
+                  }}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <Avatar src={b.avatarUrl} name={b.fullName} size={40} />
@@ -1133,7 +1232,7 @@ export function SafetyCenterScreen({
                       </AppText>
                     </div>
                   </div>
-                  <AppButton variant="secondary" onClick={() => handleUnblock(b.id)}>
+                  <AppButton variant="secondary" onClick={() => void handleUnblock(b.id)}>
                     Unblock
                   </AppButton>
                 </div>
@@ -1231,8 +1330,11 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
               <AppText variant="body" muted>
                 Earn 1 credit every time you teach a community session. Spend credits anytime to learn new skills — zero fees.
               </AppText>
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="sb-card p-3.5 text-center">
+              <div
+                className="grid grid-cols-2 gap-3 pt-4"
+                style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+              >
+                <div className="text-center">
                   <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px`, color: theme.statusSuccess }}>
                     +{summary.totalEarned}
                   </div>
@@ -1240,7 +1342,10 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
                     Total Earned
                   </AppText>
                 </div>
-                <div className="sb-card p-3.5 text-center">
+                <div
+                  className="text-center"
+                  style={{ borderLeft: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+                >
                   <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px`, color: theme.brandAccentInk }}>
                     -{summary.totalSpent}
                   </div>

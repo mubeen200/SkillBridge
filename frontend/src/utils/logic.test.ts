@@ -125,11 +125,14 @@ test('calculateCreditBalance computes earned, spent, and available credits accur
   assert.deepEqual(result, { totalEarned: 2, totalSpent: 1, availableCredits: 1 });
 });
 
-test('theme tokens and text scale follow DESIGN.md WCAG AAA specs', () => {
-  const light = getThemeTokens(false);
-  const hc = getThemeTokens(true);
-  assert.equal(light.bgCanvas, '#FAF8F5');
-  assert.equal(light.brandPrimary, '#115E59');
+test('theme tokens and text scale follow iOS Porcelain, Dark, and WCAG AAA High-Contrast specs', () => {
+  const light = getThemeTokens('light');
+  const dark = getThemeTokens('dark');
+  const hc = getThemeTokens('high-contrast');
+  assert.equal(light.bgCanvas, '#F5F6F8');
+  assert.equal(light.brandPrimary, '#0A6C67');
+  assert.equal(dark.bgCanvas, '#0D0F0E');
+  assert.equal(dark.brandPrimary, '#14B8A6');
   assert.equal(hc.bgCanvas, '#FFFFFF');
   assert.equal(hc.inkPrimary, '#000000');
   assert.equal(hc.borderWidth, 2);

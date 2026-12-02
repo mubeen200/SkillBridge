@@ -69,7 +69,15 @@ export interface ExploreFiltersState {
   accessibilityTag: string;
 }
 
-const CATEGORIES = ['All', 'Design', 'Coding', 'Languages', 'Music', 'Cooking', 'Crafts'];
+import {
+  ACCESSIBILITY_OPTIONS,
+  AVAILABILITY_DAYS as DAYS,
+  AVAILABILITY_TIMES as TIMES,
+  LANGUAGES,
+  SKILL_CATEGORIES,
+} from '../../constants/catalog';
+
+const CATEGORIES = [...SKILL_CATEGORIES];
 const CATEGORY_ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
   All: Sparkles,
   Design: Palette,
@@ -78,18 +86,8 @@ const CATEGORY_ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
   Music: Music,
   Cooking: Utensils,
   Crafts: Camera,
+  Photography: Camera,
 };
-const ACCESSIBILITY_OPTIONS = [
-  'Captioned Video',
-  'Text-Chat Friendly',
-  'Flexible Pacing',
-  'Screen-Reader Friendly',
-  'Audio-Only Option',
-  'Wheelchair Accessible',
-];
-const LANGUAGES = ['English', 'Urdu', 'Arabic', 'Spanish', 'French'];
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const TIMES = ['Morning', 'Afternoon', 'Evening'];
 
 /* -------------------------------------------------------------------------- */
 /* Screens 3 & 28: Explore Home Feed (adapts live to High-Contrast 1.4x)      */
@@ -104,6 +102,7 @@ export function ExploreHomeScreen({
   onOpenCommunityCircles,
   onOpenOfferSkill,
   onOpenNotifications,
+  onRequireAuth,
   unreadNotifications,
 }: {
   filters: ExploreFiltersState;
@@ -115,6 +114,7 @@ export function ExploreHomeScreen({
   onOpenCommunityCircles?: (tab?: 'all' | 'joined' | 'hosting') => void;
   onOpenOfferSkill: () => void;
   onOpenNotifications: () => void;
+  onRequireAuth?: (reason: string) => void;
   unreadNotifications: number;
 }) {
   const { user } = useAuth();
@@ -130,6 +130,7 @@ export function ExploreHomeScreen({
   const catTrackRef = useRef<HTMLDivElement | null>(null);
   const catBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const catLastHapticRef = useRef<string>(filters.category);
+  const catLastPointerCommitRef = useRef<number>(0);
   const [catDragging, setCatDragging] = useState(false);
   const [catHover, setCatHover] = useState<string | null>(null);
   const [catIndicator, setCatIndicator] = useState<{ left: number; width: number }>({
@@ -228,6 +229,7 @@ export function ExploreHomeScreen({
     const targetCat = commit ? cat : filters.category;
     measureCategoryIndicator(targetCat);
     if (commit) {
+      catLastPointerCommitRef.current = Date.now();
       hapticLight();
       if (targetCat !== filters.category) {
         onChangeFilters({ ...filters, category: targetCat });
@@ -266,8 +268,15 @@ export function ExploreHomeScreen({
 
   const handleToggleCircle = async (circle: WorkshopItem) => {
     if (!user) {
-      showToast('Sign in to RSVP for Community Circles', 'info');
-      onOpenOfferSkill();
+      if (onRequireAuth) {
+        onRequireAuth('Sign in to RSVP for Community Circles');
+      } else {
+        showToast('Sign in to RSVP for Community Circles', 'info');
+      }
+      return;
+    }
+    if (circle.hostId === user.id) {
+      onOpenCommunityCircles?.('hosting');
       return;
     }
     if (rsvpBusyId) return;
@@ -450,9 +459,9 @@ export function ExploreHomeScreen({
             onPointerMove={handleCatPointerMove}
             onPointerUp={(e) => finishCatDrag(e, true)}
             onPointerCancel={(e) => finishCatDrag(e, false)}
-            className="relative flex items-center gap-5 overflow-x-auto no-scrollbar -mx-1 px-1 pt-0.5 select-none touch-none cursor-grab active:cursor-grabbing"
+            className="relative flex items-center gap-5 overflow-x-auto no-scrollbar -mx-1 px-1 pt-0.5 select-none touch-pan-x cursor-grab active:cursor-grabbing"
             style={{
-              touchAction: 'none',
+              touchAction: 'pan-x',
               userSelect: 'none',
               WebkitUserSelect: 'none',
               WebkitTouchCallout: 'none',
@@ -472,6 +481,11 @@ export function ExploreHomeScreen({
                   type="button"
                   role="tab"
                   aria-selected={filters.category === cat}
+                  onClick={() => {
+                    if (Date.now() - catLastPointerCommitRef.current < 350) return;
+                    hapticLight();
+                    onChangeFilters({ ...filters, category: cat });
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
@@ -479,7 +493,7 @@ export function ExploreHomeScreen({
                       onChangeFilters({ ...filters, category: cat });
                     }
                   }}
-                  className="sb-pressable relative flex flex-col items-center justify-center gap-1 pb-2.5 pt-1 whitespace-nowrap cursor-pointer shrink-0 transition-colors"
+                  className="sb-pressable relative flex flex-col items-center justify-center gap-1 min-h-[44px] pb-2 pt-1 whitespace-nowrap cursor-pointer shrink-0 transition-colors"
                   style={{
                     color: selected ? theme.inkPrimary : theme.inkSecondary,
                   }}
@@ -488,7 +502,7 @@ export function ExploreHomeScreen({
                   <span
                     className="leading-none tracking-tight"
                     style={{
-                      fontSize: `${scaled(11.5)}px`,
+                      fontSize: `${scaled(12)}px`,
                       fontWeight: selected ? 700 : 500,
                     }}
                   >
@@ -633,87 +647,6 @@ export function ExploreHomeScreen({
           </section>
         )}
 
-        {/* Horizontal Peek Carousel: Quick 1-on-1 Swaps (Native Mobile Swipe) */}
-        {!loading && skills.length > 2 && filters.category === 'All' && activeFilterCount === 0 && !filters.search && !isHC && (
-          <section aria-label="Quick swaps near you" className="flex flex-col gap-2.5">
-            <div className="flex items-center justify-between">
-              <AppText variant="sectionHeader" as="h2">
-                Popular 1-on-1 Swaps
-              </AppText>
-              <AppText variant="caption" muted>
-                Swipe →
-              </AppText>
-            </div>
-            <div className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1">
-              {skills.slice(1, 6).map((item) => (
-                <article
-                  key={`carousel-${item.id}`}
-                  onClick={() => onSelectSkill(item)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onSelectSkill(item);
-                    }
-                  }}
-                  className="sb-card sb-card-interactive w-[264px] shrink-0 snap-start overflow-hidden flex flex-col cursor-pointer"
-                >
-                  <div className="relative h-28 w-full bg-[#ECE7DE] overflow-hidden">
-                    {item.coverImage && (
-                      <img
-                        src={item.coverImage}
-                        alt={item.title}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
-                    )}
-                    <span
-                      className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold backdrop-blur-md"
-                      style={{
-                        backgroundColor:
-                          theme.mode === 'dark' ? 'rgba(17,19,18,0.86)' : 'rgba(255,255,255,0.94)',
-                        color: theme.mode === 'dark' ? '#F5F3EE' : '#1C1917',
-                        border: theme.mode === 'dark' ? '1px solid rgba(255,255,255,0.16)' : 'none',
-                      }}
-                    >
-                      {item.category}
-                    </span>
-                    <span
-                      className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-semibold"
-                      style={{ backgroundColor: 'rgba(28,25,23,0.75)', color: '#FFFFFF' }}
-                    >
-                      {item.durationMins}m · {formatModeLabel(item.mode)}
-                    </span>
-                  </div>
-                  <div className="p-3.5 flex flex-col gap-2">
-                    <h3
-                      className="font-editorial font-semibold leading-snug line-clamp-2"
-                      style={{ fontSize: `${scaled(15.5)}px`, color: theme.inkPrimary }}
-                    >
-                      {item.title}
-                    </h3>
-                    <div className="flex items-center gap-2 pt-0.5">
-                      <Avatar src={item.mentorAvatar} name={item.mentorName} size={26} />
-                      <span
-                        className="text-xs font-medium truncate flex-1"
-                        style={{ color: theme.inkSecondary }}
-                      >
-                        {item.mentorName}
-                      </span>
-                      <span className="inline-flex items-center gap-0.5 text-xs font-semibold tabular-nums">
-                        <Star size={12} fill={theme.brandAccent} color={theme.brandAccent} aria-hidden="true" />
-                        {item.mentorRating > 0 ? item.mentorRating.toFixed(1) : 'New'}
-                      </span>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
-
         {/* Live Community Circles (Small-Group Micro-Workshops) */}
         {!loading && workshops.length > 0 && filters.category === 'All' && activeFilterCount === 0 && !filters.search && (
           <section aria-label="Live community circles" className="flex flex-col gap-2.5">
@@ -723,10 +656,11 @@ export function ExploreHomeScreen({
                   Community Circles
                 </AppText>
                 <span
-                  className="px-2 py-0.5 rounded-full text-[11px] font-bold"
+                  className="px-2.5 py-0.5 rounded-full font-bold"
                   style={{
                     backgroundColor: theme.brandAccentSoft,
                     color: theme.brandAccentInk,
+                    fontSize: `${scaled(12)}px`,
                   }}
                 >
                   Small Groups
@@ -735,7 +669,7 @@ export function ExploreHomeScreen({
               <button
                 type="button"
                 onClick={() => onOpenCommunityCircles?.('all')}
-                className="inline-flex items-center gap-1 font-semibold cursor-pointer min-h-[32px] px-1"
+                className="inline-flex items-center gap-1 font-semibold cursor-pointer min-h-[44px] px-2"
                 style={{ color: theme.brandPrimary, fontSize: `${scaled(13)}px` }}
               >
                 <span>See all</span>
@@ -745,6 +679,7 @@ export function ExploreHomeScreen({
             <div className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory no-scrollbar -mx-4 px-4 pb-1">
               {workshops.map((circle) => {
                 const seatsLeft = Math.max(0, circle.maxSeats - circle.seatsTaken);
+                const isHost = Boolean(user && circle.hostId === user.id);
                 return (
                   <article
                     key={circle.id}
@@ -753,20 +688,25 @@ export function ExploreHomeScreen({
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                          className="px-2.5 py-0.5 rounded-full font-semibold"
                           style={{
                             backgroundColor: theme.brandPrimarySoft,
                             color: theme.brandPrimary,
+                            fontSize: `${scaled(12)}px`,
                           }}
                         >
                           {circle.category}
                         </span>
                         <span
-                          className="inline-flex items-center gap-1 text-xs font-semibold tabular-nums"
-                          style={{ color: seatsLeft <= 2 ? theme.brandAccent : theme.inkSecondary }}
+                          className="inline-flex items-center gap-1 font-semibold tabular-nums"
+                          style={{
+                            color: seatsLeft <= 2 ? theme.brandAccentInk : theme.inkSecondary,
+                            fontSize: `${scaled(12)}px`,
+                          }}
                         >
                           <Users size={13} aria-hidden="true" />
-                          {circle.seatsTaken}/{circle.maxSeats} joined
+                          {circle.seatsTaken}/{circle.maxSeats}
+                          {seatsLeft <= 2 && seatsLeft > 0 ? ' · Almost full' : ' joined'}
                         </span>
                       </div>
 
@@ -779,19 +719,25 @@ export function ExploreHomeScreen({
 
                       <p
                         className="line-clamp-2"
-                        style={{ fontSize: `${scaled(12.5)}px`, color: theme.inkSecondary }}
+                        style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}
                       >
                         {circle.description}
                       </p>
 
                       <div className="flex items-center gap-2 pt-0.5">
                         <Avatar src={circle.hostAvatar} name={circle.hostName} size={24} />
-                        <span className="text-xs font-medium truncate" style={{ color: theme.inkPrimary }}>
+                        <span
+                          className="font-medium truncate"
+                          style={{ color: theme.inkPrimary, fontSize: `${scaled(12.5)}px` }}
+                        >
                           Hosted by {circle.hostName}
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]" style={{ color: theme.inkSecondary }}>
+                      <div
+                        className="flex flex-wrap items-center gap-1.5"
+                        style={{ color: theme.inkSecondary, fontSize: `${scaled(12)}px` }}
+                      >
                         <span className="inline-flex items-center gap-1">
                           <Clock size={12} aria-hidden="true" />
                           {formatSessionDate(circle.scheduledAt)}
@@ -809,17 +755,29 @@ export function ExploreHomeScreen({
 
                     <button
                       type="button"
-                      disabled={rsvpBusyId === circle.id || (!circle.isJoined && seatsLeft === 0)}
+                      disabled={
+                        !isHost && (rsvpBusyId === circle.id || (!circle.isJoined && seatsLeft === 0))
+                      }
                       onClick={() => void handleToggleCircle(circle)}
-                      className="sb-pressable w-full min-h-[42px] px-3 rounded-full font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="sb-pressable w-full min-h-[44px] px-3 rounded-full font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                       style={{
-                        backgroundColor: circle.isJoined ? theme.statusSuccessBg : theme.brandPrimary,
-                        color: circle.isJoined ? theme.statusSuccess : theme.brandPrimaryInk,
+                        backgroundColor: isHost
+                          ? theme.brandAccentSoft
+                          : circle.isJoined
+                            ? theme.statusSuccessBg
+                            : theme.brandPrimary,
+                        color: isHost
+                          ? theme.brandAccentInk
+                          : circle.isJoined
+                            ? theme.statusSuccess
+                            : theme.brandPrimaryInk,
                         border: circle.isJoined ? `1px solid ${theme.statusSuccess}` : 'none',
                         fontSize: `${scaled(13)}px`,
                       }}
                     >
-                      {circle.isJoined ? (
+                      {isHost ? (
+                        <span>Hosting · Manage Circle</span>
+                      ) : circle.isJoined ? (
                         <>
                           <Check size={15} aria-hidden="true" />
                           <span>Going · Tap to leave</span>
@@ -844,14 +802,14 @@ export function ExploreHomeScreen({
           className="sb-card sb-card-interactive p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer"
           style={{
             backgroundColor: isHC ? '#FFFFFF' : theme.brandPrimarySoft,
-            border: `${theme.borderWidth}px solid ${isHC ? '#1C1917' : 'rgba(17, 94, 89, 0.22)'}`,
+            border: `${theme.borderWidth}px solid ${isHC ? theme.borderHairline : 'rgba(10, 108, 103, 0.2)'}`,
           }}
         >
           <div className="flex items-center gap-3 min-w-0">
             <div
               className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
               style={{
-                backgroundColor: isHC ? '#1C1917' : theme.brandPrimary,
+                backgroundColor: isHC ? theme.borderHairline : theme.brandPrimary,
                 color: isHC ? '#FFFFFF' : theme.brandPrimaryInk,
               }}
             >
@@ -867,7 +825,7 @@ export function ExploreHomeScreen({
             </div>
           </div>
           <span
-            className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+            className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
             style={{
               backgroundColor: theme.bgSurface,
               color: theme.brandPrimary,
@@ -884,22 +842,22 @@ export function ExploreHomeScreen({
               Active filters:
             </AppText>
             {filters.mode && (
-              <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}>
+              <span className="px-3 py-1 rounded-full font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary, fontSize: `${scaled(12)}px` }}>
                 {formatModeLabel(filters.mode)}
               </span>
             )}
             {filters.level && (
-              <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}>
+              <span className="px-3 py-1 rounded-full font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary, fontSize: `${scaled(12)}px` }}>
                 {formatLevelLabel(filters.level)}
               </span>
             )}
             {filters.language && (
-              <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}>
+              <span className="px-3 py-1 rounded-full font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary, fontSize: `${scaled(12)}px` }}>
                 {filters.language}
               </span>
             )}
             {filters.accessibilityTag && (
-              <span className="px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}>
+              <span className="px-3 py-1 rounded-full font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary, fontSize: `${scaled(12)}px` }}>
                 {filters.accessibilityTag}
               </span>
             )}
@@ -915,7 +873,7 @@ export function ExploreHomeScreen({
                   accessibilityTag: '',
                 })
               }
-              className="min-h-[36px] px-2.5 underline font-semibold cursor-pointer"
+              className="min-h-[44px] px-2.5 underline font-semibold cursor-pointer"
               style={{ color: theme.brandAccentInk, fontSize: `${scaled(13)}px` }}
             >
               Reset all
@@ -937,21 +895,38 @@ export function ExploreHomeScreen({
             onAction={onOpenCommunityRequests}
           />
         ) : (
-          <section aria-label="Skill listings">
-            <div className="flex items-center justify-between mb-3">
-              <AppText variant="sectionHeader" as="h2">
-                {filters.category === 'All' ? 'Recommended for You' : `${filters.category} Skills`}
-              </AppText>
-              <AppText variant="caption" muted>
-                {skills.length} {skills.length === 1 ? 'skill' : 'skills'}
-              </AppText>
-            </div>
-            <div className={`grid grid-cols-1 ${isHC ? '' : 'md:grid-cols-2'} gap-4`}>
-              {rankedSkills.map(({ skill, match }) => (
-                <SkillCard key={skill.id} skill={skill} match={match} onSelect={onSelectSkill} />
-              ))}
-            </div>
-          </section>
+          (() => {
+            const heroShown =
+              !loading &&
+              Boolean(featuredEntry) &&
+              filters.category === 'All' &&
+              activeFilterCount === 0 &&
+              !filters.search &&
+              !isHC;
+            const feedEntries =
+              heroShown && rankedSkills.length > 1 ? rankedSkills.slice(1) : rankedSkills;
+            return (
+              <section aria-label="Skill listings">
+                <div className="flex items-center justify-between mb-3">
+                  <AppText variant="sectionHeader" as="h2">
+                    {filters.category === 'All'
+                      ? heroShown && rankedSkills.length > 1
+                        ? 'More Skills for You'
+                        : 'Recommended for You'
+                      : `${filters.category} Skills`}
+                  </AppText>
+                  <AppText variant="caption" muted>
+                    {feedEntries.length} {feedEntries.length === 1 ? 'skill' : 'skills'}
+                  </AppText>
+                </div>
+                <div className={`grid grid-cols-1 ${isHC ? '' : 'md:grid-cols-2'} gap-4`}>
+                  {feedEntries.map(({ skill, match }) => (
+                    <SkillCard key={skill.id} skill={skill} match={match} onSelect={onSelectSkill} />
+                  ))}
+                </div>
+              </section>
+            );
+          })()
         )}
       </main>
     </div>
@@ -1012,7 +987,7 @@ export function ExploreFilterModal({
         initial={settings.reduceMotion ? false : { y: '100%' }}
         animate={{ y: 0 }}
         exit={settings.reduceMotion ? undefined : { y: '100%' }}
-        transition={{ type: 'spring', damping: 32, stiffness: 360 }}
+        transition={settings.reduceMotion ? { duration: 0 } : { type: 'spring', damping: 32, stiffness: 360 }}
         onClick={(e) => e.stopPropagation()}
         className="w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl overflow-hidden pb-safe"
         style={{
@@ -1363,6 +1338,8 @@ export function SkillDetailScreen({
       const res = await skillsApi.toggleBookmark(skill.id);
       setSkill({ ...skill, isBookmarked: res.bookmarked });
       showToast(res.bookmarked ? 'Saved to your bookmarks' : 'Removed from saved skills', 'info');
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to update bookmark.', 'error');
     } finally {
       setBookmarkBusy(false);
     }
@@ -1390,23 +1367,37 @@ export function SkillDetailScreen({
           onBack={onBack}
           rightAction={
             skill && (
-              <button
-                type="button"
-                onClick={handleBookmark}
-                aria-label={skill.isBookmarked ? 'Remove from saved skills' : 'Save this skill'}
-                aria-pressed={Boolean(skill.isBookmarked)}
-                className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-lg cursor-pointer"
-                style={{ color: theme.brandPrimary }}
-              >
-                <Bookmark size={22} fill={skill.isBookmarked ? theme.brandPrimary : 'none'} />
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => void handleShareSkill()}
+                  aria-label="Share this skill"
+                  className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-lg cursor-pointer"
+                  style={{ color: theme.inkPrimary }}
+                >
+                  <Share2 size={20} />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBookmark}
+                  aria-label={skill.isBookmarked ? 'Remove from saved skills' : 'Save this skill'}
+                  aria-pressed={Boolean(skill.isBookmarked)}
+                  className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-lg cursor-pointer"
+                  style={{ color: theme.brandPrimary }}
+                >
+                  <Bookmark size={22} fill={skill.isBookmarked ? theme.brandPrimary : 'none'} />
+                </button>
+              </div>
             )
           }
         />
       )}
 
       {showFullBleedHero && skill && (
-        <div className="relative w-full h-64 sm:h-80 overflow-hidden bg-[#ECE7DE]">
+        <div
+          className="relative w-full h-64 sm:h-80 overflow-hidden"
+          style={{ backgroundColor: theme.bgSubtle }}
+        >
           <img
             src={skill.coverImage}
             alt={skill.title}
@@ -1430,10 +1421,10 @@ export function SkillDetailScreen({
               className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
               style={{
                 backgroundColor:
-                  theme.mode === 'dark' ? 'rgba(17,19,18,0.84)' : 'rgba(255,255,255,0.92)',
-                color: theme.mode === 'dark' ? '#F5F3EE' : '#1C1917',
+                  theme.mode === 'dark' ? 'rgba(13, 15, 14, 0.84)' : 'rgba(255, 255, 255, 0.92)',
+                color: theme.mode === 'dark' ? '#F8FAFC' : '#0F172A',
                 border: theme.mode === 'dark' ? '1px solid rgba(255,255,255,0.16)' : 'none',
-                boxShadow: '0 4px 14px rgba(0,0,0,0.18)',
+                boxShadow: '0 4px 14px rgba(15, 23, 42, 0.16)',
               }}
             >
               <ArrowLeft size={20} />
@@ -1447,10 +1438,10 @@ export function SkillDetailScreen({
                 className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
                 style={{
                   backgroundColor:
-                    theme.mode === 'dark' ? 'rgba(17,19,18,0.84)' : 'rgba(255,255,255,0.92)',
-                  color: theme.mode === 'dark' ? '#F5F3EE' : '#1C1917',
+                    theme.mode === 'dark' ? 'rgba(13, 15, 14, 0.84)' : 'rgba(255, 255, 255, 0.92)',
+                  color: theme.mode === 'dark' ? '#F8FAFC' : '#0F172A',
                   border: theme.mode === 'dark' ? '1px solid rgba(255,255,255,0.16)' : 'none',
-                  boxShadow: '0 4px 14px rgba(0,0,0,0.18)',
+                  boxShadow: '0 4px 14px rgba(15, 23, 42, 0.16)',
                 }}
               >
                 <Share2 size={19} />
@@ -1464,10 +1455,10 @@ export function SkillDetailScreen({
                 className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
                 style={{
                   backgroundColor:
-                    theme.mode === 'dark' ? 'rgba(17,19,18,0.84)' : 'rgba(255,255,255,0.92)',
+                    theme.mode === 'dark' ? 'rgba(13, 15, 14, 0.84)' : 'rgba(255, 255, 255, 0.92)',
                   color: theme.brandPrimary,
                   border: theme.mode === 'dark' ? '1px solid rgba(255,255,255,0.16)' : 'none',
-                  boxShadow: '0 4px 14px rgba(0,0,0,0.18)',
+                  boxShadow: '0 4px 14px rgba(15, 23, 42, 0.16)',
                 }}
               >
                 <Bookmark size={20} fill={skill.isBookmarked ? theme.brandPrimary : 'none'} />
@@ -1633,11 +1624,14 @@ export function SkillDetailScreen({
                 <AppText variant="sectionHeader" as="h3">
                   Learner Reviews ({skill.reviews.length})
                 </AppText>
-                {skill.reviews.map((rev) => (
+                {skill.reviews.map((rev, idx) => (
                   <div
                     key={rev.id}
                     className="pt-3 first:pt-0 flex flex-col gap-1.5"
-                    style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+                    style={{
+                      borderTop:
+                        idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
+                    }}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
@@ -1813,7 +1807,7 @@ export function MentorProfileScreen({
               )}
             </section>
 
-            {profile.badges.length > 0 && (
+            {profile.badges.some((b) => b.earned) && (
               <section className="sb-card p-5 flex flex-col gap-3">
                 <AppText variant="sectionHeader" as="h3">
                   Community Badges
@@ -1855,11 +1849,14 @@ export function MentorProfileScreen({
                 <AppText variant="sectionHeader" as="h3">
                   Reviews ({profile.reviews.length})
                 </AppText>
-                {profile.reviews.map((rev) => (
+                {profile.reviews.map((rev, idx) => (
                   <div
                     key={rev.id}
                     className="pt-3 first:pt-0 flex flex-col gap-1"
-                    style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+                    style={{
+                      borderTop:
+                        idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
+                    }}
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
@@ -2091,6 +2088,19 @@ export function CommunityRequestsScreen({
 
         {loading ? (
           <div className="sb-card p-6 h-40 animate-pulse" />
+        ) : requests.length === 0 ? (
+          <EmptyState
+            title="No open skill requests yet"
+            description="Be the first to ask the community for a skill you'd like to learn or swap."
+            actionLabel="Post a Skill Request"
+            onAction={() => {
+              if (!isAuthenticated) {
+                onRequireAuth('Sign in to post a community skill request');
+                return;
+              }
+              setShowPostForm(true);
+            }}
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {requests.map((req) => (
@@ -2240,7 +2250,13 @@ export function OfferSkillScreen({
         )}
 
         {step === 1 ? (
-          <div className="sb-card p-5 flex flex-col gap-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleNext();
+            }}
+            className="sb-card p-5 flex flex-col gap-4"
+          >
             <AppText variant="sectionHeader" as="h2">
               Basic Skill Details
             </AppText>
@@ -2311,11 +2327,11 @@ export function OfferSkillScreen({
               />
             </div>
 
-            <AppButton fullWidth size="lg" onClick={handleNext}>
+            <AppButton type="submit" fullWidth size="lg">
               <span>Next: Format &amp; Accessibility</span>
               <ArrowRight size={18} aria-hidden="true" />
             </AppButton>
-          </div>
+          </form>
         ) : (
           <form onSubmit={handlePublish} className="sb-card p-5 flex flex-col gap-5">
             <AppText variant="sectionHeader" as="h2">

@@ -36,7 +36,11 @@ import { useToast } from '../../context/ToastContext';
 import type { SessionMode, WorkshopItem } from '../../types/api';
 import { downloadWorkshopIcs } from '../../utils/calendar';
 import { hapticLight, hapticSelection } from '../../utils/haptics';
-import { formatSessionDate } from '../../utils/logic';
+import { formatModeLabel, formatSessionDate } from '../../utils/logic';
+import {
+  ACCESSIBILITY_OPTIONS as CIRCLE_ACCESSIBILITY_OPTIONS,
+  SKILL_CATEGORIES as CIRCLE_CATEGORIES,
+} from '../../constants/catalog';
 
 export type CircleViewTab = 'all' | 'joined' | 'hosting';
 type CircleSortOption = 'soonest' | 'popular' | 'seats' | 'alpha';
@@ -54,14 +58,6 @@ const SORT_OPTIONS: {
   { id: 'alpha', label: 'A – Z', shortLabel: 'A – Z', hint: 'Alphabetical by title', icon: ArrowDownAZ },
 ];
 
-const CIRCLE_CATEGORIES = ['All', 'Design', 'Coding', 'Languages', 'Music', 'Cooking', 'Crafts'];
-const CIRCLE_ACCESSIBILITY_OPTIONS = [
-  'Captioned Video',
-  'Text-Chat Friendly',
-  'Flexible Pacing',
-  'Screen-Reader Friendly',
-  'Audio-Only Option',
-];
 const DURATION_OPTIONS = [30, 45, 60, 90];
 
 function toDateTimeLocalValue(iso?: string): string {
@@ -250,6 +246,7 @@ export function CommunityCirclesScreen({
       durationMins,
       mode,
       maxSeats,
+      languages: user?.languages?.length ? user.languages : ['English'],
       accessibilityTags,
     };
 
@@ -669,24 +666,28 @@ export function CommunityCirclesScreen({
                         </span>
                       )}
                       <span
-                        className="inline-flex items-center gap-1 text-xs font-medium"
-                        style={{ color: theme.inkSecondary }}
+                        className="inline-flex items-center gap-1 font-medium"
+                        style={{ color: theme.inkSecondary, fontSize: `${scaled(12)}px` }}
                       >
                         {circle.mode === 'ONLINE' ? (
                           <Video size={13} aria-hidden="true" />
                         ) : (
                           <MapPin size={13} aria-hidden="true" />
                         )}
-                        {circle.mode === 'ONLINE' ? 'Online' : 'In-Person'} · {circle.durationMins}m
+                        {formatModeLabel(circle.mode)} · {circle.durationMins}m
                       </span>
                     </div>
 
                     <span
-                      className="inline-flex items-center gap-1 text-xs font-semibold tabular-nums"
-                      style={{ color: seatsLeft <= 2 ? theme.brandAccent : theme.inkSecondary }}
+                      className="inline-flex items-center gap-1 font-semibold tabular-nums"
+                      style={{
+                        color: seatsLeft <= 2 ? theme.brandAccentInk : theme.inkSecondary,
+                        fontSize: `${scaled(12)}px`,
+                      }}
                     >
                       <Users size={13} aria-hidden="true" />
-                      {circle.seatsTaken}/{circle.maxSeats} joined
+                      {circle.seatsTaken}/{circle.maxSeats}
+                      {seatsLeft <= 2 && seatsLeft > 0 ? ' · Almost full' : ' joined'}
                     </span>
                   </div>
 
@@ -925,9 +926,15 @@ export function CommunityCirclesScreen({
       <AnimatePresence>
         {editorOpen && (
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={settings.reduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={settings.reduceMotion ? undefined : { opacity: 0 }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="circle-modal-title"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && !saving) setEditorOpen(false);
+            }}
             className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
             style={{ backgroundColor: 'rgba(15, 23, 42, 0.56)' }}
             onClick={() => !saving && setEditorOpen(false)}
@@ -936,24 +943,28 @@ export function CommunityCirclesScreen({
               initial={settings.reduceMotion ? false : { y: 48, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={settings.reduceMotion ? { opacity: 0 } : { y: 48, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+              transition={
+                settings.reduceMotion
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 360, damping: 30 }
+              }
               onClick={(e) => e.stopPropagation()}
               className="w-full sm:max-w-lg max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 flex flex-col gap-4"
               style={{
                 backgroundColor: theme.bgSurface,
-                border: isHC ? '2px solid #000000' : `1px solid ${theme.borderHairline}`,
+                border: isHC ? `2px solid ${theme.borderHairline}` : `1px solid ${theme.borderHairline}`,
                 boxShadow: 'var(--sb-shadow-float)',
               }}
             >
               <div className="flex items-center justify-between gap-2">
-                <AppText variant="sectionHeader" as="h2">
+                <AppText id="circle-modal-title" variant="sectionHeader" as="h2">
                   {editingCircle ? 'Edit Community Circle' : 'Host a Community Circle'}
                 </AppText>
                 <button
                   type="button"
                   onClick={() => !saving && setEditorOpen(false)}
                   aria-label="Close modal"
-                  className="w-9 h-9 rounded-full flex items-center justify-center cursor-pointer"
+                  className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
                   style={{ backgroundColor: theme.bgSubtle, color: theme.inkPrimary }}
                 >
                   <X size={18} />
@@ -962,10 +973,11 @@ export function CommunityCirclesScreen({
 
               <form onSubmit={handleSaveCircle} className="flex flex-col gap-3.5">
                 <div className="flex flex-col gap-1.5">
-                  <label className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                  <label htmlFor="circle-title" className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
                     Circle Title
                   </label>
                   <input
+                    id="circle-title"
                     type="text"
                     required
                     value={title}
@@ -978,10 +990,11 @@ export function CommunityCirclesScreen({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1.5">
-                    <label className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                    <label htmlFor="circle-category" className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
                       Category
                     </label>
                     <select
+                      id="circle-category"
                       value={formCategory}
                       onChange={(e) => setFormCategory(e.target.value)}
                       className="sb-input px-3"
@@ -996,10 +1009,11 @@ export function CommunityCirclesScreen({
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                    <label htmlFor="circle-max-seats" className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
                       Max Seats (2–20)
                     </label>
                     <input
+                      id="circle-max-seats"
                       type="number"
                       min={Math.max(2, editingCircle?.seatsTaken ?? 2)}
                       max={20}
@@ -1012,10 +1026,11 @@ export function CommunityCirclesScreen({
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                  <label htmlFor="circle-desc" className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
                     What will the group do?
                   </label>
                   <textarea
+                    id="circle-desc"
                     required
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
@@ -1027,10 +1042,11 @@ export function CommunityCirclesScreen({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="flex flex-col gap-1.5">
-                    <label className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                    <label htmlFor="circle-schedule" className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
                       Date &amp; Time
                     </label>
                     <input
+                      id="circle-schedule"
                       type="datetime-local"
                       required
                       value={scheduledLocal}
@@ -1041,11 +1057,13 @@ export function CommunityCirclesScreen({
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                    <label htmlFor="circle-duration" className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
                       Duration &amp; Format
                     </label>
                     <div className="flex items-center gap-2">
                       <select
+                        id="circle-duration"
+                        aria-label="Duration in minutes"
                         value={durationMins}
                         onChange={(e) => setDurationMins(Number(e.target.value))}
                         className="sb-input px-2.5 flex-1"
@@ -1058,6 +1076,7 @@ export function CommunityCirclesScreen({
                         ))}
                       </select>
                       <select
+                        aria-label="Session format"
                         value={mode}
                         onChange={(e) => setMode(e.target.value as SessionMode)}
                         className="sb-input px-2.5 flex-1"
@@ -1065,15 +1084,16 @@ export function CommunityCirclesScreen({
                       >
                         <option value="ONLINE">Online</option>
                         <option value="IN_PERSON">In-Person</option>
+                        <option value="BOTH">Online &amp; In-Person</option>
                       </select>
                     </div>
                   </div>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
+                  <span className="font-semibold" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
                     Inclusive &amp; Accessibility Options
-                  </label>
+                  </span>
                   <div className="flex flex-wrap gap-1.5">
                     {CIRCLE_ACCESSIBILITY_OPTIONS.map((tag) => {
                       const active = accessibilityTags.includes(tag);
@@ -1081,12 +1101,14 @@ export function CommunityCirclesScreen({
                         <button
                           key={tag}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => toggleAccessibilityTag(tag)}
-                          className="min-h-[34px] px-3 rounded-full text-xs font-semibold cursor-pointer transition-colors"
+                          className="min-h-[40px] px-3.5 rounded-full font-semibold cursor-pointer transition-colors"
                           style={{
                             backgroundColor: active ? theme.brandPrimary : theme.bgSubtle,
                             color: active ? theme.brandPrimaryInk : theme.inkPrimary,
-                            border: isHC ? '2px solid #000000' : 'none',
+                            border: isHC ? `2px solid ${theme.borderHairline}` : 'none',
+                            fontSize: `${scaled(12.5)}px`,
                           }}
                         >
                           {tag}

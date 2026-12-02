@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   AlertTriangle,
@@ -156,20 +156,20 @@ export function AppButton({
 
   let bg = theme.brandPrimary;
   let color = theme.brandPrimaryInk;
-  let border = `${theme.borderWidth}px solid ${settings.highContrast ? '#1C1917' : theme.brandPrimary}`;
+  let border = `${theme.borderWidth}px solid ${settings.highContrast ? theme.borderHairline : theme.brandPrimary}`;
 
   if (variant === 'secondary') {
     bg = theme.bgSurface;
     color = settings.highContrast ? '#000000' : theme.brandPrimary;
-    border = `${theme.borderWidth}px solid ${settings.highContrast ? '#1C1917' : theme.brandPrimary}`;
+    border = `${theme.borderWidth}px solid ${settings.highContrast ? theme.borderHairline : theme.brandPrimary}`;
   } else if (variant === 'terracotta') {
     bg = theme.bgSurface;
     color = settings.highContrast ? '#000000' : theme.brandAccentInk;
-    border = `${theme.borderWidth}px solid ${settings.highContrast ? '#1C1917' : theme.brandAccent}`;
+    border = `${theme.borderWidth}px solid ${settings.highContrast ? theme.borderHairline : theme.brandAccent}`;
   } else if (variant === 'danger') {
     bg = theme.statusDanger;
     color = '#FFFFFF';
-    border = `${theme.borderWidth}px solid ${settings.highContrast ? '#000000' : theme.statusDanger}`;
+    border = `${theme.borderWidth}px solid ${settings.highContrast ? theme.borderHairline : theme.statusDanger}`;
   } else if (variant === 'ghost') {
     bg = 'transparent';
     color = theme.inkPrimary;
@@ -197,7 +197,7 @@ export function AppButton({
         border,
         boxShadow:
           !settings.highContrast && variant === 'primary'
-            ? '0 4px 14px -3px rgba(17, 94, 89, 0.34)'
+            ? '0 4px 14px -3px rgba(10, 108, 103, 0.32)'
             : undefined,
         fontSize: `${scaled(size === 'lg' ? 15 : 14)}px`,
         lineHeight: 1.25,
@@ -233,25 +233,29 @@ export function IOSSwitch({
         hapticSelection();
         onChange(!checked);
       }}
-      className="relative inline-flex items-center shrink-0 w-[54px] h-[32px] rounded-full p-[3px] transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50"
-      style={{
-        backgroundColor: checked ? theme.brandPrimary : theme.bgSubtle,
-        border: isHC
-          ? '2px solid #1C1917'
-          : `1px solid ${checked ? theme.brandPrimary : theme.borderHairline}`,
-      }}
+      className="relative inline-flex items-center justify-center shrink-0 min-w-[54px] min-h-[44px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 rounded-full disabled:opacity-50"
     >
       <span
         aria-hidden="true"
-        className="w-[24px] h-[24px] rounded-full transition-transform duration-200"
+        className="relative inline-flex items-center w-[54px] h-[32px] rounded-full p-[3px] transition-colors duration-200"
         style={{
-          backgroundColor: '#FFFFFF',
-          border: isHC ? '2px solid #1C1917' : 'none',
-          boxShadow: isHC ? 'none' : '0 2px 5px rgba(0,0,0,0.22)',
-          transform: checked ? 'translateX(22px)' : 'translateX(0px)',
-          transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+          backgroundColor: checked ? theme.brandPrimary : theme.bgSubtle,
+          border: isHC
+            ? `2px solid ${theme.borderHairline}`
+            : `1px solid ${checked ? theme.brandPrimary : theme.borderHairline}`,
         }}
-      />
+      >
+        <span
+          className="w-[24px] h-[24px] rounded-full transition-transform duration-200"
+          style={{
+            backgroundColor: '#FFFFFF',
+            border: isHC ? `2px solid ${theme.borderHairline}` : 'none',
+            boxShadow: isHC ? 'none' : '0 2px 5px rgba(0,0,0,0.22)',
+            transform: checked ? 'translateX(22px)' : 'translateX(0px)',
+            transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+          }}
+        />
+      </span>
     </button>
   );
 }
@@ -288,7 +292,7 @@ export function StatusBadge({
       style={{
         backgroundColor: bg,
         color: settings.highContrast ? '#000000' : fg,
-        border: `${theme.borderWidth}px solid ${settings.highContrast ? '#1C1917' : fg}`,
+        border: `${theme.borderWidth}px solid ${settings.highContrast ? theme.borderHairline : fg}`,
         fontSize: `${scaled(12)}px`,
       }}
     >
@@ -309,6 +313,10 @@ export function Avatar({
 }) {
   const { theme } = useAccessibility();
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   const initials = name
     .split(' ')
@@ -387,7 +395,7 @@ export function TopBar({
         )}
         <h1
           className="font-editorial font-semibold truncate"
-          style={{ fontSize: `${Math.min(24, scaled(20))}px`, color: theme.inkPrimary }}
+          style={{ fontSize: `${scaled(20)}px`, color: theme.inkPrimary }}
         >
           {title}
         </h1>
@@ -565,6 +573,7 @@ export function BottomTabBar({
   const lastHapticIdxRef = useRef<number>(-1);
   const pointerStartXRef = useRef<number>(0);
   const didDragRef = useRef<boolean>(false);
+  const lastPointerCommitAtRef = useRef<number>(0);
 
   const [dragging, setDragging] = useState(false);
   const [dragPct, setDragPct] = useState<number>(0);
@@ -643,6 +652,7 @@ export function BottomTabBar({
     setHoverIdx(null);
 
     if (commit) {
+      lastPointerCommitAtRef.current = Date.now();
       const targetTab = tabs[idx]?.id ?? activeTab;
       hapticLight();
       if (targetTab === activeTab) {
@@ -825,6 +835,24 @@ export function BottomTabBar({
                 type="button"
                 aria-current={activeTab === tab.id ? 'page' : undefined}
                 aria-label={tab.label}
+                onClick={() => {
+                  // Avoid double-triggering right after pointer-drag commit while keeping
+                  // VoiceOver, TalkBack, Switch Control, and synthetic clicks working.
+                  if (Date.now() - lastPointerCommitAtRef.current < 350) return;
+                  hapticLight();
+                  if (tab.id === activeTab) {
+                    if (onScrollToTop) {
+                      onScrollToTop();
+                    } else {
+                      window.scrollTo({
+                        top: 0,
+                        behavior: settings.reduceMotion ? 'auto' : 'smooth',
+                      });
+                    }
+                  } else {
+                    onSelectTab(tab.id);
+                  }
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
@@ -888,7 +916,7 @@ export function BottomTabBar({
                 <span
                   className="leading-tight truncate max-w-full tracking-tight"
                   style={{
-                    fontSize: `${Math.min(12.5, scaled(10.5))}px`,
+                    fontSize: `${scaled(11.5)}px`,
                     fontWeight: isHighlighted ? 700 : 600,
                     textShadow: isHC
                       ? 'none'

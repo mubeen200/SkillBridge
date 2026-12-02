@@ -13,8 +13,6 @@ import {
   Sparkles,
   Star,
   Video,
-  Wifi,
-  WifiOff,
 } from 'lucide-react';
 import { reviewsApi, sessionsApi } from '../../api/endpoints';
 import { ApiError, isSimulatedOffline, setSimulatedOffline } from '../../api/client';
@@ -364,10 +362,9 @@ export function RequestSentConfirmationScreen({
         </AppText>
 
         <div
-          className="w-full p-4 rounded-xl text-left flex flex-col gap-2"
+          className="w-full pt-4 text-left flex flex-col gap-2.5"
           style={{
-            backgroundColor: theme.bgCanvas,
-            border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+            borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}`,
           }}
         >
           <div className="flex items-center justify-between gap-2">
@@ -423,11 +420,11 @@ export function MySessionsScreen({
 }) {
   const { user } = useAuth();
   const { theme, scaled } = useAccessibility();
+  const { showToast } = useToast();
   const [tab, setTab] = useState<SessionTab>(initialTab);
   const [sessions, setSessions] = useState<SessionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [offlineMsg, setOfflineMsg] = useState<string | null>(null);
-  const [offlineToggle, setOfflineToggle] = useState(isSimulatedOffline());
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadSessions = useCallback(async () => {
@@ -449,13 +446,6 @@ export function MySessionsScreen({
     void loadSessions();
   }, [loadSessions]);
 
-  const handleToggleOfflinePreview = () => {
-    const next = !offlineToggle;
-    setSimulatedOffline(next);
-    setOfflineToggle(next);
-    void loadSessions();
-  };
-
   const handleAction = async (
     sessionId: string,
     action: 'accept' | 'decline' | 'cancel',
@@ -467,6 +457,16 @@ export function MySessionsScreen({
       if (action === 'cancel') await sessionsApi.cancel(sessionId);
       await loadSessions();
       onSessionMutated();
+      showToast(
+        action === 'accept'
+          ? 'Session accepted!'
+          : action === 'decline'
+            ? 'Request declined.'
+            : 'Session cancelled.',
+        action === 'accept' ? 'success' : 'info',
+      );
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to update session.', 'error');
     } finally {
       setBusyId(null);
     }
@@ -546,7 +546,6 @@ export function MySessionsScreen({
           onRetry={() => {
             if (isSimulatedOffline()) {
               setSimulatedOffline(false);
-              setOfflineToggle(false);
             }
             void loadSessions();
           }}
@@ -591,18 +590,18 @@ export function MySessionsScreen({
                           className="w-13 py-1.5 px-2 rounded-xl flex flex-col items-center justify-center shrink-0 text-center"
                           style={{
                             backgroundColor: theme.brandPrimarySoft,
-                            border: `${theme.borderWidth}px solid rgba(17, 94, 89, 0.2)`,
+                            border: `${theme.borderWidth}px solid rgba(10, 108, 103, 0.22)`,
                           }}
                         >
                           <span
-                            className="text-[10px] font-bold tracking-wider uppercase"
-                            style={{ color: theme.brandPrimary }}
+                            className="font-bold tracking-wider uppercase"
+                            style={{ color: theme.brandPrimary, fontSize: `${scaled(11)}px` }}
                           >
                             {dateBadge.month}
                           </span>
                           <span
-                            className="font-editorial font-bold text-lg leading-tight tabular-nums"
-                            style={{ color: theme.inkPrimary }}
+                            className="font-editorial font-bold leading-tight tabular-nums"
+                            style={{ color: theme.inkPrimary, fontSize: `${scaled(18)}px` }}
                           >
                             {dateBadge.day}
                           </span>
@@ -873,34 +872,34 @@ export function SessionDetailScreen({
               <AppText variant="body">{session.rescheduleNote}</AppText>
             </div>
           )}
-
-          {session.status === 'ACCEPTED' && session.meetingLink && isSafeUrl(session.meetingLink) && (
-            <div
-              className="p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-              style={{
-                backgroundColor: theme.brandPrimarySoft,
-                border: `${theme.borderWidth}px solid ${theme.brandPrimary}`,
-              }}
-            >
-              <div>
-                <AppText variant="cardTitle">Ready to join your video room?</AppText>
-                <AppText variant="caption" muted>
-                  Live captions supported inside the meeting link.
-                </AppText>
-              </div>
-              <a
-                href={session.meetingLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-full font-semibold"
-                style={{ backgroundColor: theme.brandPrimary, color: theme.brandPrimaryInk, fontSize: `${scaled(14)}px` }}
-              >
-                <span>Join Video Room</span>
-                <ExternalLink size={16} aria-hidden="true" />
-              </a>
-            </div>
-          )}
         </section>
+
+        {session.status === 'ACCEPTED' && session.meetingLink && isSafeUrl(session.meetingLink) && (
+          <section
+            className="sb-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{
+              backgroundColor: theme.brandPrimarySoft,
+              border: `${theme.borderWidth}px solid ${theme.brandPrimary}`,
+            }}
+          >
+            <div>
+              <AppText variant="cardTitle">Ready to join your video room?</AppText>
+              <AppText variant="caption" muted>
+                Live captions supported inside the meeting link.
+              </AppText>
+            </div>
+            <a
+              href={session.meetingLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-full font-semibold"
+              style={{ backgroundColor: theme.brandPrimary, color: theme.brandPrimaryInk, fontSize: `${scaled(14)}px` }}
+            >
+              <span>Join Video Room</span>
+              <ExternalLink size={16} aria-hidden="true" />
+            </a>
+          </section>
+        )}
 
         <section className="flex flex-col gap-2.5">
           <AppButton fullWidth onClick={() => onOpenChat(otherUserId)}>
@@ -991,13 +990,19 @@ export function SessionDetailScreen({
           role="dialog"
           aria-modal="true"
           aria-label="Session completed milestone"
+          tabIndex={-1}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setShowMilestone(false);
+          }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4"
           onClick={() => setShowMilestone(false)}
         >
           <motion.div
             initial={settings.reduceMotion ? false : { scale: 0.88, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', damping: 22, stiffness: 320 }}
+            transition={
+              settings.reduceMotion ? { duration: 0 } : { type: 'spring', damping: 22, stiffness: 320 }
+            }
             onClick={(e) => e.stopPropagation()}
             className="sb-card w-full max-w-sm p-6 flex flex-col items-center text-center gap-4"
             style={{
@@ -1099,6 +1104,7 @@ export function RescheduleSessionScreen({
   onUpdated: (updated: SessionItem) => void;
 }) {
   const { theme, scaled } = useAccessibility();
+  const { showToast } = useToast();
   const upcomingDays = React.useMemo(() => getUpcomingDays(5), []);
   const [selectedDayKey, setSelectedDayKey] = useState(upcomingDays[1].key);
   const [selectedTimeIdx, setSelectedTimeIdx] = useState(2);
@@ -1118,7 +1124,10 @@ export function RescheduleSessionScreen({
         scheduledAt: scheduled.toISOString(),
         rescheduleNote: note.trim() || undefined,
       });
+      showToast('Session time updated!', 'success');
       onUpdated(updated);
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to reschedule session.', 'error');
     } finally {
       setSaving(false);
     }
@@ -1237,6 +1246,7 @@ export function LeaveReviewScreen({
   onSubmitted: () => void;
 }) {
   const { theme, scaled } = useAccessibility();
+  const { showToast } = useToast();
   const [rating, setRating] = useState(5);
   const [tags, setTags] = useState<string[]>(['Patient Mentor', 'Accessible & Inclusive']);
   const [comment, setComment] = useState('');
@@ -1248,15 +1258,23 @@ export function LeaveReviewScreen({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmed = comment.trim();
+    if (!trimmed) {
+      showToast('Please write a brief note about your session before submitting.', 'error');
+      return;
+    }
     setSubmitting(true);
     try {
       await reviewsApi.create({
         sessionId: session.id,
         rating,
         tags,
-        comment: comment.trim() || 'Warm, clear, and super helpful session!',
+        comment: trimmed,
       });
+      showToast('Thank you for your review!', 'success');
       onSubmitted();
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to submit review.', 'error');
     } finally {
       setSubmitting(false);
     }

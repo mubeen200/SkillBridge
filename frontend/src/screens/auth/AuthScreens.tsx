@@ -7,6 +7,7 @@ import {
   Captions,
   Check,
   CheckCircle2,
+  Circle,
   Compass,
   Eye,
   EyeOff,
@@ -25,6 +26,11 @@ import { ApiError } from '../../api/client';
 import { AppButton, AppText, SkillBridgeLogo, TopBar } from '../../components/Primitives';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import {
+  ACCESSIBILITY_OPTIONS as COMM_PREFS,
+  LANGUAGES,
+} from '../../constants/catalog';
 import type { SkillListing } from '../../types/api';
 import { validatePassword } from '../../utils/logic';
 
@@ -131,7 +137,7 @@ const WELCOME_SLIDES = [
     eyebrow: 'Real Connections',
     title: 'Start browsing before signing up.',
     body: 'Explore verified mentors, read honest learner reviews, and earn Skill Credits every time you share your craft.',
-    badge: '6 Verified Mentors Live',
+    badge: 'Verified Community Mentors',
     previewTitle: 'Earn 1 Credit · Spend 1 Credit',
     previewMeta: 'Zero fees, verified reviews & safe meetups',
     icon: Sparkles,
@@ -199,7 +205,10 @@ export function WelcomeShowcaseScreen({
         >
           <div className="sb-card overflow-hidden">
             {!settings.highContrast && (
-              <div className="relative h-52 sm:h-56 w-full bg-[#ECE7DE] overflow-hidden">
+              <div
+                className="relative h-52 sm:h-56 w-full overflow-hidden"
+                style={{ backgroundColor: theme.bgSubtle }}
+              >
                 <img
                   src={slide.cover}
                   alt={slide.title}
@@ -245,8 +254,8 @@ export function WelcomeShowcaseScreen({
           </div>
         </motion.div>
 
-        {/* Progress Dots */}
-        <div className="flex items-center justify-center gap-2" role="tablist" aria-label="Welcome highlights">
+        {/* Progress Dots (44px tap targets) */}
+        <div className="flex items-center justify-center gap-1" role="tablist" aria-label="Welcome highlights">
           {WELCOME_SLIDES.map((s, idx) => {
             const active = idx === slideIdx;
             return (
@@ -257,12 +266,17 @@ export function WelcomeShowcaseScreen({
                 aria-selected={active}
                 aria-label={`Slide ${idx + 1}: ${s.eyebrow}`}
                 onClick={() => setSlideIdx(idx)}
-                className="h-2.5 rounded-full transition-all cursor-pointer"
-                style={{
-                  width: active ? '28px' : '10px',
-                  backgroundColor: active ? theme.brandPrimary : theme.borderHairline,
-                }}
-              />
+                className="min-h-[44px] min-w-[28px] px-1.5 flex items-center justify-center cursor-pointer"
+              >
+                <span
+                  aria-hidden="true"
+                  className="h-2.5 rounded-full transition-all"
+                  style={{
+                    width: active ? '28px' : '10px',
+                    backgroundColor: active ? theme.brandPrimary : theme.borderHairline,
+                  }}
+                />
+              </button>
             );
           })}
         </div>
@@ -756,21 +770,37 @@ export function SignUpScreen({
 
             <div className="mt-1 flex flex-col gap-1.5" aria-live="polite">
               <div className="flex items-center gap-2" style={{ fontSize: `${scaled(13)}px` }}>
-                <CheckCircle2
-                  size={16}
-                  style={{ color: pwCheck.hasMinLength ? theme.statusSuccess : theme.inkSecondary }}
-                  aria-hidden="true"
-                />
+                {pwCheck.hasMinLength ? (
+                  <CheckCircle2
+                    size={16}
+                    style={{ color: theme.statusSuccess }}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Circle
+                    size={16}
+                    style={{ color: theme.inkSecondary }}
+                    aria-hidden="true"
+                  />
+                )}
                 <span style={{ color: pwCheck.hasMinLength ? theme.inkPrimary : theme.inkSecondary }}>
                   At least 8 characters
                 </span>
               </div>
               <div className="flex items-center gap-2" style={{ fontSize: `${scaled(13)}px` }}>
-                <CheckCircle2
-                  size={16}
-                  style={{ color: pwCheck.hasNumber ? theme.statusSuccess : theme.inkSecondary }}
-                  aria-hidden="true"
-                />
+                {pwCheck.hasNumber ? (
+                  <CheckCircle2
+                    size={16}
+                    style={{ color: theme.statusSuccess }}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Circle
+                    size={16}
+                    style={{ color: theme.inkSecondary }}
+                    aria-hidden="true"
+                  />
+                )}
                 <span style={{ color: pwCheck.hasNumber ? theme.inkPrimary : theme.inkSecondary }}>
                   Includes at least 1 number
                 </span>
@@ -783,7 +813,8 @@ export function SignUpScreen({
               type="checkbox"
               checked={agreedSafety}
               onChange={(e) => setAgreedSafety(e.target.checked)}
-              className="mt-1 w-5 h-5 accent-[#115E59] shrink-0"
+              className="mt-1 w-5 h-5 shrink-0"
+              style={{ accentColor: theme.brandPrimary }}
             />
             <span style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
               I agree to the{' '}
@@ -1023,15 +1054,6 @@ const SUGGESTED_LEARN = [
   'React Native',
 ];
 
-const LANGUAGES = ['English', 'Urdu', 'Arabic', 'Spanish', 'French', 'Mandarin'];
-const COMM_PREFS = [
-  'Captioned Video',
-  'Text-Chat Friendly',
-  'Flexible Pacing',
-  'Screen-Reader Friendly',
-  'Audio-Only Option',
-];
-
 export function OnboardingScreen({
   step,
   onStepChange,
@@ -1043,6 +1065,7 @@ export function OnboardingScreen({
 }) {
   const { user, updateUserLocal } = useAuth();
   const { settings, updateSettings, theme, scaled } = useAccessibility();
+  const { showToast } = useToast();
 
   const [teachSkills, setTeachSkills] = useState<string[]>(
     user?.teachSkills?.length ? user.teachSkills : ['Figma UI', 'Python Basics'],
@@ -1085,7 +1108,7 @@ export function OnboardingScreen({
       );
       return langHit || learnHit || swapHit;
     });
-    return Math.max(1, matched.length);
+    return matched.length;
   }, [allListings, languages, learnSkills, teachSkills]);
 
   const toggleItem = (list: string[], value: string, setter: (v: string[]) => void) => {
@@ -1110,9 +1133,13 @@ export function OnboardingScreen({
       });
       updateUserLocal(res.user);
       await updateSettings({ defaultCommPrefs: commPrefs });
+      showToast('Profile preferences saved!', 'success');
       onComplete();
-    } catch {
-      onComplete();
+    } catch (err) {
+      showToast(
+        err instanceof ApiError ? err.message : 'Unable to save setup preferences. Please retry.',
+        'error',
+      );
     } finally {
       setSaving(false);
     }
@@ -1155,13 +1182,13 @@ export function OnboardingScreen({
             style={{
               backgroundColor: theme.brandPrimarySoft,
               color: theme.brandPrimary,
-              border: `${theme.borderWidth}px solid ${settings.highContrast ? '#1C1917' : 'rgba(17,94,89,0.2)'}`,
+              border: `${theme.borderWidth}px solid ${settings.highContrast ? theme.borderHairline : 'rgba(10, 108, 103, 0.22)'}`,
               fontSize: `${scaled(13)}px`,
             }}
           >
             <Sparkles size={16} className="shrink-0" aria-hidden="true" />
             <span>
-              {liveMatchCount} live {liveMatchCount === 1 ? 'skill listing' : 'skill listings'} match your goals &amp; languages right now!
+              {liveMatchCount} live {liveMatchCount === 1 ? 'skill listing matches' : 'skill listings match'} your goals &amp; languages right now!
             </span>
           </div>
         )}

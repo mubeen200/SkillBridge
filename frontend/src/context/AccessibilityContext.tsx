@@ -37,23 +37,30 @@ function resolveAppearance(parsed: Partial<AccessibilitySettings>): AppearanceMo
 }
 
 function loadStoredSettings(): AccessibilitySettings {
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
+    if (!raw) {
+      return { ...DEFAULT_SETTINGS, reduceMotion: prefersReducedMotion };
+    }
     const parsed = JSON.parse(raw) as Partial<AccessibilitySettings>;
     const appearance = resolveAppearance(parsed);
     return {
       appearance,
       highContrast: appearance === 'high-contrast',
       textScale: parsed.textScale === 1.2 || parsed.textScale === 1.4 ? parsed.textScale : 1.0,
-      reduceMotion: Boolean(parsed.reduceMotion),
+      reduceMotion:
+        typeof parsed.reduceMotion === 'boolean' ? parsed.reduceMotion : prefersReducedMotion,
       appLanguage: typeof parsed.appLanguage === 'string' ? parsed.appLanguage : 'English',
       defaultCommPrefs: Array.isArray(parsed.defaultCommPrefs)
         ? parsed.defaultCommPrefs
         : DEFAULT_SETTINGS.defaultCommPrefs,
     };
   } catch {
-    return DEFAULT_SETTINGS;
+    return { ...DEFAULT_SETTINGS, reduceMotion: prefersReducedMotion };
   }
 }
 
@@ -78,7 +85,7 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     if (themeMeta) {
       themeMeta.setAttribute(
         'content',
-        appearance === 'dark' ? '#111312' : appearance === 'high-contrast' ? '#FFFFFF' : '#115E59',
+        appearance === 'dark' ? '#0D0F0E' : appearance === 'high-contrast' ? '#FFFFFF' : '#0A6C67',
       );
     }
     syncNativeStatusBar(appearance);
