@@ -341,7 +341,7 @@ export function SignInScreen({
   onOpenAccessibility: () => void;
 }) {
   const { login } = useAuth();
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
   const [email, setEmail] = useState('mubeen@skillbridge.app');
   const [password, setPassword] = useState('SkillBridge123');
   const [showPassword, setShowPassword] = useState(false);
@@ -383,16 +383,17 @@ export function SignInScreen({
             type="button"
             onClick={onBack}
             aria-label="Go back"
-            className="sb-pressable inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-full font-semibold cursor-pointer"
+            className={`sb-pressable inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-full font-semibold cursor-pointer ${
+              settings.highContrast ? '' : 'sb-glass-pill'
+            }`}
             style={{
-              backgroundColor: theme.bgSurface,
+              backgroundColor: settings.highContrast ? '#FFFFFF' : undefined,
               color: theme.inkPrimary,
-              border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-              boxShadow: 'var(--sb-shadow-card)',
+              border: settings.highContrast ? '2px solid #000000' : undefined,
               fontSize: `${scaled(13)}px`,
             }}
           >
-            <ArrowLeft size={17} style={{ color: theme.brandPrimary }} aria-hidden="true" />
+            <ArrowLeft size={18} strokeWidth={2.2} aria-hidden="true" />
             <span>Back</span>
           </button>
         ) : (
@@ -401,12 +402,13 @@ export function SignInScreen({
         <button
           type="button"
           onClick={onOpenAccessibility}
-          className="sb-pressable inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-full font-semibold cursor-pointer"
+          className={`sb-pressable inline-flex items-center gap-2 min-h-[42px] px-3.5 rounded-full font-semibold cursor-pointer ${
+            settings.highContrast ? '' : 'sb-glass-pill'
+          }`}
           style={{
-            backgroundColor: theme.bgSurface,
-            color: theme.brandPrimary,
-            border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-            boxShadow: 'var(--sb-shadow-card)',
+            backgroundColor: settings.highContrast ? '#FFFFFF' : undefined,
+            color: theme.inkPrimary,
+            border: settings.highContrast ? '2px solid #000000' : undefined,
             fontSize: `${scaled(13)}px`,
           }}
         >

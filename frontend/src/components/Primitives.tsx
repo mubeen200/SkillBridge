@@ -371,7 +371,8 @@ export function TopBar({
   backLabel?: string;
   rightAction?: React.ReactNode;
 }) {
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
+  const isHC = settings.highContrast;
 
   return (
     <header
@@ -380,16 +381,26 @@ export function TopBar({
         borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
       }}
     >
-      <div className="flex items-center gap-1 min-w-0">
+      <div className="flex items-center gap-2.5 min-w-0">
         {onBack && (
           <button
             type="button"
-            onClick={onBack}
+            onClick={() => {
+              hapticLight();
+              onBack();
+            }}
             aria-label={backLabel}
-            className="inline-flex items-center gap-1 min-w-[48px] min-h-[48px] -ml-2 px-2 rounded-lg font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2"
-            style={{ color: theme.inkPrimary, fontSize: `${scaled(14)}px` }}
+            className={`sb-pressable inline-flex items-center justify-center gap-1.5 min-w-[42px] h-[42px] sm:px-3.5 rounded-full font-semibold shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
+              isHC ? '' : 'sb-glass-pill'
+            }`}
+            style={{
+              backgroundColor: isHC ? '#FFFFFF' : undefined,
+              color: theme.inkPrimary,
+              border: isHC ? '2px solid #000000' : undefined,
+              fontSize: `${scaled(13.5)}px`,
+            }}
           >
-            <ArrowLeft size={20} style={{ color: theme.brandPrimary }} aria-hidden="true" />
+            <ArrowLeft size={19} strokeWidth={2.2} aria-hidden="true" />
             <span className="hidden sm:inline">{backLabel}</span>
           </button>
         )}
