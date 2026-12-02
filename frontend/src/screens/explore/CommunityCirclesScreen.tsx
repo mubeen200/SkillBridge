@@ -25,6 +25,7 @@ import {
   AppButton,
   AppText,
   Avatar,
+  DraggableSegmentedControl,
   EmptyState,
   OfflineBanner,
   TopBar,
@@ -348,77 +349,17 @@ export function CommunityCirclesScreen({
       )}
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
-        {/* 3-Tab View Switcher: All / My Joined / Hosting (Gliding Liquid Glass Pill) */}
-        <div
-          className="sb-glass-segment-track relative p-1 rounded-2xl"
-          role="tablist"
-          aria-label="Community Circles view"
-        >
-          <div className="relative grid grid-cols-3 items-center">
-            <motion.span
-              aria-hidden="true"
-              className="sb-glass-segment-thumb pointer-events-none absolute top-0 bottom-0 left-0 rounded-xl"
-              style={{ width: `${100 / 3}%` }}
-              animate={{
-                x: `${(['all', 'joined', 'hosting'].indexOf(activeTab)) * 100}%`,
-              }}
-              transition={
-                settings.reduceMotion
-                  ? { duration: 0 }
-                  : { type: 'spring', stiffness: 460, damping: 32, mass: 0.7 }
-              }
-            />
-            {(
-              [
-                { id: 'all', label: 'Discover', count: circles.length },
-                { id: 'joined', label: 'My Joined', count: joinedCount },
-                { id: 'hosting', label: 'Hosting', count: hostingCount },
-              ] as const
-            ).map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => {
-                    hapticSelection();
-                    setActiveTab(tab.id);
-                  }}
-                  className="relative z-10 min-h-[42px] px-2 rounded-xl font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                  style={{
-                    color: active
-                      ? isHC
-                        ? '#FFFFFF'
-                        : theme.inkPrimary
-                      : theme.inkSecondary,
-                    fontSize: `${scaled(13)}px`,
-                  }}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className="px-1.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
-                    style={{
-                      backgroundColor: active
-                        ? isHC
-                          ? 'rgba(255,255,255,0.22)'
-                          : theme.brandPrimarySoft
-                        : 'transparent',
-                      color: active
-                        ? isHC
-                          ? '#FFFFFF'
-                          : theme.brandPrimary
-                        : theme.inkSecondary,
-                    }}
-                  >
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {/* 3-Tab View Switcher: All / My Joined / Hosting (Tap or Finger-Drag) */}
+        <DraggableSegmentedControl
+          ariaLabel="Community Circles view"
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            { id: 'all', label: 'Discover', badge: circles.length },
+            { id: 'joined', label: 'My Joined', badge: joinedCount },
+            { id: 'hosting', label: 'Hosting', badge: hostingCount },
+          ]}
+        />
 
         {/* Search + Custom Animated Sort Popover Row */}
         <div className="flex items-center gap-2">

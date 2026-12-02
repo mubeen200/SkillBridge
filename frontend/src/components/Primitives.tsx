@@ -936,6 +936,212 @@ export function BottomTabBar({
   );
 }
 
+export interface SegmentedOption<T extends string> {
+  id: T;
+  label: string;
+  badge?: number;
+}
+
+export function DraggableSegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  options: readonly SegmentedOption<T>[];
+  value: T;
+  onChange: (next: T) => void;
+  ariaLabel: string;
+}) {
+  const { theme, settings, scaled } = useAccessibility();
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const lastHapticIdxRef = useRef<number>(-1);
+  const [dragging, setDragging] = useState(false);
+  const [dragPct, setDragPct] = useState(0);
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+
+  const activeIndex = Math.max(
+    0,
+    options.findIndex((o) => o.id === value),
+  );
+  const visualIdx = hoverIdx !== null ? hoverIdx : activeIndex;
+  const isHC = settings.highContrast;
+
+  const computeFromClientX = (clientX: number) => {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0 || options.length === 0) {
+      return { pct: activeIndex * 100, idx: activeIndex };
+    }
+    const slotW = rect.width / options.length;
+    const relX = clientX - rect.left;
+    const clampedCenter = Math.max(slotW / 2, Math.min(rect.width - slotW / 2, relX));
+    const leftPx = clampedCenter - slotW / 2;
+    const pct = (leftPx / slotW) * 100;
+    const idx = Math.max(0, Math.min(options.length - 1, Math.floor(relX / slotW)));
+    return { pct, idx };
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore WebKit synthetic pointer capture errors
+    }
+    const { pct, idx } = computeFromClientX(e.clientX);
+    setDragPct(pct);
+    setHoverIdx(idx);
+    lastHapticIdxRef.current = idx;
+    setDragging(true);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging) return;
+    const { pct, idx } = computeFromClientX(e.clientX);
+    setDragPct(pct);
+    setHoverIdx(idx);
+    if (idx !== lastHapticIdxRef.current) {
+      lastHapticIdxRef.current = idx;
+      hapticSelection();
+    }
+  };
+
+  const finishDrag = (e: React.PointerEvent<HTMLDivElement>, commit: boolean) => {
+    if (!dragging) return;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore WebKit pointer capture release errors
+    }
+    const { idx } = computeFromClientX(e.clientX);
+    setDragging(false);
+    setHoverIdx(null);
+    if (commit) {
+      const target = options[idx]?.id;
+      if (target) {
+        hapticLight();
+        if (target !== value) onChange(target);
+      }
+    }
+  };
+
+  return (
+    <div
+      className="sb-glass-segment-track relative p-1 rounded-2xl select-none"
+      role="tablist"
+      aria-label={ariaLabel}
+    >
+      <div
+        ref={trackRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={(e) => finishDrag(e, true)}
+        onPointerCancel={(e) => finishDrag(e, false)}
+        onContextMenu={(e) => e.preventDefault()}
+        className="relative grid items-center touch-none cursor-grab active:cursor-grabbing"
+        style={{
+          gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
+          touchAction: 'none',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          WebkitTouchCallout: 'none',
+        }}
+      >
+        <motion.span
+          aria-hidden="true"
+          className="sb-glass-segment-thumb pointer-events-none absolute top-0 bottom-0 left-0 rounded-xl"
+          style={{ width: `${100 / Math.max(1, options.length)}%` }}
+          animate={
+            dragging
+              ? {
+                  x: `${dragPct}%`,
+                  scaleX: settings.reduceMotion ? 1 : 1.04,
+                  scaleY: settings.reduceMotion ? 1 : 1.03,
+                }
+              : {
+                  x: `${activeIndex * 100}%`,
+                  scaleX: 1,
+                  scaleY: 1,
+                }
+          }
+          transition={
+            dragging
+              ? { type: 'spring', stiffness: 760, damping: 44, mass: 0.4 }
+              : settings.reduceMotion
+                ? { duration: 0 }
+                : { type: 'spring', stiffness: 460, damping: 32, mass: 0.7 }
+          }
+        />
+
+        {options.map((opt, idx) => {
+          const highlighted = visualIdx === idx;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              role="tab"
+              aria-selected={value === opt.id}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  hapticLight();
+                  onChange(opt.id);
+                } else if (e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  const next = options[(idx + 1) % options.length];
+                  if (next) {
+                    hapticSelection();
+                    onChange(next.id);
+                  }
+                } else if (e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  const prev = options[(idx - 1 + options.length) % options.length];
+                  if (prev) {
+                    hapticSelection();
+                    onChange(prev.id);
+                  }
+                }
+              }}
+              className="relative z-10 min-h-[44px] px-2 rounded-xl font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              style={{
+                color: highlighted
+                  ? isHC
+                    ? '#FFFFFF'
+                    : theme.inkPrimary
+                  : theme.inkSecondary,
+                fontSize: `${scaled(13)}px`,
+              }}
+            >
+              <span className="truncate">{opt.label}</span>
+              {opt.badge !== undefined && (
+                <span
+                  className="px-1.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
+                  style={{
+                    backgroundColor: highlighted
+                      ? isHC
+                        ? 'rgba(255,255,255,0.22)'
+                        : theme.brandPrimarySoft
+                      : 'transparent',
+                    color: highlighted
+                      ? isHC
+                        ? '#FFFFFF'
+                        : theme.brandPrimary
+                      : theme.inkSecondary,
+                  }}
+                >
+                  {opt.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function SkillCardSkeleton() {
   return (
     <div className="sb-card overflow-hidden">

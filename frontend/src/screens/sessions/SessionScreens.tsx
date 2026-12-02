@@ -21,6 +21,7 @@ import {
   AppButton,
   AppText,
   Avatar,
+  DraggableSegmentedControl,
   EmptyState,
   OfflineBanner,
   SkillBridgeLogo,
@@ -502,56 +503,16 @@ export function MySessionsScreen({
             </div>
           </div>
 
-          <div
-            className="sb-glass-segment-track relative p-1 rounded-2xl"
-            role="tablist"
-            aria-label="Session status filter"
-          >
-            <div className="relative grid grid-cols-3 items-center">
-              <motion.span
-                aria-hidden="true"
-                className="sb-glass-segment-thumb pointer-events-none absolute top-0 bottom-0 left-0 rounded-xl"
-                style={{ width: `${100 / 3}%` }}
-                animate={{
-                  x: `${(['PENDING', 'UPCOMING', 'COMPLETED'].indexOf(tab)) * 100}%`,
-                }}
-                transition={
-                  settings.reduceMotion
-                    ? { duration: 0 }
-                    : { type: 'spring', stiffness: 460, damping: 32, mass: 0.7 }
-                }
-              />
-              {(
-                [
-                  { id: 'PENDING', label: `Pending (${pendingList.length})` },
-                  { id: 'UPCOMING', label: `Upcoming (${upcomingList.length})` },
-                  { id: 'COMPLETED', label: `Past (${completedList.length})` },
-                ] as { id: SessionTab; label: string }[]
-              ).map((item) => {
-                const selected = tab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setTab(item.id)}
-                    className="relative z-10 min-h-[44px] px-2 rounded-xl font-semibold cursor-pointer transition-colors"
-                    style={{
-                      color: selected
-                        ? settings.highContrast
-                          ? '#FFFFFF'
-                          : theme.inkPrimary
-                        : theme.inkSecondary,
-                      fontSize: `${scaled(13)}px`,
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <DraggableSegmentedControl
+            ariaLabel="Session status filter"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { id: 'PENDING', label: 'Pending', badge: pendingList.length },
+              { id: 'UPCOMING', label: 'Upcoming', badge: upcomingList.length },
+              { id: 'COMPLETED', label: 'Past', badge: completedList.length },
+            ]}
+          />
         </div>
       </header>
 
