@@ -294,7 +294,7 @@ export function ChatThreadScreen({
   };
 
   return (
-    <div className="h-[100dvh] overflow-hidden flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+    <div className="relative h-[100dvh] overflow-hidden flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar
         title={otherUser?.fullName ?? 'Conversation'}
         onBack={onBack}
@@ -353,7 +353,7 @@ export function ChatThreadScreen({
         </div>
       )}
 
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-3 overflow-y-auto">
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-4 pb-36 flex flex-col gap-3 overflow-y-auto">
         {loadError && <OfflineBanner message={loadError} onRetry={() => void loadThread()} />}
         {loading ? (
           <ChatMessagesSkeleton />
@@ -402,24 +402,24 @@ export function ChatThreadScreen({
 
       <form
         onSubmit={handleSend}
-        className="sb-header-glass sticky bottom-0 z-20 px-4 sm:px-6 pt-2 pb-safe flex flex-col gap-2"
-        style={{
-          borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-        }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 sm:px-6 flex flex-col gap-2"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
       >
         {/* 1-Tap Friendly Icebreaker Chips */}
         {!draft.trim() && (
-          <div className="max-w-3xl w-full mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="pointer-events-auto max-w-3xl w-full mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {CHAT_ICEBREAKERS.map((chip) => (
               <button
                 key={chip}
                 type="button"
                 onClick={() => setDraft(chip)}
-                className="sb-pressable shrink-0 min-h-[40px] px-3.5 rounded-full font-medium whitespace-nowrap cursor-pointer"
+                className={`sb-pressable shrink-0 min-h-[38px] px-3.5 rounded-full font-medium whitespace-nowrap cursor-pointer ${
+                  settings.highContrast ? '' : 'sb-glass-pill'
+                }`}
                 style={{
-                  backgroundColor: theme.bgSubtle,
+                  backgroundColor: settings.highContrast ? '#FFFFFF' : undefined,
                   color: theme.inkPrimary,
-                  border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+                  border: settings.highContrast ? '2px solid #000000' : undefined,
                   fontSize: `${scaled(12)}px`,
                 }}
               >
@@ -428,20 +428,47 @@ export function ChatThreadScreen({
             ))}
           </div>
         )}
-        <div className="max-w-3xl w-full mx-auto flex items-center gap-2 pb-1">
+
+        {/* Floating Liquid Glass Message Composer Dock (Solid in High-Contrast) */}
+        <div
+          className={`pointer-events-auto max-w-3xl w-full mx-auto flex items-center gap-2 rounded-full p-1.5 pl-4 ${
+            settings.highContrast ? '' : 'sb-liquid-glass'
+          }`}
+          style={
+            settings.highContrast
+              ? {
+                  backgroundColor: '#FFFFFF',
+                  border: '2px solid #000000',
+                }
+              : undefined
+          }
+        >
           <input
             type="text"
             aria-label="Write a message"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Message…"
-            className="sb-input flex-1 px-4 rounded-full!"
-            style={{ fontSize: `${scaled(15)}px` }}
+            className="flex-1 min-w-0 bg-transparent outline-none py-2"
+            style={{
+              color: theme.inkPrimary,
+              fontSize: `${scaled(15)}px`,
+            }}
           />
-          <AppButton type="submit" disabled={!draft.trim() || sending} ariaLabel="Send message">
-            <Send size={18} aria-hidden="true" />
-            <span className="hidden sm:inline">Send</span>
-          </AppButton>
+          <button
+            type="submit"
+            disabled={!draft.trim() || sending}
+            aria-label="Send message"
+            className="sb-pressable min-w-[42px] h-[42px] px-3.5 rounded-full font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-45 transition-opacity"
+            style={{
+              backgroundColor: theme.brandPrimary,
+              color: theme.brandPrimaryInk,
+              border: settings.highContrast ? '2px solid #000000' : 'none',
+            }}
+          >
+            <Send size={17} aria-hidden="true" />
+            <span className="hidden sm:inline text-sm">Send</span>
+          </button>
         </div>
       </form>
     </div>

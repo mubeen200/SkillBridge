@@ -438,12 +438,13 @@ export function ExploreHomeScreen({
                 type="button"
                 onClick={onOpenNotifications}
                 aria-label={`Notifications${unreadNotifications > 0 ? ` (${unreadNotifications} unread)` : ''}`}
-                className="sb-pressable relative w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
+                className={`sb-pressable relative w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
+                  isHC ? '' : 'sb-glass-pill'
+                }`}
                 style={{
-                  backgroundColor: theme.bgSurface,
+                  backgroundColor: isHC ? theme.bgSurface : undefined,
                   color: theme.inkPrimary,
-                  border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-                  boxShadow: 'var(--sb-shadow-card)',
+                  border: isHC ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
                 }}
               >
                 <Bell size={18} aria-hidden="true" />
@@ -459,13 +460,14 @@ export function ExploreHomeScreen({
             </div>
           </div>
 
-          {/* Airbnb-Style Unified Floating Search Pill (Filter Embedded Inside) */}
+          {/* Airbnb-Style Unified Floating Search Pill (Liquid Glass in Light/Dark, Solid in HC) */}
           <div
-            className="flex items-center gap-2 pl-4 pr-1.5 py-1.5 rounded-full min-w-0"
+            className={`flex items-center gap-2 pl-4 pr-1.5 py-1.5 rounded-full min-w-0 ${
+              isHC ? '' : 'sb-glass-pill'
+            }`}
             style={{
-              backgroundColor: theme.bgSurface,
-              border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-              boxShadow: 'var(--sb-shadow-card)',
+              backgroundColor: isHC ? theme.bgSurface : undefined,
+              border: isHC ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
             }}
           >
             <button
@@ -672,11 +674,13 @@ export function ExploreHomeScreen({
                 </span>
                 {featuredEntry.match?.wantedByMentor && (
                   <span
-                    className="px-2.5 py-1 rounded-full text-xs font-semibold backdrop-blur-md"
+                    className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+                      isHC ? '' : 'sb-glass-photo-dark'
+                    }`}
                     style={{
-                      backgroundColor: isHC ? '#FFFFFF' : 'rgba(15, 23, 42, 0.55)',
+                      backgroundColor: isHC ? '#FFFFFF' : undefined,
                       color: isHC ? '#000000' : '#F8FAFC',
-                      border: isHC ? '2px solid #000000' : '1px solid rgba(255,255,255,0.18)',
+                      border: isHC ? '2px solid #000000' : undefined,
                     }}
                   >
                     Wants {featuredEntry.match.wantedByMentor}
@@ -1491,19 +1495,15 @@ export function SkillDetailScreen({
             }}
           />
 
-          {/* Floating Native Back, Share & Bookmark Pill Buttons */}
+          {/* Floating Native Back, Share & Bookmark Liquid Glass Pill Buttons */}
           <div className="absolute top-0 inset-x-0 px-4 pt-4 flex items-center justify-between max-w-3xl mx-auto">
             <button
               type="button"
               onClick={onBack}
               aria-label="Go back"
-              className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
+              className="sb-pressable sb-glass-photo w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
               style={{
-                backgroundColor:
-                  theme.mode === 'dark' ? 'rgba(13, 15, 14, 0.84)' : 'rgba(255, 255, 255, 0.92)',
                 color: theme.mode === 'dark' ? '#F8FAFC' : '#0F172A',
-                border: theme.mode === 'dark' ? '1px solid rgba(255,255,255,0.16)' : 'none',
-                boxShadow: '0 4px 14px rgba(15, 23, 42, 0.16)',
               }}
             >
               <ArrowLeft size={20} />
@@ -1514,13 +1514,9 @@ export function SkillDetailScreen({
                 type="button"
                 onClick={handleShareSkill}
                 aria-label="Share this skill"
-                className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
+                className="sb-pressable sb-glass-photo w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
                 style={{
-                  backgroundColor:
-                    theme.mode === 'dark' ? 'rgba(13, 15, 14, 0.84)' : 'rgba(255, 255, 255, 0.92)',
                   color: theme.mode === 'dark' ? '#F8FAFC' : '#0F172A',
-                  border: theme.mode === 'dark' ? '1px solid rgba(255,255,255,0.16)' : 'none',
-                  boxShadow: '0 4px 14px rgba(15, 23, 42, 0.16)',
                 }}
               >
                 <Share2 size={19} />
@@ -1531,13 +1527,9 @@ export function SkillDetailScreen({
                 onClick={handleBookmark}
                 aria-label={skill.isBookmarked ? 'Remove from saved skills' : 'Save this skill'}
                 aria-pressed={Boolean(skill.isBookmarked)}
-                className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md"
+                className="sb-pressable sb-glass-photo w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
                 style={{
-                  backgroundColor:
-                    theme.mode === 'dark' ? 'rgba(13, 15, 14, 0.84)' : 'rgba(255, 255, 255, 0.92)',
                   color: theme.brandPrimary,
-                  border: theme.mode === 'dark' ? '1px solid rgba(255,255,255,0.16)' : 'none',
-                  boxShadow: '0 4px 14px rgba(15, 23, 42, 0.16)',
                 }}
               >
                 <Bookmark size={20} fill={skill.isBookmarked ? theme.brandPrimary : 'none'} />
@@ -1734,13 +1726,22 @@ export function SkillDetailScreen({
 
       {skill && !isOwnListing && (
         <div
-          className="sb-header-glass fixed bottom-0 left-0 right-0 z-30 px-4 pt-3 pb-safe"
-          style={{
-            borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-            boxShadow: 'var(--sb-shadow-nav)',
-          }}
+          className="fixed bottom-0 left-0 right-0 z-30 pointer-events-none px-4"
+          style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
         >
-          <div className="max-w-3xl mx-auto grid grid-cols-2 gap-2.5 pb-1">
+          <div
+            className={`pointer-events-auto max-w-md mx-auto rounded-full p-2 grid grid-cols-2 gap-2 ${
+              settings.highContrast ? '' : 'sb-liquid-glass'
+            }`}
+            style={
+              settings.highContrast
+                ? {
+                    backgroundColor: '#FFFFFF',
+                    border: '2px solid #000000',
+                  }
+                : undefined
+            }
+          >
             <AppButton variant="terracotta" fullWidth onClick={() => onRequestSession(skill, true)}>
               Propose Swap
             </AppButton>

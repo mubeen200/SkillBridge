@@ -234,11 +234,13 @@ export function MyProfileScreen({
               type="button"
               onClick={() => void setAppearance(isDark ? 'light' : 'dark')}
               aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
+              className={`sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer ${
+                isHC ? '' : 'sb-glass-pill'
+              }`}
               style={{
-                backgroundColor: theme.bgSurface,
+                backgroundColor: isHC ? theme.bgSurface : undefined,
                 color: theme.inkPrimary,
-                border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+                border: isHC ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
               }}
             >
               {isDark ? <Sun size={18} /> : <Moon size={18} />}

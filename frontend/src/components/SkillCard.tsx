@@ -105,17 +105,15 @@ export function SkillCard({
               }}
             />
 
-            {/* Top-left Single Clean Tag (Mutual Swap if matched, else Category) */}
+            {/* Top-left Single Clean Tag (Mutual Swap if matched, else Liquid Glass Category) */}
             <div className="absolute top-3 left-3">
               {match?.badgeLabel ? (
                 <span
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold backdrop-blur-md"
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold ${
+                    match.isMutualSwap ? 'backdrop-blur-md' : 'sb-glass-photo'
+                  }`}
                   style={{
-                    backgroundColor: match.isMutualSwap
-                      ? 'rgba(228, 87, 69, 0.92)'
-                      : isDark
-                        ? 'rgba(13, 15, 14, 0.86)'
-                        : 'rgba(255, 255, 255, 0.94)',
+                    backgroundColor: match.isMutualSwap ? 'rgba(228, 87, 69, 0.92)' : undefined,
                     color: match.isMutualSwap
                       ? '#FFFFFF'
                       : isDark
@@ -129,13 +127,9 @@ export function SkillCard({
                 </span>
               ) : (
                 <span
-                  className="px-2.5 py-1 rounded-full font-semibold tracking-tight backdrop-blur-md"
+                  className="sb-glass-photo px-2.5 py-1 rounded-full font-semibold tracking-tight"
                   style={{
-                    backgroundColor: isDark
-                      ? 'rgba(13, 15, 14, 0.86)'
-                      : 'rgba(255, 255, 255, 0.92)',
                     color: isDark ? '#F8FAFC' : '#0F172A',
-                    border: isDark ? '1px solid rgba(255,255,255,0.14)' : 'none',
                     fontSize: `${scaled(12)}px`,
                   }}
                 >
@@ -144,13 +138,12 @@ export function SkillCard({
               )}
             </div>
 
-            {/* Top-right Duration Tag (when Bookmark is hidden) */}
+            {/* Top-right Duration Tag (Liquid Glass Dark Badge when Bookmark is hidden) */}
             {!(showBookmark && onToggleBookmark) && (
               <div className="absolute top-3 right-3">
                 <span
-                  className="px-2.5 py-1 rounded-full font-semibold backdrop-blur-md"
+                  className="sb-glass-photo-dark px-2.5 py-1 rounded-full font-semibold"
                   style={{
-                    backgroundColor: 'rgba(15, 23, 42, 0.76)',
                     color: '#FFFFFF',
                     fontSize: `${scaled(12)}px`,
                   }}

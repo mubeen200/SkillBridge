@@ -47,21 +47,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const Icon =
     toast?.tone === 'error' ? AlertCircle : toast?.tone === 'info' ? Info : CheckCircle2;
 
-  const isDark = theme.mode === 'dark';
-  const bg = settings.highContrast ? '#000000' : isDark ? '#F8FAFC' : '#0F172A';
-  const fg = settings.highContrast ? '#FFFFFF' : isDark ? '#0F172A' : '#FFFFFF';
+  const isHC = settings.highContrast;
+  const fg = isHC ? '#FFFFFF' : theme.inkPrimary;
   const iconColor =
     toast?.tone === 'error'
-      ? isDark && !settings.highContrast
-        ? '#DC2626'
-        : '#FCA5A5'
+      ? isHC
+        ? '#FCA5A5'
+        : theme.statusDanger
       : toast?.tone === 'info'
-        ? isDark && !settings.highContrast
-          ? '#0A6C67'
-          : '#99F6E4'
-        : isDark && !settings.highContrast
-          ? '#15803D'
-          : '#86EFAC';
+        ? isHC
+          ? '#99F6E4'
+          : theme.brandPrimary
+        : isHC
+          ? '#86EFAC'
+          : theme.statusSuccess;
 
   return (
     <ToastContext.Provider value={{ showToast }}>
@@ -73,16 +72,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           className="fixed left-1/2 -translate-x-1/2 bottom-24 z-50 w-[calc(100%-2rem)] max-w-sm pointer-events-none"
         >
           <div
-            className="flex items-center gap-2.5 px-4 py-3 rounded-2xl font-semibold"
+            className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl font-semibold ${
+              isHC ? '' : 'sb-glass-popover'
+            }`}
             style={{
-              backgroundColor: bg,
+              backgroundColor: isHC ? '#000000' : undefined,
               color: fg,
-              border: settings.highContrast
-                ? '2px solid #FFFFFF'
-                : isDark
-                  ? '1px solid rgba(15, 23, 42, 0.14)'
-                  : '1px solid rgba(255, 255, 255, 0.12)',
-              boxShadow: 'var(--sb-shadow-float)',
+              border: isHC ? '2px solid #FFFFFF' : undefined,
+              boxShadow: isHC ? 'none' : undefined,
               fontSize: `${scaled(13)}px`,
             }}
           >

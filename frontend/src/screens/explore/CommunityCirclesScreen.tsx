@@ -348,71 +348,76 @@ export function CommunityCirclesScreen({
       )}
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
-        {/* 3-Tab View Switcher: All / My Joined / Hosting */}
+        {/* 3-Tab View Switcher: All / My Joined / Hosting (Gliding Liquid Glass Pill) */}
         <div
-          className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl"
+          className="sb-glass-segment-track relative p-1 rounded-2xl"
           role="tablist"
           aria-label="Community Circles view"
-          style={{
-            backgroundColor: theme.bgSubtle,
-            border: isHC ? '2px solid #000000' : `1px solid ${theme.borderHairline}`,
-          }}
         >
-          {(
-            [
-              { id: 'all', label: 'Discover', count: circles.length },
-              { id: 'joined', label: 'My Joined', count: joinedCount },
-              { id: 'hosting', label: 'Hosting', count: hostingCount },
-            ] as const
-          ).map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  hapticSelection();
-                  setActiveTab(tab.id);
-                }}
-                className="min-h-[42px] px-2 rounded-xl font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-all"
-                style={{
-                  backgroundColor: active
-                    ? isHC
-                      ? theme.brandPrimary
-                      : theme.bgSurface
-                    : 'transparent',
-                  color: active
-                    ? isHC
-                      ? '#FFFFFF'
-                      : theme.inkPrimary
-                    : theme.inkSecondary,
-                  boxShadow: active && !isHC ? 'var(--sb-shadow-card)' : 'none',
-                  fontSize: `${scaled(13)}px`,
-                }}
-              >
-                <span>{tab.label}</span>
-                <span
-                  className="px-1.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
+          <div className="relative grid grid-cols-3 items-center">
+            <motion.span
+              aria-hidden="true"
+              className="sb-glass-segment-thumb pointer-events-none absolute top-0 bottom-0 left-0 rounded-xl"
+              style={{ width: `${100 / 3}%` }}
+              animate={{
+                x: `${(['all', 'joined', 'hosting'].indexOf(activeTab)) * 100}%`,
+              }}
+              transition={
+                settings.reduceMotion
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 460, damping: 32, mass: 0.7 }
+              }
+            />
+            {(
+              [
+                { id: 'all', label: 'Discover', count: circles.length },
+                { id: 'joined', label: 'My Joined', count: joinedCount },
+                { id: 'hosting', label: 'Hosting', count: hostingCount },
+              ] as const
+            ).map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    hapticSelection();
+                    setActiveTab(tab.id);
+                  }}
+                  className="relative z-10 min-h-[42px] px-2 rounded-xl font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                   style={{
-                    backgroundColor: active
-                      ? isHC
-                        ? 'rgba(255,255,255,0.22)'
-                        : theme.brandPrimarySoft
-                      : 'transparent',
                     color: active
                       ? isHC
                         ? '#FFFFFF'
-                        : theme.brandPrimary
+                        : theme.inkPrimary
                       : theme.inkSecondary,
+                    fontSize: `${scaled(13)}px`,
                   }}
                 >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
+                  <span>{tab.label}</span>
+                  <span
+                    className="px-1.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
+                    style={{
+                      backgroundColor: active
+                        ? isHC
+                          ? 'rgba(255,255,255,0.22)'
+                          : theme.brandPrimarySoft
+                        : 'transparent',
+                      color: active
+                        ? isHC
+                          ? '#FFFFFF'
+                          : theme.brandPrimary
+                        : theme.inkSecondary,
+                    }}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Search + Custom Animated Sort Popover Row */}
@@ -445,14 +450,21 @@ export function CommunityCirclesScreen({
                 hapticSelection();
                 setSortMenuOpen((prev) => !prev);
               }}
-              className="sb-pressable inline-flex items-center gap-1.5 min-h-[48px] px-3.5 rounded-[14px] font-semibold cursor-pointer transition-colors"
+              className={`sb-pressable inline-flex items-center gap-1.5 min-h-[48px] px-3.5 rounded-[14px] font-semibold cursor-pointer transition-colors ${
+                isHC ? '' : 'sb-glass-pill'
+              }`}
               style={{
-                backgroundColor: sortMenuOpen ? theme.brandPrimarySoft : theme.bgSurface,
+                backgroundColor: isHC
+                  ? sortMenuOpen
+                    ? theme.brandPrimarySoft
+                    : theme.bgSurface
+                  : undefined,
                 color: sortMenuOpen ? theme.brandPrimary : theme.inkPrimary,
-                border: `${theme.borderWidth}px solid ${
-                  sortMenuOpen ? theme.brandPrimary : theme.borderHairline
-                }`,
-                boxShadow: isHC ? 'none' : 'var(--sb-shadow-card)',
+                border: isHC
+                  ? `2px solid ${sortMenuOpen ? theme.brandPrimary : '#000000'}`
+                  : sortMenuOpen
+                    ? `1px solid ${theme.brandPrimary}`
+                    : undefined,
                 fontSize: `${scaled(13)}px`,
               }}
             >
@@ -482,12 +494,17 @@ export function CommunityCirclesScreen({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={settings.reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}
                   transition={{ type: 'spring', stiffness: 480, damping: 32 }}
-                  className="absolute right-0 mt-2 w-56 rounded-2xl p-1.5 z-40 origin-top-right"
-                  style={{
-                    backgroundColor: theme.bgSurface,
-                    border: isHC ? '2px solid #000000' : `1px solid ${theme.borderHairline}`,
-                    boxShadow: isHC ? 'none' : 'var(--sb-shadow-float)',
-                  }}
+                  className={`absolute right-0 mt-2 w-56 rounded-2xl p-1.5 z-40 origin-top-right ${
+                    isHC ? '' : 'sb-glass-popover'
+                  }`}
+                  style={
+                    isHC
+                      ? {
+                          backgroundColor: '#FFFFFF',
+                          border: '2px solid #000000',
+                        }
+                      : undefined
+                  }
                 >
                   <div
                     className="px-3 pt-1.5 pb-1 text-[11px] font-bold uppercase tracking-wider"

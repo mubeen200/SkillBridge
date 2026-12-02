@@ -420,7 +420,7 @@ export function MySessionsScreen({
   onSessionMutated: () => void;
 }) {
   const { user } = useAuth();
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
   const { showToast } = useToast();
   const [tab, setTab] = useState<SessionTab>(initialTab);
   const [sessions, setSessions] = useState<SessionItem[]>([]);
@@ -503,40 +503,54 @@ export function MySessionsScreen({
           </div>
 
           <div
-            className="grid grid-cols-3 gap-1.5 p-1 rounded-xl"
+            className="sb-glass-segment-track relative p-1 rounded-2xl"
             role="tablist"
             aria-label="Session status filter"
-            style={{
-              backgroundColor: theme.bgSurface,
-              border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-            }}
           >
-            {(
-              [
-                { id: 'PENDING', label: `Pending (${pendingList.length})` },
-                { id: 'UPCOMING', label: `Upcoming (${upcomingList.length})` },
-                { id: 'COMPLETED', label: `Past (${completedList.length})` },
-              ] as { id: SessionTab; label: string }[]
-            ).map((item) => {
-              const selected = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setTab(item.id)}
-                  className="min-h-[44px] px-2 rounded-lg font-semibold cursor-pointer"
-                  style={{
-                    backgroundColor: selected ? theme.brandPrimary : 'transparent',
-                    color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
-                    fontSize: `${scaled(13)}px`,
-                  }}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
+            <div className="relative grid grid-cols-3 items-center">
+              <motion.span
+                aria-hidden="true"
+                className="sb-glass-segment-thumb pointer-events-none absolute top-0 bottom-0 left-0 rounded-xl"
+                style={{ width: `${100 / 3}%` }}
+                animate={{
+                  x: `${(['PENDING', 'UPCOMING', 'COMPLETED'].indexOf(tab)) * 100}%`,
+                }}
+                transition={
+                  settings.reduceMotion
+                    ? { duration: 0 }
+                    : { type: 'spring', stiffness: 460, damping: 32, mass: 0.7 }
+                }
+              />
+              {(
+                [
+                  { id: 'PENDING', label: `Pending (${pendingList.length})` },
+                  { id: 'UPCOMING', label: `Upcoming (${upcomingList.length})` },
+                  { id: 'COMPLETED', label: `Past (${completedList.length})` },
+                ] as { id: SessionTab; label: string }[]
+              ).map((item) => {
+                const selected = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setTab(item.id)}
+                    className="relative z-10 min-h-[44px] px-2 rounded-xl font-semibold cursor-pointer transition-colors"
+                    style={{
+                      color: selected
+                        ? settings.highContrast
+                          ? '#FFFFFF'
+                          : theme.inkPrimary
+                        : theme.inkSecondary,
+                      fontSize: `${scaled(13)}px`,
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </header>
