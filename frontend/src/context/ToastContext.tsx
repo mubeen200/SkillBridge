@@ -72,7 +72,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           className="fixed left-1/2 -translate-x-1/2 bottom-24 z-50 w-[calc(100%-2rem)] max-w-sm pointer-events-none"
         >
           <div
-            className={`flex items-center gap-2.5 px-4 py-3 rounded-2xl font-semibold ${
+            className={`relative flex items-center gap-2.5 px-4 py-3 rounded-2xl font-semibold ${
               isHC ? '' : 'sb-glass-popover'
             }`}
             style={{
