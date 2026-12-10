@@ -273,10 +273,10 @@ export function MyProfileScreen({
             </div>
             <div>
               <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px` }}>
-                {user.stats.rating.toFixed(1)}★
+                {user.stats.reviewCount > 0 ? `${user.stats.rating.toFixed(1)}★` : '–'}
               </div>
               <AppText variant="caption" muted>
-                Rating
+                {user.stats.reviewCount > 0 ? 'Rating' : 'No ratings yet'}
               </AppText>
             </div>
           </div>
@@ -1240,8 +1240,12 @@ export function SafetyCenterScreen({
 /* Screen 31: Community Impact & Skill Credits                                */
 /* -------------------------------------------------------------------------- */
 export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
+  // Credits granted at sign-up are not in the ledger; show them so the balance adds up
+  const welcomeCredits = (sum: { availableCredits: number; totalEarned: number; totalSpent: number } | null) =>
+    sum ? Math.max(0, sum.availableCredits - sum.totalEarned + sum.totalSpent) : 0;
   const { theme, scaled } = useAccessibility();
   const [summary, setSummary] = useState<CreditSummary | null>(null);
+  const startingCredits = welcomeCredits(summary);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -1318,15 +1322,24 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
                 Earn 1 credit every time you teach a community session. Spend credits anytime to learn new skills — zero fees.
               </AppText>
               <div
-                className="grid grid-cols-2 gap-3 pt-4"
+                className="grid grid-cols-3 gap-3 pt-4"
                 style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+                aria-label={`${startingCredits} welcome credits, plus ${summary.totalEarned} earned, minus ${summary.totalSpent} spent, equals ${summary.availableCredits}`}
               >
                 <div className="text-center">
+                  <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px`, color: theme.inkPrimary }}>
+                    {startingCredits}
+                  </div>
+                  <AppText variant="caption" muted>
+                    Welcome
+                  </AppText>
+                </div>
+                <div className="text-center" style={{ borderLeft: `${theme.borderWidth}px solid ${theme.borderHairline}` }}>
                   <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px`, color: theme.statusSuccess }}>
                     +{summary.totalEarned}
                   </div>
                   <AppText variant="caption" muted>
-                    Total Earned
+                    Earned
                   </AppText>
                 </div>
                 <div
@@ -1337,7 +1350,7 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
                     -{summary.totalSpent}
                   </div>
                   <AppText variant="caption" muted>
-                    Total Spent
+                    Spent
                   </AppText>
                 </div>
               </div>
@@ -1388,7 +1401,12 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
               <AppText variant="sectionHeader" as="h2">
                 Credit History
               </AppText>
-              {summary.history.map((item, idx) => (
+              {[
+                ...summary.history,
+                ...(startingCredits > 0
+                  ? [{ id: 'welcome-grant', title: 'Welcome credits', date: '', delta: startingCredits }]
+                  : []),
+              ].map((item, idx) => (
                 <div
                   key={item.id}
                   className="pt-3 first:pt-0 flex items-center justify-between gap-3"
@@ -1399,7 +1417,7 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
                   <div className="min-w-0">
                     <AppText variant="cardTitle">{item.title}</AppText>
                     <AppText variant="caption" muted>
-                      {formatCreditDate(item.date)}
+                      {item.date ? formatCreditDate(item.date) : 'When you joined'}
                     </AppText>
                   </div>
                   <span

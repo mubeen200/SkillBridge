@@ -383,7 +383,8 @@ export function ExploreHomeScreen({
   const isHC = settings.highContrast;
 
   const rankedSkills = React.useMemo(() => {
-    const withMatch = skills.map((s) => ({
+    // Never recommend your own listings back to you
+    const withMatch = skills.filter((s) => s.mentorId !== user?.id).map((s) => ({
       skill: s,
       match: computeSkillMatch(s, user, settings.defaultCommPrefs),
     }));
@@ -674,7 +675,7 @@ export function ExploreHomeScreen({
                       fontSize: `${scaled(13)}px`,
                     }}
                   >
-                    <span>Explore</span>
+                    <span>{featuredEntry.match?.isMutualSwap ? 'View swap' : 'View'}</span>
                     <ArrowRight size={14} aria-hidden="true" />
                   </span>
                 </div>
@@ -923,9 +924,16 @@ export function ExploreHomeScreen({
               <SkillCardSkeleton key={i} />
             ))}
           </div>
-        ) : skills.length === 0 ? (
+        ) : rankedSkills.length === 0 && offlineError ? (
           <EmptyState
-            title="No skills match these filters"
+            title="Couldn't load skills"
+            description="Check your connection, then try again."
+            actionLabel="Try Again"
+            onAction={() => void loadSkills()}
+          />
+        ) : rankedSkills.length === 0 ? (
+          <EmptyState
+            title={activeFilterCount > 0 || filters.search || filters.category !== 'All' ? 'No skills match these filters' : 'No skills yet'}
             description="Try clearing a filter or post a Community Request so local mentors know what you'd like to learn."
             actionLabel="Post a Skill Request"
             onAction={onOpenCommunityRequests}
@@ -937,8 +945,7 @@ export function ExploreHomeScreen({
               Boolean(featuredEntry) &&
               filters.category === 'All' &&
               activeFilterCount === 0 &&
-              !filters.search &&
-              !isHC;
+              !filters.search;
             const feedEntries =
               heroShown && rankedSkills.length > 1 ? rankedSkills.slice(1) : rankedSkills;
             return (
@@ -1226,6 +1233,8 @@ export function ActiveSearchScreen({
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<SkillListing[]>([]);
   const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState(false);
+  const { user } = useAuth();
 
   const quickChips = ['Figma', 'Arabic', 'Python', 'Guitar', 'Captioned Video', 'Urdu'];
 
@@ -1235,9 +1244,15 @@ export function ActiveSearchScreen({
       setLoading(true);
       try {
         const data = await skillsApi.list({ search: query.trim() || undefined });
-        if (active) setResults(data);
+        if (active) {
+          setResults(data.filter((s) => s.mentorId !== user?.id));
+          setSearchError(false);
+        }
       } catch {
-        if (active) setResults([]);
+        if (active) {
+          setResults([]);
+          setSearchError(true);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -1305,6 +1320,11 @@ export function ActiveSearchScreen({
           <AppText variant="body" muted>
             Searching community listings…
           </AppText>
+        ) : results.length === 0 && searchError ? (
+          <EmptyState
+            title="Couldn't search right now"
+            description="Check your connection and try again."
+          />
         ) : results.length === 0 ? (
           <EmptyState
             title={`No results for "${query}"`}

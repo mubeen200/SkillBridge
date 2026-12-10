@@ -115,6 +115,15 @@ export function MessagesInboxScreen({
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-4">
         {loading ? (
           <InboxRowsSkeleton count={5} />
+        ) : conversations.length === 0 && error ? (
+          <EmptyState
+            title="Couldn't load your messages"
+            description="Check your connection, then try again."
+            actionLabel="Try Again"
+            onAction={() => void loadInbox()}
+          />
+        ) : filtered.length === 0 && query.trim() ? (
+          <EmptyState title={`No results for "${query.trim()}"`} description="Try a name or a skill." />
         ) : filtered.length === 0 ? (
           <EmptyState
             title="No messages yet"
