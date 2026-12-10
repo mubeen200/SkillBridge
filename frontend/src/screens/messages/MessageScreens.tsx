@@ -9,7 +9,6 @@ import {
   Flag,
   MessageCircle,
   NotebookPen,
-  Search,
   SearchX,
   Send,
   Star,
@@ -31,6 +30,7 @@ import {
   NavIconButton,
   NavTextButton,
   OfflineBanner,
+  SearchField,
   TopBar,
 } from '../../components/Primitives';
 import { useAccessibility } from '../../context/AccessibilityContext';
@@ -108,18 +108,7 @@ export function MessagesInboxScreen({
           ) : null
         }
         accessory={
-          <label className="sb-glass-pill flex items-center gap-2 px-3 min-h-[40px] rounded-[10px] cursor-text" style={{ border: settings.highContrast ? '2px solid #000000' : undefined }}>
-            <Search size={18} className="shrink-0" style={{ color: theme.inkSecondary }} aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Search conversations"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search"
-              className="flex-1 min-w-0 bg-transparent outline-none"
-              style={{ fontSize: `${Math.min(scaled(17), 21)}px`, color: theme.inkPrimary }}
-            />
-          </label>
+          <SearchField value={query} onChange={setQuery} ariaLabel="Search conversations" />
         }
       />
 

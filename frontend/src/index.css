@@ -609,3 +609,10 @@ select:focus-visible,
   outline: 2px solid var(--sb-brand-primary);
   outline-offset: 2px;
 }
+
+/* SearchField draws its own clear button */
+.sb-search-input::-webkit-search-cancel-button,
+.sb-search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}

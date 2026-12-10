@@ -51,6 +51,7 @@ import {
   NavIconButton,
   NavTextButton,
   OfflineBanner,
+  SearchField,
   SkillBridgeLogo,
   SkillCardSkeleton,
   TopBar,
@@ -1121,35 +1122,13 @@ export function ActiveSearchScreen({
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar title="Search Skills" onBack={onBack} />
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
-        <div className="relative">
-          <Search
-            size={18}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2"
-            style={{ color: theme.inkSecondary }}
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            autoFocus
-            aria-label="Search skills, mentors, or accessibility options"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search Python, Figma, Urdu, Guitar…"
-            className="sb-input w-full pl-11 pr-12"
-            style={{ fontSize: `${scaled(15)}px` }}
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              aria-label="Clear search"
-              className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
-              style={{ color: theme.inkSecondary }}
-            >
-              <X size={18} />
-            </button>
-          )}
-        </div>
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          autoFocus
+          placeholder="Python, Figma, Urdu, Guitar"
+          ariaLabel="Search skills, mentors, or accessibility options"
+        />
 
         <div className="flex flex-wrap gap-2">
           {quickChips.map((chip) => (

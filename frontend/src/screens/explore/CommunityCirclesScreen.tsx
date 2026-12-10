@@ -12,7 +12,6 @@ import {
   MapPin,
   MessageSquare,
   Plus,
-  Search,
   Sparkles,
   Trash2,
   Users,
@@ -27,9 +26,10 @@ import {
   Avatar,
   DraggableSegmentedControl,
   EmptyState,
-  OfflineBanner,
   NavIconButton,
+  OfflineBanner,
   Portal,
+  SearchField,
   TopBar,
 } from '../../components/Primitives';
 import { CirclesListSkeleton } from '../../components/PageSkeletons';
@@ -426,21 +426,12 @@ export function CommunityCirclesScreen({
         {(loading || circles.length > 0) && (<>
         {/* Search + Custom Animated Sort Popover Row */}
         <div className="flex items-center gap-2">
-          <div className="relative flex-1 min-w-0">
-            <Search
-              size={16}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-              style={{ color: theme.inkSecondary }}
-              aria-hidden="true"
-            />
-            <input
-              type="search"
+          <div className="flex-1 min-w-0">
+            <SearchField
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search circles, topics, or hosts..."
-              aria-label="Search community circles"
-              className="sb-input w-full pl-10 pr-4"
-              style={{ fontSize: `${scaled(14)}px` }}
+              onChange={setSearch}
+              placeholder="Circles, topics, hosts"
+              ariaLabel="Search community circles"
             />
           </div>
 
@@ -454,7 +445,7 @@ export function CommunityCirclesScreen({
                 hapticSelection();
                 setSortMenuOpen((prev) => !prev);
               }}
-              className={`sb-pressable inline-flex items-center gap-1.5 min-h-[48px] px-3.5 rounded-[14px] font-semibold cursor-pointer transition-colors ${
+              className={`sb-pressable inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[10px] font-semibold cursor-pointer transition-colors ${
                 isHC ? '' : 'sb-glass-pill'
               }`}
               style={{

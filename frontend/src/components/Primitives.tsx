@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { AlertTriangle, Check, ChevronLeft, Clock, RefreshCw, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, Clock, RefreshCw, Search, X, type LucideIcon } from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
 import type { SessionStatus } from '../types/api';
 import { hapticLight, hapticSelection } from '../utils/haptics';
@@ -767,6 +767,59 @@ export function EmptyState({
         </AppButton>
       )}
     </div>
+  );
+}
+
+/** The one search field (iOS UISearchBar): Explore, Search, Messages and Circles all use this look. */
+export function SearchField({
+  value,
+  onChange,
+  placeholder = 'Search',
+  ariaLabel,
+  autoFocus,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  ariaLabel: string;
+  autoFocus?: boolean;
+}) {
+  const { theme, scaled, settings } = useAccessibility();
+  return (
+    <label
+      className="sb-glass-pill flex items-center gap-2 pl-3 min-h-[40px] rounded-[10px] cursor-text"
+      style={{ border: settings.highContrast ? '2px solid #000000' : undefined }}
+    >
+      <Search size={18} className="shrink-0" style={{ color: theme.inkSecondary }} aria-hidden="true" />
+      <input
+        type="search"
+        autoFocus={autoFocus}
+        aria-label={ariaLabel}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="sb-search-input flex-1 min-w-0 bg-transparent outline-none"
+        style={{ fontSize: `${Math.min(scaled(17), 21)}px`, color: theme.inkPrimary }}
+      />
+      {value ? (
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          aria-label="Clear search"
+          className="min-w-[40px] min-h-[40px] flex items-center justify-center cursor-pointer"
+          style={{ color: theme.inkSecondary }}
+        >
+          <span
+            className="w-[18px] h-[18px] rounded-full flex items-center justify-center"
+            style={{ backgroundColor: theme.inkSecondary, color: theme.bgSurface, opacity: 0.85 }}
+          >
+            <X size={12} strokeWidth={3} aria-hidden="true" />
+          </span>
+        </button>
+      ) : (
+        <span className="w-2" aria-hidden="true" />
+      )}
+    </label>
   );
 }
 
