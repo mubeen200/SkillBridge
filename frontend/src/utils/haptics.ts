@@ -35,6 +35,15 @@ export function hapticSuccess(): void {
   }
 }
 
+export function hapticWarning(): void {
+  if (isReduceMotionActive()) return;
+  if (Capacitor.isNativePlatform()) {
+    void Haptics.notification({ type: NotificationType.Warning }).catch(() => undefined);
+  } else if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    navigator.vibrate([14, 40, 14]);
+  }
+}
+
 export function syncNativeStatusBar(appearance: AppearanceMode): void {
   if (!Capacitor.isNativePlatform()) return;
   const isDark = appearance === 'dark';

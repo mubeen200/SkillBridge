@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import {
+  ArrowLeftRight,
   Award,
   Calendar,
   CalendarPlus,
   Check,
+  ChevronRight,
   Clock,
   ExternalLink,
   MessageSquare,
@@ -25,10 +27,12 @@ import {
   LargeTitleHeader,
   EmptyState,
   OfflineBanner,
+  Portal,
   SkillBridgeLogo,
   StatusBadge,
   TopBar,
 } from '../../components/Primitives';
+import { useConfirm } from '../../components/confirm';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -429,6 +433,7 @@ export function MySessionsScreen({
   const [loading, setLoading] = useState(true);
   const [offlineMsg, setOfflineMsg] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const confirm = useConfirm();
 
   const loadSessions = useCallback(async () => {
     setLoading(true);
@@ -449,10 +454,17 @@ export function MySessionsScreen({
     void loadSessions();
   }, [loadSessions]);
 
-  const handleAction = async (
-    sessionId: string,
-    action: 'accept' | 'decline' | 'cancel',
-  ) => {
+  const handleAction = async (session: SessionItem, action: 'accept' | 'decline' | 'cancel') => {
+    const sessionId = session.id;
+    if (action !== 'accept') {
+      const ok = await confirm({
+        header: action === 'decline' ? `Decline ${session.learnerName.split(' ')[0]}'s request?` : 'Cancel this session?',
+        message: 'They will be notified. This cannot be undone.',
+        confirmLabel: action === 'decline' ? 'Decline Request' : 'Cancel Session',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
     setBusyId(sessionId);
     try {
       if (action === 'accept') await sessionsApi.accept(sessionId);
@@ -475,14 +487,35 @@ export function MySessionsScreen({
     }
   };
 
-  const pendingList = sessions.filter((s) => s.status === 'PENDING');
-  const upcomingList = sessions.filter((s) => s.status === 'ACCEPTED');
-  const completedList = sessions.filter(
-    (s) => s.status === 'COMPLETED' || s.status === 'DECLINED' || s.status === 'CANCELLED',
-  );
+  const now = Date.now();
+  const endsAt = (s: SessionItem) => new Date(s.scheduledAt).getTime() + s.durationMins * 60_000;
+  const startsAt = (s: SessionItem) => new Date(s.scheduledAt).getTime();
+  const byStart = (a: SessionItem, b: SessionItem) => startsAt(a) - startsAt(b);
 
-  const visibleList =
-    tab === 'PENDING' ? pendingList : tab === 'UPCOMING' ? upcomingList : completedList;
+  const pendingList = sessions.filter((s) => s.status === 'PENDING').sort(byStart);
+  const incomingPending = pendingList.filter((s) => s.mentorId === user?.id);
+  const sentPending = pendingList.filter((s) => s.mentorId !== user?.id);
+  const accepted = sessions.filter((s) => s.status === 'ACCEPTED');
+  // Accepted sessions whose time has passed are not "upcoming": they need a wrap-up
+  const needsWrapUp = accepted.filter((s) => startsAt(s) <= now).sort(byStart);
+  const upcomingList = accepted.filter((s) => startsAt(s) > now).sort(byStart);
+  const completedList = sessions
+    .filter((s) => s.status === 'COMPLETED' || s.status === 'DECLINED' || s.status === 'CANCELLED')
+    .sort((a, b) => byStart(b, a));
+
+  const groups: { title?: string; items: SessionItem[] }[] =
+    tab === 'PENDING'
+      ? [
+          { title: 'Requests for you', items: incomingPending },
+          { title: 'Sent by you', items: sentPending },
+        ]
+      : tab === 'UPCOMING'
+        ? [
+            { title: 'Needs wrap-up', items: needsWrapUp },
+            { title: needsWrapUp.length ? 'Coming up' : undefined, items: upcomingList },
+          ]
+        : [{ items: completedList }];
+  const visibleCount = groups.reduce((n, g) => n + g.items.length, 0);
 
   return (
     <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
@@ -495,8 +528,12 @@ export function MySessionsScreen({
               value={tab}
               onChange={setTab}
               options={[
-                { id: 'PENDING', label: 'Pending', badge: loading ? undefined : pendingList.length },
-                { id: 'UPCOMING', label: 'Upcoming', badge: loading ? undefined : upcomingList.length },
+                { id: 'PENDING', label: 'Pending', badge: loading ? undefined : incomingPending.length },
+                {
+                  id: 'UPCOMING',
+                  label: 'Upcoming',
+                  badge: loading ? undefined : upcomingList.length + needsWrapUp.length,
+                },
                 { id: 'COMPLETED', label: 'Past' },
               ]}
             />
@@ -517,158 +554,192 @@ export function MySessionsScreen({
         />
       )}
 
-      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-5">
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-4">
         {loading ? (
           <SessionsCardsSkeleton count={3} />
-        ) : visibleList.length === 0 ? (
-          <EmptyState
-            title={
-              tab === 'PENDING'
-                ? 'No pending requests'
-                : tab === 'UPCOMING'
-                  ? 'No upcoming sessions yet'
-                  : 'No completed sessions yet'
-            }
-            description="Explore skills from welcoming mentors in your community and propose a swap or free learning session."
-            actionLabel="Explore Skills"
-            onAction={onOpenExplore}
-          />
+        ) : visibleCount === 0 ? (
+          offlineMsg ? (
+            <EmptyState
+              title="Couldn't load your sessions"
+              description="Check your connection, then try again."
+              actionLabel="Try Again"
+              onAction={() => void loadSessions()}
+            />
+          ) : (
+            <EmptyState
+              title={
+                tab === 'PENDING'
+                  ? 'No pending requests'
+                  : tab === 'UPCOMING'
+                    ? 'Nothing scheduled yet'
+                    : 'No past sessions yet'
+              }
+              description={
+                tab === 'PENDING'
+                  ? 'Requests you send, and requests from learners who want your skills, show up here.'
+                  : 'Find someone who wants what you can teach and propose a swap.'
+              }
+              actionLabel="Explore Skills"
+              onAction={onOpenExplore}
+            />
+          )
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {visibleList.map((session) => {
-              const isMentor = user?.id === session.mentorId;
-              const partnerName = isMentor ? session.learnerName : session.mentorName;
-              const partnerAvatar = isMentor ? session.learnerAvatar : session.mentorAvatar;
-              const dateBadge = getDateBadgeParts(session.scheduledAt);
+          <div className="flex flex-col gap-6">
+            {groups
+              .filter((g) => g.items.length > 0)
+              .map((group) => (
+                <section key={group.title ?? 'all'} className="flex flex-col gap-2.5">
+                  {group.title && (
+                    <h2
+                      className="px-1 font-semibold"
+                      style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}
+                    >
+                      {group.title}
+                    </h2>
+                  )}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {group.items.map((session) => {
+                      const isMentor = user?.id === session.mentorId;
+                      const partnerName = isMentor ? session.learnerName : session.mentorName;
+                      const partnerAvatar = isMentor ? session.learnerAvatar : session.mentorAvatar;
+                      const dateBadge = getDateBadgeParts(session.scheduledAt);
+                      const endTime = new Date(endsAt(session)).toLocaleTimeString(undefined, {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      });
+                      const awaitingWrapUp = session.status === 'ACCEPTED' && startsAt(session) <= now;
+                      const canRespond = session.status === 'PENDING' && isMentor;
+                      const canReview = session.status === 'COMPLETED' && !session.hasReview && !isMentor;
 
-              return (
-                <article key={session.id} className="sb-card sb-card-interactive p-4 flex flex-col justify-between gap-3.5">
-                  <div className="flex flex-col gap-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-3 min-w-0">
-                        {/* Scannable Calendar Date Tile */}
-                        <div
-                          className="w-13 py-1.5 px-2 rounded-xl flex flex-col items-center justify-center shrink-0 text-center"
-                          style={{
-                            backgroundColor: theme.brandPrimarySoft,
-                            border: `${theme.borderWidth}px solid rgba(10, 108, 103, 0.22)`,
-                          }}
+                      return (
+                        <article
+                          key={session.id}
+                          className="sb-card overflow-hidden"
+                          aria-label={`${session.skillTitle} with ${partnerName}`}
                         >
-                          <span
-                            className="font-bold tracking-wider uppercase"
-                            style={{ color: theme.brandPrimary, fontSize: `${scaled(11)}px` }}
-                          >
-                            {dateBadge.month}
-                          </span>
-                          <span
-                            className="font-editorial font-bold leading-tight tabular-nums"
-                            style={{ color: theme.inkPrimary, fontSize: `${scaled(18)}px` }}
-                          >
-                            {dateBadge.day}
-                          </span>
-                        </div>
-                        <div className="min-w-0">
                           <button
                             type="button"
                             onClick={() => onOpenSession(session.id)}
-                            className="text-left cursor-pointer"
+                            className="sb-pressable w-full p-4 flex items-start gap-3 text-left cursor-pointer"
                           >
-                            <AppText variant="cardTitle" as="h2" className="leading-snug">
-                              {session.skillTitle}
-                            </AppText>
+                            {/* Scannable calendar date tile */}
+                            <div
+                              className="w-12 py-1.5 rounded-xl flex flex-col items-center justify-center shrink-0 text-center"
+                              style={{
+                                backgroundColor: awaitingWrapUp ? theme.statusWarningBg : theme.brandPrimarySoft,
+                                border: `${theme.borderWidth}px solid ${
+                                  settings.highContrast ? theme.borderHairline : 'transparent'
+                                }`,
+                              }}
+                              aria-hidden="true"
+                            >
+                              <span
+                                className="font-semibold uppercase"
+                                style={{
+                                  color: awaitingWrapUp ? theme.statusWarning : theme.brandPrimary,
+                                  fontSize: `${Math.min(scaled(11), 13)}px`,
+                                }}
+                              >
+                                {dateBadge.month}
+                              </span>
+                              <span
+                                className="font-editorial font-bold leading-tight tabular-nums"
+                                style={{ color: theme.inkPrimary, fontSize: `${Math.min(scaled(19), 24)}px` }}
+                              >
+                                {dateBadge.day}
+                              </span>
+                            </div>
+
+                            <div className="min-w-0 flex-1 flex flex-col gap-1">
+                              <AppText variant="cardTitle" as="h3" className="leading-snug">
+                                {session.skillTitle}
+                              </AppText>
+                              <div className="flex items-center gap-2 min-w-0">
+                                <Avatar src={partnerAvatar} name={partnerName} size={22} />
+                                <span
+                                  className="truncate"
+                                  style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}
+                                >
+                                  {isMentor ? `${partnerName} · learning from you` : `with ${partnerName}`}
+                                </span>
+                              </div>
+                              {/* Time gets its own line so it never truncates, even at large text sizes */}
+                              <span
+                                className="inline-flex flex-wrap items-center gap-x-1.5 tabular-nums"
+                                style={{ fontSize: `${scaled(14)}px`, color: theme.inkPrimary }}
+                              >
+                                <Clock size={14} aria-hidden="true" style={{ color: theme.inkSecondary }} />
+                                <span>
+                                  {dateBadge.time} – {endTime}
+                                </span>
+                                <span style={{ color: theme.inkSecondary }}>· {formatModeLabel(session.mode)}</span>
+                              </span>
+                              <div className="flex flex-wrap items-center gap-2 pt-1">
+                                {awaitingWrapUp ? (
+                                  <StatusBadge status="PENDING" customLabel="Did it happen?" />
+                                ) : (
+                                  <StatusBadge status={session.status} />
+                                )}
+                                {session.isSwap && (
+                                  <span
+                                    className="inline-flex items-center gap-1 font-medium"
+                                    style={{ fontSize: `${scaled(13)}px`, color: theme.brandAccentInk }}
+                                  >
+                                    <ArrowLeftRight size={13} aria-hidden="true" />
+                                    Swap
+                                    {session.offeredSwapTitle ? ` for ${session.offeredSwapTitle}` : ''}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <ChevronRight
+                              size={20}
+                              className="shrink-0 self-center"
+                              style={{ color: theme.inkSecondary }}
+                              aria-hidden="true"
+                            />
                           </button>
-                          <div className="flex items-center gap-2 mt-1">
-                            <Avatar src={partnerAvatar} name={partnerName} size={22} />
-                            <span className="font-medium truncate" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
-                              {partnerName} · {dateBadge.time}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      <StatusBadge status={session.status} />
-                    </div>
 
-                    <div className="flex flex-wrap items-center gap-2" style={{ fontSize: `${scaled(12.5)}px`, color: theme.inkSecondary }}>
-                      <span
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium"
-                        style={{ backgroundColor: theme.bgSubtle, color: theme.inkPrimary }}
-                      >
-                        <Video size={13} style={{ color: theme.brandPrimary }} aria-hidden="true" />
-                        {formatModeLabel(session.mode)}
-                      </span>
-                      <span
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium"
-                        style={{ backgroundColor: theme.bgSubtle, color: theme.inkPrimary }}
-                      >
-                        {session.isSwap ? '1-on-1 Skill Swap' : 'Free Learning'}
-                      </span>
-                    </div>
-
-                    {session.offeredSwapTitle && (
-                      <div
-                        className="px-3 py-2 rounded-xl"
-                        style={{ backgroundColor: theme.bgSubtle, fontSize: `${scaled(12.5)}px`, color: theme.inkSecondary }}
-                      >
-                        Swap offered: <strong style={{ color: theme.inkPrimary }}>{session.offeredSwapTitle}</strong>
-                      </div>
-                    )}
+                          {(canRespond || canReview) && (
+                            <div
+                              className="px-4 pb-4 grid grid-cols-2 gap-2"
+                              style={{ borderTop: 'none' }}
+                            >
+                              {canRespond ? (
+                                <>
+                                  <AppButton
+                                    variant="secondary"
+                                    fullWidth
+                                    disabled={busyId === session.id}
+                                    onClick={() => void handleAction(session, 'decline')}
+                                  >
+                                    Decline
+                                  </AppButton>
+                                  <AppButton
+                                    fullWidth
+                                    disabled={busyId === session.id}
+                                    onClick={() => void handleAction(session, 'accept')}
+                                  >
+                                    Accept
+                                  </AppButton>
+                                </>
+                              ) : (
+                                <div className="col-span-2">
+                                  <AppButton variant="secondary" fullWidth onClick={() => onLeaveReview(session)}>
+                                    <Star size={16} aria-hidden="true" />
+                                    <span>Leave a review</span>
+                                  </AppButton>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
                   </div>
-
-                  <div className="flex flex-wrap gap-2 pt-3" style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}>
-                    {session.status === 'PENDING' && isMentor && (
-                      <>
-                        <AppButton
-                          fullWidth
-                          disabled={busyId === session.id}
-                          onClick={() => handleAction(session.id, 'accept')}
-                        >
-                          Accept
-                        </AppButton>
-                        <AppButton
-                          variant="secondary"
-                          fullWidth
-                          disabled={busyId === session.id}
-                          onClick={() => handleAction(session.id, 'decline')}
-                        >
-                          Decline
-                        </AppButton>
-                      </>
-                    )}
-
-                    {session.status === 'PENDING' && !isMentor && (
-                      <AppButton
-                        variant="secondary"
-                        fullWidth
-                        onClick={() => onOpenSession(session.id)}
-                      >
-                        View Request Details
-                      </AppButton>
-                    )}
-
-                    {session.status === 'ACCEPTED' && (
-                      <AppButton fullWidth onClick={() => onOpenSession(session.id)}>
-                        Open Session Details
-                      </AppButton>
-                    )}
-
-                    {session.status === 'COMPLETED' && !session.hasReview && !isMentor && (
-                      <AppButton variant="terracotta" fullWidth onClick={() => onLeaveReview(session)}>
-                        <Star size={16} aria-hidden="true" />
-                        <span>Leave a Review</span>
-                      </AppButton>
-                    )}
-
-                    {(session.status === 'COMPLETED' && (session.hasReview || isMentor)) ||
-                    session.status === 'DECLINED' ||
-                    session.status === 'CANCELLED' ? (
-                      <AppButton variant="secondary" fullWidth onClick={() => onOpenSession(session.id)}>
-                        View Summary
-                      </AppButton>
-                    ) : null}
-                  </div>
-                </article>
-              );
-            })}
+                </section>
+              ))}
           </div>
         )}
       </main>
@@ -702,6 +773,7 @@ export function SessionDetailScreen({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showMilestone, setShowMilestone] = useState(false);
+  const confirm = useConfirm();
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -835,118 +907,201 @@ export function SessionDetailScreen({
           )}
         </section>
 
-        {session.status === 'ACCEPTED' && session.meetingLink && isSafeUrl(session.meetingLink) && (
-          <section
-            className="sb-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-            style={{
-              backgroundColor: theme.brandPrimarySoft,
-              border: `${theme.borderWidth}px solid ${theme.brandPrimary}`,
-            }}
-          >
-            <div>
-              <AppText variant="cardTitle">Ready to join your video room?</AppText>
-              <AppText variant="caption" muted>
-                Live captions supported inside the meeting link.
-              </AppText>
-            </div>
-            <a
-              href={session.meetingLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-full font-semibold"
-              style={{ backgroundColor: theme.brandPrimary, color: theme.brandPrimaryInk, fontSize: `${scaled(14)}px` }}
-            >
-              <span>Join Video Room</span>
-              <ExternalLink size={16} aria-hidden="true" />
-            </a>
-          </section>
-        )}
+        {(() => {
+          const startMs = new Date(session.scheduledAt).getTime();
+          const endMs = startMs + session.durationMins * 60_000;
+          const nowMs = Date.now();
+          const hasStarted = nowMs >= startMs;
+          const inJoinWindow = nowMs >= startMs - 15 * 60_000 && nowMs <= endMs;
+          const meetingLink =
+            session.meetingLink && isSafeUrl(session.meetingLink) ? session.meetingLink : null;
+          const firstName = otherUserName.split(' ')[0];
+          const isActive = session.status === 'PENDING' || session.status === 'ACCEPTED';
 
-        <section className="flex flex-col gap-2.5">
-          <AppButton fullWidth onClick={() => onOpenChat(otherUserId)}>
-            <MessageSquare size={18} aria-hidden="true" />
-            <span>Open Chat with {otherUserName.split(' ')[0]}</span>
-          </AppButton>
+          const completeSession = async () => {
+            const ok = await mutate(() => sessionsApi.complete(session.id));
+            if (ok) setShowMilestone(true);
+          };
 
-          {session.status === 'PENDING' && isMentor && (
-            <div className="grid grid-cols-2 gap-2.5">
-              <AppButton disabled={busy} onClick={() => mutate(() => sessionsApi.accept(session.id))}>
-                Accept Request
-              </AppButton>
-              <AppButton variant="danger" disabled={busy} onClick={() => mutate(() => sessionsApi.decline(session.id))}>
-                Decline
-              </AppButton>
-            </div>
-          )}
+          const cancelOrDecline = async (kind: 'cancel' | 'decline') => {
+            const ok = await confirm({
+              header:
+                kind === 'decline'
+                  ? `Decline ${firstName}'s request?`
+                  : session.status === 'PENDING'
+                    ? 'Withdraw this request?'
+                    : 'Cancel this session?',
+              message: `${firstName} will be notified. This cannot be undone.`,
+              confirmLabel:
+                kind === 'decline'
+                  ? 'Decline Request'
+                  : session.status === 'PENDING'
+                    ? 'Withdraw Request'
+                    : 'Cancel Session',
+              cancelLabel: 'Keep It',
+              destructive: true,
+            });
+            if (!ok) return;
+            const done = await mutate(() =>
+              kind === 'decline' ? sessionsApi.decline(session.id) : sessionsApi.cancel(session.id),
+            );
+            if (done) showToast(kind === 'decline' ? 'Request declined.' : 'Session cancelled.', 'info');
+          };
 
-          {session.status === 'ACCEPTED' && (
-            <AppButton
-              variant="secondary"
-              fullWidth
-              onClick={() => {
-                downloadSessionIcs(session);
-                showToast('Calendar invite (.ics) downloaded!', 'success');
-              }}
-            >
-              <CalendarPlus size={18} aria-hidden="true" />
-              <span>Add to Apple / Google Calendar</span>
-            </AppButton>
-          )}
-
-          {(session.status === 'PENDING' || session.status === 'ACCEPTED') && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <AppButton variant="secondary" fullWidth onClick={() => onOpenReschedule(session)}>
-                <RefreshCw size={16} aria-hidden="true" />
-                <span>Reschedule</span>
-              </AppButton>
-              {session.status === 'ACCEPTED' ? (
-                <AppButton
-                  variant="terracotta"
-                  fullWidth
-                  disabled={busy}
-                  onClick={async () => {
-                    const ok = await mutate(() => sessionsApi.complete(session.id));
-                    if (ok) setShowMilestone(true);
-                  }}
-                >
-                  <Check size={16} aria-hidden="true" />
-                  <span>Mark Completed</span>
+          // One contextual primary action (iOS: a single prominent button per screen)
+          let primary: React.ReactNode = null;
+          let statusLine: string | null = null;
+          if (session.status === 'PENDING' && isMentor) {
+            primary = (
+              <div className="grid grid-cols-2 gap-2.5">
+                <AppButton variant="secondary" size="lg" disabled={busy} onClick={() => void cancelOrDecline('decline')}>
+                  Decline
                 </AppButton>
+                <AppButton size="lg" disabled={busy} onClick={() => void mutate(() => sessionsApi.accept(session.id))}>
+                  Accept
+                </AppButton>
+              </div>
+            );
+          } else if (session.status === 'PENDING') {
+            statusLine = `Waiting for ${firstName} to respond. You'll get a notification.`;
+          } else if (session.status === 'ACCEPTED' && hasStarted) {
+            statusLine = inJoinWindow ? 'This session is happening now.' : `Did your session with ${firstName} happen?`;
+            primary =
+              inJoinWindow && meetingLink ? (
+                <a
+                  href={meetingLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="sb-pressable inline-flex items-center justify-center gap-2 min-h-[52px] px-5 rounded-full font-semibold w-full"
+                  style={{ backgroundColor: theme.brandPrimary, color: theme.brandPrimaryInk, fontSize: `${scaled(15)}px` }}
+                >
+                  <Video size={18} aria-hidden="true" />
+                  <span>Join Video Room</span>
+                </a>
               ) : (
-                <AppButton
-                  variant="danger"
-                  fullWidth
-                  disabled={busy}
-                  onClick={() => void mutate(() => sessionsApi.cancel(session.id))}
-                >
-                  Cancel Request
+                <AppButton size="lg" fullWidth disabled={busy} onClick={() => void completeSession()}>
+                  <Check size={18} aria-hidden="true" />
+                  <span>Mark as Completed</span>
                 </AppButton>
+              );
+          } else if (session.status === 'ACCEPTED') {
+            statusLine = `Starts ${formatSessionDate(session.scheduledAt)}.`;
+            primary = (
+              <AppButton size="lg" fullWidth onClick={() => onOpenChat(otherUserId)}>
+                <MessageSquare size={18} aria-hidden="true" />
+                <span>Message {firstName}</span>
+              </AppButton>
+            );
+          } else if (session.status === 'COMPLETED' && !session.hasReview && !isMentor) {
+            primary = (
+              <AppButton size="lg" fullWidth onClick={() => onLeaveReview(session)}>
+                <Star size={18} aria-hidden="true" />
+                <span>Leave a Review</span>
+              </AppButton>
+            );
+          }
+
+          const rows: { key: string; icon: React.ReactNode; label: string; onClick: () => void }[] = [];
+          const primaryIsChat = session.status === 'ACCEPTED' && !hasStarted;
+          if (!primaryIsChat) {
+            rows.push({
+              key: 'chat',
+              icon: <MessageSquare size={19} aria-hidden="true" />,
+              label: `Message ${firstName}`,
+              onClick: () => onOpenChat(otherUserId),
+            });
+          }
+          if (session.status === 'ACCEPTED' && meetingLink && !(hasStarted && inJoinWindow)) {
+            rows.push({
+              key: 'link',
+              icon: <ExternalLink size={19} aria-hidden="true" />,
+              label: 'Open video room link',
+              onClick: () => window.open(meetingLink, '_blank', 'noopener,noreferrer'),
+            });
+          }
+          if (session.status === 'ACCEPTED' && !hasStarted) {
+            rows.push({
+              key: 'calendar',
+              icon: <CalendarPlus size={19} aria-hidden="true" />,
+              label: 'Add to Calendar',
+              onClick: () => {
+                downloadSessionIcs(session);
+                showToast('Calendar invite downloaded', 'success');
+              },
+            });
+          }
+          if (isActive && !hasStarted) {
+            rows.push({
+              key: 'reschedule',
+              icon: <RefreshCw size={19} aria-hidden="true" />,
+              label: 'Reschedule',
+              onClick: () => onOpenReschedule(session),
+            });
+          }
+          if (session.status === 'ACCEPTED' && hasStarted && inJoinWindow && meetingLink) {
+            rows.push({
+              key: 'complete',
+              icon: <Check size={19} aria-hidden="true" />,
+              label: 'Mark as Completed',
+              onClick: () => void completeSession(),
+            });
+          }
+
+          return (
+            <>
+              {(statusLine || primary) && (
+                <section className="flex flex-col gap-3">
+                  {statusLine && (
+                    <p className="px-1" style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}>
+                      {statusLine}
+                    </p>
+                  )}
+                  {primary}
+                </section>
               )}
-            </div>
-          )}
 
-          {session.status === 'ACCEPTED' && (
-            <AppButton
-              variant="danger"
-              fullWidth
-              disabled={busy}
-              onClick={() => void mutate(() => sessionsApi.cancel(session.id))}
-            >
-              Cancel Session
-            </AppButton>
-          )}
+              {rows.length > 0 && (
+                <section className="sb-card overflow-hidden" aria-label="Session actions">
+                  {rows.map((row, idx) => (
+                    <button
+                      key={row.key}
+                      type="button"
+                      onClick={row.onClick}
+                      className="sb-pressable w-full min-h-[52px] px-4 flex items-center gap-3 text-left cursor-pointer"
+                      style={{
+                        borderTop: idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
+                        color: theme.brandPrimary,
+                      }}
+                    >
+                      <span className="shrink-0">{row.icon}</span>
+                      <span className="flex-1 font-medium" style={{ fontSize: `${scaled(16)}px`, color: theme.inkPrimary }}>
+                        {row.label}
+                      </span>
+                      <ChevronRight size={18} aria-hidden="true" style={{ color: theme.inkSecondary }} />
+                    </button>
+                  ))}
+                </section>
+              )}
 
-          {session.status === 'COMPLETED' && !session.hasReview && !isMentor && (
-            <AppButton variant="terracotta" fullWidth onClick={() => onLeaveReview(session)}>
-              <Star size={18} aria-hidden="true" />
-              <span>Leave a Review for {session.mentorName.split(' ')[0]}</span>
-            </AppButton>
-          )}
-        </section>
+              {isActive && !(session.status === 'PENDING' && isMentor) && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void cancelOrDecline('cancel')}
+                  className="self-center min-h-[48px] px-4 font-semibold cursor-pointer disabled:opacity-50"
+                  style={{ color: theme.statusDanger, fontSize: `${scaled(16)}px` }}
+                >
+                  {session.status === 'PENDING' ? 'Withdraw Request' : 'Cancel Session'}
+                </button>
+              )}
+            </>
+          );
+        })()}
       </main>
 
       {/* Swap Milestone Celebration Modal (Viral Shareable Moment) */}
       {showMilestone && (
+        <Portal>
         <div
           role="dialog"
           aria-modal="true"
@@ -1022,7 +1177,7 @@ export function SessionDetailScreen({
                   }}
                 >
                   <Star size={17} aria-hidden="true" />
-                  <span>Leave a 5-Star Review</span>
+                  <span>Leave a Review</span>
                 </AppButton>
               )}
 
@@ -1047,6 +1202,7 @@ export function SessionDetailScreen({
             </div>
           </motion.div>
         </div>
+        </Portal>
       )}
     </div>
   );

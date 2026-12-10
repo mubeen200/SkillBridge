@@ -14,6 +14,7 @@ import { AnimatePresence } from 'motion/react';
 import { CalendarDays, Compass, LogIn, MessageCircle, UserRound } from 'lucide-react';
 import { sessionsApi, skillsApi } from '../api/endpoints';
 import { DeferredSkeleton, type PageSkeletonVariant } from '../components/PageSkeletons';
+import { useConfirm } from '../components/confirm';
 import { AppButton, AppText, Avatar, EmptyState, Portal, TopBar, type MainTab } from '../components/Primitives';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { useAuth } from '../context/AuthContext';
@@ -334,6 +335,7 @@ function MessagesRoute() {
 function ProfileRoute() {
   const { isAuthenticated, logout } = useAuth();
   const { nav } = useActions();
+  const confirm = useConfirm();
   if (!isAuthenticated) {
     return (
       <Page>
@@ -352,7 +354,15 @@ function ProfileRoute() {
         onOpenAccessibility={() => nav.pushShared('accessibility')}
         onOpenNotifications={() => nav.pushShared('notifications')}
         onOpenSafety={() => nav.pushShared('safety')}
-        onSignOut={() => {
+        onSignOut={async () => {
+          const ok = await confirm({
+            header: 'Sign out of SkillBridge?',
+            message: 'Your saved skills and messages stay in your account.',
+            confirmLabel: 'Sign Out',
+            cancelLabel: 'Cancel',
+            destructive: true,
+          });
+          if (!ok) return;
           logout();
           nav.root('/welcome');
         }}

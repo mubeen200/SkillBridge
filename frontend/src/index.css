@@ -421,6 +421,28 @@ html.hc-mode .sb-nav-separator[data-collapsed='true'] {
   box-shadow: 0 2px 0 #000000;
 }
 
+/* iOS action sheets (confirmations) */
+ion-action-sheet.sb-action-sheet {
+  --background: var(--sb-surface);
+  --backdrop-opacity: 0.32;
+  --button-color: var(--sb-brand-primary);
+  --color: var(--sb-ink-secondary);
+  --ion-color-danger: var(--sb-status-danger);
+}
+
+html.hc-mode ion-action-sheet.sb-action-sheet {
+  --background: #FFFFFF;
+  --button-color: #0B4642;
+  --color: #000000;
+  --backdrop-opacity: 0.6;
+}
+
+html.hc-mode ion-action-sheet.sb-action-sheet .action-sheet-group {
+  border: 2px solid #000000;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
 }
