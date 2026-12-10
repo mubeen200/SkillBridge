@@ -141,7 +141,7 @@ export function MessagesInboxScreen({
                 onClick={() => onOpenThread(conv.otherUser.id)}
                 className="sb-pressable w-full p-4 flex items-center gap-3.5 text-left cursor-pointer min-h-[78px] transition-colors"
                 style={{
-                  backgroundColor: conv.unreadCount > 0 ? theme.brandPrimarySoft : theme.bgSurface,
+                  backgroundColor: theme.bgSurface,
                   borderColor: theme.borderHairline,
                 }}
               >
@@ -274,6 +274,8 @@ export function ChatThreadScreen({
     initialScrolledRef.current = false;
     void loadThread();
     const timer = window.setInterval(async () => {
+      // Don't poll while the app is in the background
+      if (document.visibilityState !== 'visible') return;
       try {
         const data = await messagesApi.getThread(otherUserId);
         setMessages((prev) => (prev.length !== data.messages.length ? data.messages : prev));
@@ -392,11 +394,30 @@ export function ChatThreadScreen({
             </AppText>
           </div>
         ) : (
-          messages.map((msg) => {
+          messages.map((msg, idx) => {
             const isMine = msg.senderId === user?.id;
+            const prev = messages[idx - 1];
+            const at = new Date(msg.createdAt);
+            // iMessage-style centred timestamp when the day changes or after a 1-hour gap
+            const showStamp =
+              !prev ||
+              new Date(prev.createdAt).toDateString() !== at.toDateString() ||
+              at.getTime() - new Date(prev.createdAt).getTime() > 60 * 60_000;
+            const sameSenderAsPrev = prev && prev.senderId === msg.senderId && !showStamp;
+            const isToday = at.toDateString() === new Date().toDateString();
+            const stamp = `${isToday ? 'Today' : at.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} ${at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
             return (
+              <React.Fragment key={msg.id}>
+              {showStamp && (
+                <div
+                  className="self-center pt-3 pb-1 font-medium"
+                  style={{ fontSize: `${scaled(12)}px`, color: theme.inkSecondary }}
+                >
+                  {stamp}
+                </div>
+              )}
               <div
-                key={msg.id}
+                style={sameSenderAsPrev ? { marginTop: '-6px' } : undefined}
                 className={`flex flex-col max-w-[82%] sm:max-w-[70%] ${
                   isMine ? 'self-end items-end' : 'self-start items-start'
                 }`}
@@ -411,17 +432,14 @@ export function ChatThreadScreen({
                     border: isMine
                       ? `${theme.borderWidth}px solid ${theme.brandPrimary}`
                       : `${theme.borderWidth}px solid ${theme.borderHairline}`,
-                    boxShadow: 'var(--sb-shadow-card)',
-                    fontSize: `${scaled(15)}px`,
+                    fontSize: `${scaled(16)}px`,
                     lineHeight: 1.45,
                   }}
                 >
                   {msg.body}
                 </div>
-                <span className="mt-1 px-1.5" style={{ fontSize: `${scaled(12)}px`, color: theme.inkSecondary }}>
-                  {formatRelativeTime(msg.createdAt)}
-                </span>
               </div>
+              </React.Fragment>
             );
           })
         )}
@@ -434,7 +452,7 @@ export function ChatThreadScreen({
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
       >
         {/* 1-Tap Friendly Icebreaker / Personal Note Chips */}
-        {!draft.trim() && (
+        {!draft.trim() && (isSelfChat || messages.length === 0) && (
           <div className="pointer-events-auto max-w-3xl w-full mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {chipSuggestions.map((chip) => (
               <button
@@ -568,52 +586,54 @@ export function NotificationsScreen({
   const renderGroup = (label: string, groupItems: NotificationItem[]) => {
     if (!groupItems.length) return null;
     return (
-      <section className="flex flex-col gap-2.5">
-        <AppText variant="cardTitle" as="h2" muted>
+      <section className="flex flex-col gap-2">
+        <h2 className="px-1 font-semibold" style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}>
           {label}
-        </AppText>
-        {groupItems.map((item) => (
+        </h2>
+        <div className="sb-card overflow-hidden">
+        {groupItems.map((item, idx) => (
           <button
             key={item.id}
             type="button"
             onClick={() => handleTap(item)}
-            className="sb-card p-4 flex items-start gap-3 text-left cursor-pointer min-h-[68px]"
-            style={{
-              backgroundColor: item.read ? theme.bgSurface : theme.brandPrimarySoft,
-              border: `${theme.borderWidth}px solid ${item.read ? theme.borderHairline : theme.brandPrimary}`,
-            }}
+            aria-label={`${item.read ? '' : 'Unread. '}${item.title}. ${item.subtitle}`}
+            className="sb-pressable w-full px-4 py-3 flex items-start gap-3 text-left cursor-pointer min-h-[64px]"
+            style={{ borderTop: idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined }}
           >
+            <span
+              aria-hidden="true"
+              className="mt-4 w-2.5 h-2.5 rounded-full shrink-0"
+              style={{ backgroundColor: item.read ? 'transparent' : theme.brandPrimary }}
+            />
             <div
               className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-              style={{
-                backgroundColor: theme.bgSurface,
-                border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-                color: theme.brandPrimary,
-              }}
+              style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}
+              aria-hidden="true"
             >
               {item.type === 'REVIEW' ? (
-                <Star size={18} aria-hidden="true" />
+                <Star size={18} />
               ) : item.type === 'ACCEPTED' || item.type === 'REMINDER' ? (
-                <Calendar size={18} aria-hidden="true" />
+                <Calendar size={18} />
               ) : (
-                <Bell size={18} aria-hidden="true" />
+                <Bell size={18} />
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className={item.read ? 'font-medium' : 'font-semibold'} style={{ fontSize: `${scaled(15)}px` }}>
                   {item.title}
                 </span>
-                <span className="shrink-0" style={{ fontSize: `${scaled(12)}px`, color: theme.inkSecondary }}>
+                <span className="shrink-0" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
                   {formatRelativeTime(item.createdAt)}
                 </span>
               </div>
-              <AppText variant="body" muted className="mt-0.5">
+              <p className="mt-0.5" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
                 {item.subtitle}
-              </AppText>
+              </p>
             </div>
           </button>
         ))}
+        </div>
       </section>
     );
   };
