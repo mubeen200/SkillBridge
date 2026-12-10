@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
 import {
   Accessibility,
   ArrowLeft,
@@ -8,7 +7,6 @@ import {
   Check,
   CheckCircle2,
   Circle,
-  Compass,
   Eye,
   EyeOff,
   KeyRound,
@@ -164,21 +162,40 @@ export function WelcomeShowcaseScreen({
 }) {
   const { theme, scaled, settings } = useAccessibility();
   const [slideIdx, setSlideIdx] = useState(0);
-  const slide = WELCOME_SLIDES[slideIdx];
-  const SlideIcon = slide.icon;
+  const pagerRef = useRef<HTMLDivElement>(null);
+
+  // Track the visible page from the native scroll-snap position.
+  const handleScroll = () => {
+    const el = pagerRef.current;
+    if (!el || el.clientWidth === 0) return;
+    const idx = Math.round(el.scrollLeft / el.clientWidth);
+    if (idx !== slideIdx) setSlideIdx(Math.max(0, Math.min(WELCOME_SLIDES.length - 1, idx)));
+  };
+
+  const goTo = (idx: number) => {
+    const el = pagerRef.current;
+    if (!el) return;
+    el.scrollTo({ left: idx * el.clientWidth, behavior: settings.reduceMotion ? 'auto' : 'smooth' });
+  };
+
+  const linkStyle: React.CSSProperties = {
+    color: settings.highContrast ? '#0B4642' : theme.brandPrimary,
+    fontSize: `${Math.min(scaled(17), 21)}px`,
+    fontWeight: settings.highContrast ? 600 : 400,
+  };
 
   return (
     <main
-      className="min-h-[100dvh] flex flex-col justify-between px-4 sm:px-6 py-5 pb-safe"
+      className="min-h-[100dvh] flex flex-col pt-safe pb-safe"
       style={{ backgroundColor: theme.bgCanvas }}
     >
-      {/* Top brand + display shortcut */}
-      <div className="w-full max-w-md mx-auto flex items-center justify-between gap-2">
+      {/* Brand + display settings */}
+      <div className="w-full max-w-md mx-auto px-4 pt-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <SkillBridgeLogo size={32} />
+          <SkillBridgeLogo size={30} />
           <span
             className="font-wordmark font-bold tracking-tight"
-            style={{ fontSize: `${scaled(19)}px`, color: theme.inkPrimary }}
+            style={{ fontSize: `${Math.min(scaled(19), 24)}px`, color: theme.inkPrimary }}
           >
             Skill<span style={{ color: theme.brandPrimary }}>Bridge</span>
           </span>
@@ -186,99 +203,101 @@ export function WelcomeShowcaseScreen({
         <button
           type="button"
           onClick={onOpenAccessibility}
-          className="sb-pressable inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-full font-semibold cursor-pointer"
-          style={{
-            backgroundColor: theme.bgSurface,
-            color: theme.brandPrimary,
-            border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-            fontSize: `${scaled(12.5)}px`,
-          }}
+          aria-label="Display and text size"
+          className="sb-pressable min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full cursor-pointer"
+          style={{ color: settings.highContrast ? '#0B4642' : theme.brandPrimary }}
         >
-          <Accessibility size={16} aria-hidden="true" />
-          <span>Display</span>
+          <Accessibility size={24} aria-hidden="true" />
         </button>
       </div>
 
-      {/* Interactive Story Visual Card */}
-      <div className="w-full max-w-md mx-auto my-4 flex flex-col gap-5">
-        <motion.div
-          key={slideIdx}
-          initial={settings.reduceMotion ? false : { opacity: 0, x: 18 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-col gap-5"
+      {/* Swipeable pager (native scroll-snap) */}
+      <div className="flex-1 flex flex-col justify-center w-full max-w-md mx-auto">
+        <div
+          ref={pagerRef}
+          onScroll={handleScroll}
+          className="no-scrollbar flex overflow-x-auto snap-x snap-mandatory"
+          style={{ scrollBehavior: 'auto', overscrollBehaviorX: 'contain' }}
+          aria-roledescription="carousel"
+          aria-label="Welcome highlights"
         >
-          <div className="sb-card overflow-hidden">
-            {!settings.highContrast && (
-              <div
-                className="relative h-52 sm:h-56 w-full overflow-hidden"
-                style={{ backgroundColor: theme.bgSubtle }}
+          {WELCOME_SLIDES.map((s, idx) => {
+            const Icon = s.icon;
+            const isSwap = idx === 0;
+            return (
+              <section
+                key={s.eyebrow}
+                className="snap-center shrink-0 w-full px-4 py-3"
+                aria-roledescription="slide"
+                aria-label={`${idx + 1} of ${WELCOME_SLIDES.length}`}
+                aria-hidden={idx !== slideIdx}
               >
-                <img
-                  src={slide.cover}
-                  alt={slide.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
-                <div
-                  className="absolute inset-0 pointer-events-none"
-                  style={{
-                    background:
-                      'linear-gradient(180deg, rgba(28,25,23,0.12) 0%, rgba(28,25,23,0.62) 100%)',
-                  }}
-                />
-                <div className="absolute bottom-3.5 left-3.5 right-3.5 flex flex-col gap-1.5 text-white">
-                  <span
-                    className="self-start inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold"
-                    style={{ backgroundColor: theme.brandAccent }}
-                  >
-                    <SlideIcon size={12} aria-hidden="true" />
-                    {slide.badge}
-                  </span>
-                  <div className="font-editorial font-semibold text-lg leading-tight">
-                    {slide.previewTitle}
+                <div className="flex flex-col gap-5">
+                  {!settings.highContrast && (
+                    <div
+                      className="relative h-60 w-full overflow-hidden rounded-3xl"
+                      style={{ backgroundColor: theme.bgSubtle }}
+                    >
+                      <img
+                        src={s.cover}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        draggable={false}
+                        className="w-full h-full object-cover select-none"
+                      />
+                      <div
+                        className="absolute inset-0 pointer-events-none"
+                        style={{
+                          background:
+                            'linear-gradient(180deg, rgba(10,12,12,0) 35%, rgba(10,12,12,0.66) 100%)',
+                        }}
+                      />
+                      <div className="absolute bottom-3.5 left-3.5 right-3.5 flex flex-col gap-1.5 text-white">
+                        <span
+                          className={`self-start inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${isSwap ? '' : 'sb-photo-chip'}`}
+                          style={isSwap ? { backgroundColor: '#C8402F', color: '#FFFFFF' } : undefined}
+                        >
+                          <Icon size={12} aria-hidden="true" />
+                          {s.badge}
+                        </span>
+                        <div className="font-semibold text-lg leading-tight">{s.previewTitle}</div>
+                        <div className="text-xs opacity-90">{s.previewMeta}</div>
+                      </div>
+                    </div>
+                  )}
+                  <div className="flex flex-col gap-2 px-1">
+                    <AppText variant="screenTitle" as="h1">
+                      {s.title}
+                    </AppText>
+                    <AppText variant="body" muted>
+                      {s.body}
+                    </AppText>
                   </div>
-                  <div className="text-xs opacity-90">{slide.previewMeta}</div>
                 </div>
-              </div>
-            )}
-            <div className="p-5 flex flex-col gap-2">
-              <span
-                className="text-xs font-bold uppercase tracking-wider"
-                style={{ color: theme.brandPrimary }}
-              >
-                {slide.eyebrow}
-              </span>
-              <AppText variant="screenTitle" as="h1">
-                {slide.title}
-              </AppText>
-              <AppText variant="body" muted>
-                {slide.body}
-              </AppText>
-            </div>
-          </div>
-        </motion.div>
+              </section>
+            );
+          })}
+        </div>
 
-        {/* Progress Dots (44px tap targets) */}
-        <div className="flex items-center justify-center gap-1" role="tablist" aria-label="Welcome highlights">
+        {/* Page dots */}
+        <div className="flex items-center justify-center gap-0.5 mt-2">
           {WELCOME_SLIDES.map((s, idx) => {
             const active = idx === slideIdx;
             return (
               <button
                 key={s.eyebrow}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                aria-label={`Slide ${idx + 1}: ${s.eyebrow}`}
-                onClick={() => setSlideIdx(idx)}
-                className="min-h-[44px] min-w-[28px] px-1.5 flex items-center justify-center cursor-pointer"
+                aria-label={`Go to ${idx + 1} of ${WELCOME_SLIDES.length}: ${s.eyebrow}`}
+                aria-current={active ? 'true' : undefined}
+                onClick={() => goTo(idx)}
+                className="min-h-[44px] min-w-[24px] flex items-center justify-center cursor-pointer"
               >
                 <span
                   aria-hidden="true"
-                  className="h-2.5 rounded-full transition-all"
+                  className="h-2 w-2 rounded-full transition-opacity"
                   style={{
-                    width: active ? '28px' : '10px',
-                    backgroundColor: active ? theme.brandPrimary : theme.borderHairline,
+                    backgroundColor: settings.highContrast ? '#000000' : theme.inkPrimary,
+                    opacity: active ? 1 : settings.highContrast ? 0.55 : 0.25,
                   }}
                 />
               </button>
@@ -287,36 +306,27 @@ export function WelcomeShowcaseScreen({
         </div>
       </div>
 
-      {/* Bottom Value-First CTAs */}
-      <div className="w-full max-w-md mx-auto flex flex-col gap-2.5">
-        {slideIdx < WELCOME_SLIDES.length - 1 ? (
-          <AppButton fullWidth size="lg" onClick={() => setSlideIdx((i) => i + 1)}>
-            <span>Continue</span>
-            <ArrowRight size={18} aria-hidden="true" />
-          </AppButton>
-        ) : (
-          <AppButton fullWidth size="lg" onClick={onCreateAccount}>
-            <span>Create Free Account</span>
-            <ArrowRight size={18} aria-hidden="true" />
-          </AppButton>
-        )}
-
-        <AppButton variant="secondary" fullWidth size="lg" onClick={onExploreAsGuest}>
-          <Compass size={18} aria-hidden="true" />
-          <span>Explore Skills as Guest</span>
+      {/* One primary action; the rest are quiet links */}
+      <div className="w-full max-w-md mx-auto px-4 pb-4 flex flex-col gap-1.5">
+        <AppButton fullWidth size="lg" onClick={onCreateAccount}>
+          Get started
         </AppButton>
-
-        <div className="text-center pt-1">
-          <span style={{ fontSize: `${scaled(13.5)}px`, color: theme.inkSecondary }}>
-            Already have an account?{' '}
-          </span>
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onExploreAsGuest}
+            className="sb-pressable min-h-[44px] px-1 cursor-pointer rounded-lg"
+            style={linkStyle}
+          >
+            Browse as guest
+          </button>
           <button
             type="button"
             onClick={onSignIn}
-            className="min-h-[40px] px-1 font-semibold underline underline-offset-4 cursor-pointer"
-            style={{ color: theme.brandPrimary, fontSize: `${scaled(13.5)}px` }}
+            className="sb-pressable min-h-[44px] px-1 cursor-pointer rounded-lg"
+            style={linkStyle}
           >
-            Sign In
+            Sign in
           </button>
         </div>
       </div>
