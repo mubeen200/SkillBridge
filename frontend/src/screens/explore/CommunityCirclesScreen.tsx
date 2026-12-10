@@ -29,6 +29,7 @@ import {
   EmptyState,
   OfflineBanner,
   NavIconButton,
+  Portal,
   TopBar,
 } from '../../components/Primitives';
 import { CirclesListSkeleton } from '../../components/PageSkeletons';
@@ -421,6 +422,8 @@ export function CommunityCirclesScreen({
           ]}
         />
 
+        {/* Search, sort and categories only make sense once circles exist */}
+        {(loading || circles.length > 0) && (<>
         {/* Search + Custom Animated Sort Popover Row */}
         <div className="flex items-center gap-2">
           <div className="relative flex-1 min-w-0">
@@ -662,6 +665,8 @@ export function CommunityCirclesScreen({
           })}
         </div>
 
+        </>)}
+
         {/* Circle Cards List */}
         {loading ? (
           <CirclesListSkeleton count={3} />
@@ -672,24 +677,30 @@ export function CommunityCirclesScreen({
                 ? 'No joined circles yet'
                 : activeTab === 'hosting'
                   ? 'You are not hosting any circles yet'
-                  : 'No matching Community Circles'
+                  : circles.length === 0
+                    ? 'No circles yet'
+                    : 'No matching circles'
             }
             description={
               activeTab === 'joined'
                 ? 'Explore small-group circles and tap Join to reserve your seat.'
                 : activeTab === 'hosting'
                   ? 'Host a calm small-group workshop to share a skill with 2–20 learners.'
-                  : 'Try clearing your search or switching categories.'
+                  : circles.length === 0
+                    ? 'Host the first small-group circle and invite your community.'
+                    : 'Try clearing your search or switching categories.'
             }
             actionLabel={
               activeTab === 'hosting'
                 ? 'Host a Circle'
                 : activeTab === 'joined'
                   ? 'Discover Circles'
-                  : 'Reset Filters'
+                  : circles.length === 0
+                    ? 'Host a Circle'
+                    : 'Reset Filters'
             }
             onAction={() => {
-              if (activeTab === 'hosting') {
+              if (activeTab === 'hosting' || (activeTab === 'all' && circles.length === 0)) {
                 openCreateModal();
               } else if (activeTab === 'joined') {
                 setActiveTab('all');
@@ -1000,6 +1011,7 @@ export function CommunityCirclesScreen({
       </main>
 
       {/* Host / Edit Community Circle Bottom Sheet Modal */}
+      <Portal>
       <AnimatePresence>
         {editorOpen && (
           <motion.div
@@ -1217,6 +1229,7 @@ export function CommunityCirclesScreen({
           </motion.div>
         )}
       </AnimatePresence>
+      </Portal>
     </div>
   );
 }
