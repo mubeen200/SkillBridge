@@ -40,23 +40,46 @@ import type { SessionItem, SessionMode, SkillListing } from '../../types/api';
 import { downloadSessionIcs } from '../../utils/calendar';
 import { formatModeLabel, formatSessionDate, isSafeUrl } from '../../utils/logic';
 import { shareNative } from '../../utils/share';
+import { computeSkillMatch } from '../../utils/matching';
 
-const TIME_SLOTS = [
-  { label: '10:00 AM', hour: 10, minute: 0 },
-  { label: '2:00 PM', hour: 14, minute: 0 },
-  { label: '5:30 PM', hour: 17, minute: 30 },
-  { label: '7:30 PM', hour: 19, minute: 30 },
-];
+/** Concrete start times offered for each part of the day a mentor says they are free. */
+const SLOTS_BY_PART: Record<string, { label: string; hour: number; minute: number }[]> = {
+  Morning: [
+    { label: '9:00 AM', hour: 9, minute: 0 },
+    { label: '10:30 AM', hour: 10, minute: 30 },
+  ],
+  Afternoon: [
+    { label: '1:00 PM', hour: 13, minute: 0 },
+    { label: '3:00 PM', hour: 15, minute: 0 },
+  ],
+  Evening: [
+    { label: '5:30 PM', hour: 17, minute: 30 },
+    { label: '7:30 PM', hour: 19, minute: 30 },
+  ],
+};
 
-function getUpcomingDays(count = 5) {
+function slotsForAvailability(parts: string[]) {
+  const known = parts.filter((p) => SLOTS_BY_PART[p]);
+  const use = known.length > 0 ? known : Object.keys(SLOTS_BY_PART);
+  return use.flatMap((p) => SLOTS_BY_PART[p] ?? []);
+}
+
+/** Every slot (used when rescheduling, where both people already agreed to meet). */
+const TIME_SLOTS = slotsForAvailability([]);
+
+function getUpcomingDays(count = 5, allowedWeekdays: string[] = []) {
   const days: { key: string; weekday: string; dayNum: string; monthShort: string; date: Date }[] = [];
+  const allowed = allowedWeekdays.map((d) => d.slice(0, 3).toLowerCase());
   const base = new Date();
-  for (let i = 1; i <= count; i++) {
+  // Look up to 4 weeks ahead for days the mentor is actually available
+  for (let i = 1; i <= 28 && days.length < count; i++) {
     const d = new Date(base);
     d.setDate(base.getDate() + i);
+    const weekday = d.toLocaleDateString('en-US', { weekday: 'short' });
+    if (allowed.length > 0 && !allowed.includes(weekday.toLowerCase())) continue;
     days.push({
       key: d.toISOString().slice(0, 10),
-      weekday: d.toLocaleDateString('en-US', { weekday: 'short' }),
+      weekday,
       dayNum: String(d.getDate()).padStart(2, '0'),
       monthShort: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
       date: d,
@@ -71,6 +94,20 @@ function getDateBadgeParts(iso: string) {
     month: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
     day: String(d.getDate()).padStart(2, '0'),
     time: d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+  };
+}
+
+/** One consistent "selected" treatment for every choice control on a form. */
+function choiceStyle(
+  selected: boolean,
+  theme: ReturnType<typeof useAccessibility>['theme'],
+  fontSize: string,
+): React.CSSProperties {
+  return {
+    backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+    color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
+    border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+    fontSize,
   };
 }
 
@@ -89,31 +126,50 @@ export function RequestSessionScreen({
   onSubmitted: (session: SessionItem) => void;
 }) {
   const { user } = useAuth();
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
+  const mentorFirst = skill.mentorName.split(' ')[0];
 
-  const upcomingDays = React.useMemo(() => getUpcomingDays(5), []);
+  const upcomingDays = React.useMemo(
+    () => getUpcomingDays(6, skill.availabilityDays ?? []),
+    [skill.availabilityDays],
+  );
+  const timeSlots = React.useMemo(() => slotsForAvailability(skill.availabilityTime ?? []), [skill.availabilityTime]);
+  const match = React.useMemo(
+    () => computeSkillMatch(skill, user, settings.defaultCommPrefs),
+    [skill, user, settings.defaultCommPrefs],
+  );
+
+  // Swap offer: pick from your own teach skills, pre-selecting one the mentor wants
+  const mySkills = user?.teachSkills ?? [];
   const [isSwap, setIsSwap] = useState(initialIsSwap);
-  const [offeredSwapTitle, setOfferedSwapTitle] = useState(
-    user?.teachSkills[0] ?? 'Figma UI Design Basics',
-  );
-  const [selectedDayKey, setSelectedDayKey] = useState(upcomingDays[0].key);
-  const [selectedTimeIdx, setSelectedTimeIdx] = useState(2); // 5:30 PM default
-  const [mode, setMode] = useState<SessionMode>(
-    skill.mode === 'IN_PERSON' ? 'IN_PERSON' : 'ONLINE',
-  );
+  const [offeredSwapTitle, setOfferedSwapTitle] = useState(match?.wantedByMentor ?? mySkills[0] ?? '');
+  const [customOffer, setCustomOffer] = useState(mySkills.length === 0);
+  const [selectedDayKey, setSelectedDayKey] = useState(upcomingDays[0]?.key ?? '');
+  const [selectedTimeIdx, setSelectedTimeIdx] = useState(0);
+  const supportedModes: SessionMode[] =
+    skill.mode === 'BOTH' ? ['ONLINE', 'IN_PERSON'] : [skill.mode === 'IN_PERSON' ? 'IN_PERSON' : 'ONLINE'];
+  const [mode, setMode] = useState<SessionMode>(supportedModes[0]);
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const wantedSet = new Set((skill.mentorLearnSkills ?? []).map((w) => w.toLowerCase()));
+  const isWanted = (s: string) =>
+    [...wantedSet].some((w) => w.includes(s.toLowerCase()) || s.toLowerCase().includes(w));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (isSwap && !offeredSwapTitle.trim()) {
-      setError('Please tell the mentor which skill you can share in return.');
+      setError(`Choose the skill you'll teach ${mentorFirst} in return.`);
       return;
     }
     const dayObj = upcomingDays.find((d) => d.key === selectedDayKey) ?? upcomingDays[0];
-    const slotObj = TIME_SLOTS[selectedTimeIdx] ?? TIME_SLOTS[0];
+    const slotObj = timeSlots[selectedTimeIdx] ?? timeSlots[0];
+    if (!dayObj || !slotObj) {
+      setError('Pick a day and a time.');
+      return;
+    }
     const scheduled = new Date(dayObj.date);
     scheduled.setHours(slotObj.hour, slotObj.minute, 0, 0);
 
@@ -135,143 +191,174 @@ export function RequestSessionScreen({
     }
   };
 
+  const sectionTitle = (text: string, id?: string) => (
+    <h3 id={id} className="font-semibold" style={{ fontSize: `${scaled(16)}px`, color: theme.inkPrimary }}>
+      {text}
+    </h3>
+  );
+
+  const availabilityLine =
+    (skill.availabilityDays?.length ?? 0) > 0
+      ? `${mentorFirst} is usually free ${skill.availabilityDays.join(', ')}${
+          skill.availabilityTime?.length ? ` · ${skill.availabilityTime.join(' / ').toLowerCase()}` : ''
+        }`
+      : null;
+
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
-      <TopBar title={isSwap ? 'Propose Skill Swap' : 'Request Session'} onBack={onBack} />
-      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+      <TopBar title={isSwap ? 'Propose Swap' : 'Book Session'} onBack={onBack} />
+      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
         <div className="sb-card p-4 flex items-center gap-3">
           <Avatar src={skill.mentorAvatar} name={skill.mentorName} size={48} />
           <div className="min-w-0">
-            <AppText variant="cardTitle" as="h2" className="truncate">
+            <AppText variant="cardTitle" as="h2" className="line-clamp-2">
               {skill.title}
             </AppText>
             <AppText variant="caption" muted>
-              with {skill.mentorName} · {skill.durationMins} mins
+              with {skill.mentorName} · {skill.durationMins} min
             </AppText>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="sb-card p-5 flex flex-col gap-5">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
           {error && (
             <div
               role="alert"
-              className="px-4 py-3 rounded-lg"
+              className="px-4 py-3 rounded-xl"
               style={{
                 backgroundColor: theme.statusDangerBg,
                 color: theme.statusDanger,
                 border: `${theme.borderWidth}px solid ${theme.statusDanger}`,
-                fontSize: `${scaled(13)}px`,
+                fontSize: `${scaled(14)}px`,
               }}
             >
               {error}
             </div>
           )}
 
-          <div className="flex flex-col gap-2">
-            <AppText variant="cardTitle" as="h3">
-              Exchange Type
-            </AppText>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                aria-pressed={isSwap}
-                onClick={() => setIsSwap(true)}
-                className="min-h-[48px] px-3 rounded-xl font-semibold cursor-pointer"
-                style={{
-                  backgroundColor: isSwap ? theme.brandPrimary : theme.bgSurface,
-                  color: isSwap ? theme.brandPrimaryInk : theme.inkPrimary,
-                  border: `${theme.borderWidth}px solid ${isSwap ? theme.brandPrimary : theme.borderHairline}`,
-                  fontSize: `${scaled(14)}px`,
-                }}
-              >
-                Skill Swap
-              </button>
-              <button
-                type="button"
-                aria-pressed={!isSwap}
-                onClick={() => setIsSwap(false)}
-                className="min-h-[48px] px-3 rounded-xl font-semibold cursor-pointer"
-                style={{
-                  backgroundColor: !isSwap ? theme.brandPrimary : theme.bgSurface,
-                  color: !isSwap ? theme.brandPrimaryInk : theme.inkPrimary,
-                  border: `${theme.borderWidth}px solid ${!isSwap ? theme.brandPrimary : theme.borderHairline}`,
-                  fontSize: `${scaled(14)}px`,
-                }}
-              >
-                Free Learning
-              </button>
-            </div>
-          </div>
+          <section className="sb-card p-4 flex flex-col gap-3" aria-labelledby="exchange-title">
+            {sectionTitle('How do you want to learn?', 'exchange-title')}
+            <DraggableSegmentedControl
+              ariaLabel="Exchange type"
+              value={isSwap ? 'swap' : 'book'}
+              onChange={(v) => setIsSwap(v === 'swap')}
+              options={[
+                { id: 'swap', label: 'Swap · free' },
+                { id: 'book', label: 'Book · 1 credit' },
+              ]}
+            />
+            <p style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
+              {isSwap
+                ? `You'll teach ${mentorFirst} one session in return.`
+                : `Uses 1 Skill Credit once the session is completed. You have ${user?.availableCredits ?? 0}.`}
+            </p>
 
-          {isSwap && (
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="swap-skill-input" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                Skill You Offer in Return
-              </label>
-              <input
-                id="swap-skill-input"
-                value={offeredSwapTitle}
-                onChange={(e) => setOfferedSwapTitle(e.target.value)}
-                placeholder="e.g. Figma UI Review or Python Basics"
-                className="sb-input w-full px-4"
-                style={{ fontSize: `${scaled(15)}px` }}
-              />
-            </div>
-          )}
+            {isSwap && (
+              <div className="flex flex-col gap-2 pt-1">
+                <span className="font-medium" style={{ fontSize: `${scaled(15)}px` }}>
+                  You'll teach
+                </span>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Skill you'll teach in return">
+                  {mySkills.map((s) => {
+                    const selected = !customOffer && offeredSwapTitle === s;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => {
+                          setCustomOffer(false);
+                          setOfferedSwapTitle(s);
+                        }}
+                        className="sb-pressable min-h-[44px] px-3.5 rounded-full font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                        style={choiceStyle(selected, theme, `${scaled(14)}px`)}
+                      >
+                        {selected && <Check size={15} aria-hidden="true" />}
+                        <span>{s}</span>
+                        {isWanted(s) && (
+                          <span className="opacity-80" style={{ fontSize: `${scaled(12)}px` }}>
+                            · wanted
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={customOffer}
+                    onClick={() => {
+                      setCustomOffer(true);
+                      setOfferedSwapTitle('');
+                    }}
+                    className="sb-pressable min-h-[44px] px-3.5 rounded-full font-medium cursor-pointer"
+                    style={choiceStyle(customOffer, theme, `${scaled(14)}px`)}
+                  >
+                    Something else
+                  </button>
+                </div>
+                {customOffer && (
+                  <input
+                    aria-label="Skill you'll teach in return"
+                    value={offeredSwapTitle}
+                    onChange={(e) => setOfferedSwapTitle(e.target.value)}
+                    placeholder="e.g. Figma basics"
+                    className="sb-input w-full px-4"
+                    style={{ fontSize: `${scaled(16)}px` }}
+                    autoFocus
+                  />
+                )}
+              </div>
+            )}
+          </section>
 
-          <div className="flex flex-col gap-3">
-            <AppText variant="cardTitle" as="h3">
-              Pick a Date
-            </AppText>
-            <div className="grid grid-cols-5 gap-2">
+          <section className="sb-card p-4 flex flex-col gap-3" aria-labelledby="when-title">
+            <div className="flex flex-col gap-0.5">
+              {sectionTitle('When?', 'when-title')}
+              {availabilityLine && (
+                <p style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>{availabilityLine}</p>
+              )}
+            </div>
+            <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 pb-0.5" role="radiogroup" aria-label="Day">
               {upcomingDays.map((day) => {
                 const selected = selectedDayKey === day.key;
                 return (
                   <button
                     key={day.key}
                     type="button"
-                    aria-pressed={selected}
+                    role="radio"
+                    aria-checked={selected}
+                    aria-label={day.date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
                     onClick={() => setSelectedDayKey(day.key)}
-                    className="sb-pressable flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl cursor-pointer"
-                    style={{
-                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
-                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                    }}
+                    className="sb-pressable shrink-0 w-[60px] flex flex-col items-center justify-center py-2 rounded-2xl cursor-pointer"
+                    style={choiceStyle(selected, theme, `${scaled(13)}px`)}
                   >
-                    <span className="text-[11px] font-semibold uppercase opacity-80">
+                    <span className="font-semibold uppercase opacity-80" style={{ fontSize: `${Math.min(scaled(11), 14)}px` }}>
                       {day.weekday}
                     </span>
-                    <span className="font-editorial font-bold text-lg leading-tight tabular-nums">
+                    <span className="font-editorial font-bold leading-tight tabular-nums" style={{ fontSize: `${Math.min(scaled(20), 26)}px` }}>
                       {day.dayNum}
                     </span>
-                    <span className="text-[10px] font-medium opacity-75">
+                    <span className="font-medium opacity-75" style={{ fontSize: `${Math.min(scaled(10), 13)}px` }}>
                       {day.monthShort}
                     </span>
                   </button>
                 );
               })}
             </div>
-
-            <AppText variant="cardTitle" as="h3" className="mt-1">
-              Pick a Time Slot
-            </AppText>
-            <div className="grid grid-cols-2 gap-2">
-              {TIME_SLOTS.map((slot, idx) => {
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Time">
+              {timeSlots.map((slot, idx) => {
                 const selected = selectedTimeIdx === idx;
                 return (
                   <button
                     key={slot.label}
                     type="button"
-                    aria-pressed={selected}
+                    role="radio"
+                    aria-checked={selected}
                     onClick={() => setSelectedTimeIdx(idx)}
-                    className="sb-pressable min-h-[48px] px-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 cursor-pointer"
-                    style={{
-                      backgroundColor: selected ? theme.brandPrimarySoft : theme.bgSurface,
-                      color: selected ? theme.brandPrimary : theme.inkPrimary,
-                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                      fontSize: `${scaled(13.5)}px`,
-                    }}
+                    className="sb-pressable min-h-[48px] px-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 cursor-pointer tabular-nums"
+                    style={choiceStyle(selected, theme, `${scaled(15)}px`)}
                   >
                     <Clock size={15} aria-hidden="true" className="shrink-0" />
                     <span>{slot.label}</span>
@@ -279,54 +366,43 @@ export function RequestSessionScreen({
                 );
               })}
             </div>
-          </div>
+          </section>
 
-          <div className="flex flex-col gap-2">
-            <AppText variant="cardTitle" as="h3">
-              Session Mode
-            </AppText>
-            <div className="flex gap-2">
-              {(['ONLINE', 'IN_PERSON'] as SessionMode[]).map((m) => {
-                const selected = mode === m;
-                return (
-                  <button
-                    key={m}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setMode(m)}
-                    className="flex-1 min-h-[48px] px-4 rounded-xl font-semibold cursor-pointer"
-                    style={{
-                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
-                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                      fontSize: `${scaled(14)}px`,
-                    }}
-                  >
-                    {formatModeLabel(m)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="session-note" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-              Intro Note &amp; Accessibility Preferences (Optional)
+          <section className="sb-card p-4 flex flex-col gap-3" aria-labelledby="format-title">
+            {sectionTitle('Format', 'format-title')}
+            {supportedModes.length > 1 ? (
+              <DraggableSegmentedControl
+                ariaLabel="Session format"
+                value={mode}
+                onChange={setMode}
+                options={supportedModes.map((m) => ({ id: m, label: formatModeLabel(m) }))}
+              />
+            ) : (
+              <p className="inline-flex items-center gap-2" style={{ fontSize: `${scaled(15)}px` }}>
+                <Video size={17} aria-hidden="true" style={{ color: theme.brandPrimary }} />
+                {formatModeLabel(supportedModes[0])} only
+              </p>
+            )}
+            <label htmlFor="session-note" className="font-medium pt-1" style={{ fontSize: `${scaled(15)}px` }}>
+              Note to {mentorFirst} <span style={{ color: theme.inkSecondary, fontWeight: 400 }}>(optional)</span>
             </label>
             <textarea
               id="session-note"
               rows={3}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Share what you'd love to focus on or any captioning / pacing notes…"
+              placeholder="What you'd like to focus on, or captioning and pacing needs"
               className="sb-input w-full px-4 py-3"
-              style={{ fontSize: `${scaled(14)}px` }}
+              style={{ fontSize: `${scaled(16)}px` }}
             />
-          </div>
+          </section>
 
           <AppButton type="submit" fullWidth size="lg" disabled={submitting}>
-            {submitting ? 'Sending Request…' : 'Send Session Request'}
+            {submitting ? 'Sending…' : isSwap ? `Send Swap Proposal` : 'Send Booking Request'}
           </AppButton>
+          <p className="text-center pb-4" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+            {mentorFirst} confirms before anything is scheduled.
+          </p>
         </form>
       </main>
     </div>
