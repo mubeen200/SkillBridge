@@ -149,13 +149,8 @@ export function serializeSkillListing(
     coverImage: resolveCoverImage(listing.title, listing.category),
     level: listing.level,
     description: listing.description,
-    highlights: [
-      `${listing.durationMins} minute interactive ${listing.mode.toLowerCase().replace('_', '-')} session`,
-      `Taught in ${(listing.languages ?? ['English']).join(', ')}`,
-      ...(listing.accessibilityTags?.length
-        ? [`Inclusive support: ${listing.accessibilityTags.join(', ')}`]
-        : ['Beginner-friendly, welcoming pace']),
-    ],
+    // Concrete learner outcomes written by the mentor; empty when none were given
+    highlights: Array.isArray(listing.outcomes) ? listing.outcomes : [],
     mode: listing.mode,
     durationMins: listing.durationMins,
     languages: listing.languages ?? ['English'],

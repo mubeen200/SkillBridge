@@ -2191,6 +2191,7 @@ export function OfferSkillScreen({
   const [category, setCategory] = useState('Design');
   const [level, setLevel] = useState<SkillLevel>('BEGINNER');
   const [description, setDescription] = useState('');
+  const [outcomes, setOutcomes] = useState<string[]>(['', '', '']);
   const [mode, setMode] = useState<SessionMode>('ONLINE');
   const [durationMins, setDurationMins] = useState(45);
   const [languages, setLanguages] = useState<string[]>(['English']);
@@ -2227,6 +2228,7 @@ export function OfferSkillScreen({
         durationMins,
         languages: languages.length ? languages : ['English'],
         accessibilityTags,
+        outcomes: outcomes.map((o) => o.trim()).filter(Boolean),
         availabilityDays: availabilityDays.length ? availabilityDays : ['Sat'],
         availabilityTime: availabilityTime.length ? availabilityTime : ['Evening'],
       });
@@ -2332,7 +2334,7 @@ export function OfferSkillScreen({
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="offer-desc" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                What will learners take away?
+                About this session
               </label>
               <textarea
                 id="offer-desc"
@@ -2344,6 +2346,24 @@ export function OfferSkillScreen({
                 style={{ fontSize: `${scaled(14)}px` }}
               />
             </div>
+
+            <fieldset className="flex flex-col gap-2">
+              <legend className="font-semibold mb-1.5" style={{ fontSize: `${scaled(14)}px` }}>
+                Learners will be able to… <span style={{ color: theme.inkSecondary, fontWeight: 400 }}>(optional, up to 3)</span>
+              </legend>
+              {outcomes.map((value, i) => (
+                <input
+                  key={i}
+                  value={value}
+                  maxLength={80}
+                  onChange={(e) => setOutcomes((prev) => prev.map((o, j) => (j === i ? e.target.value : o)))}
+                  aria-label={`Outcome ${i + 1}`}
+                  placeholder={['Write and run a first script', 'Fix a common beginner mistake', 'Finish a small project'][i]}
+                  className="sb-input w-full px-4"
+                  style={{ fontSize: `${scaled(14)}px` }}
+                />
+              ))}
+            </fieldset>
 
             <AppButton type="submit" fullWidth size="lg">
               <span>Next: Format &amp; Accessibility</span>

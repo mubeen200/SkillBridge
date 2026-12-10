@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { SessionMode, SkillLevel } from '@prisma/client';
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsEnum,
@@ -52,6 +53,13 @@ export class CreateSkillListingDto {
   @IsArray()
   @IsString({ each: true })
   accessibilityTags?: string[];
+
+  @ApiPropertyOptional({ example: ['Write and run your first Python script'], description: 'Up to 3 concrete learner outcomes' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsString({ each: true })
+  outcomes?: string[];
 
   @ApiPropertyOptional({ example: ['Mon', 'Wed', 'Fri'] })
   @IsOptional()
@@ -108,6 +116,13 @@ export class UpdateSkillListingDto {
   @IsArray()
   @IsString({ each: true })
   accessibilityTags?: string[];
+
+  @ApiPropertyOptional({ example: ['Write and run your first Python script'], description: 'Up to 3 concrete learner outcomes' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsString({ each: true })
+  outcomes?: string[];
 
   @ApiPropertyOptional()
   @IsOptional()

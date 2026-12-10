@@ -3,6 +3,7 @@
  * Fresh databases get the same data from seed.ts. Run: npm run prisma:repair
  */
 import { PrismaClient, SessionMode, SessionStatus } from '@prisma/client';
+import { LISTING_OUTCOMES } from './listing-outcomes';
 
 const prisma = new PrismaClient();
 
@@ -27,6 +28,13 @@ async function main() {
     data: { category: 'Art' },
   });
   console.log(`circle calligraphy -> Art: ${ws.count}`);
+
+  // F35: concrete "What you'll learn" outcomes for demo listings that have none.
+  // Raw SQL so this works even before `prisma generate` has picked up the new column.
+  for (const [title, outcomes] of Object.entries(LISTING_OUTCOMES)) {
+    const n = await prisma.$executeRaw`UPDATE "SkillListing" SET "outcomes" = ${outcomes} WHERE "title" = ${title} AND cardinality("outcomes") = 0`;
+    console.log(`outcomes for "${title}": ${n}`);
+  }
 
   // F40: "New message from <yourself>" notifications created before self-notifications were skipped.
   const users = await prisma.user.findMany({ select: { id: true, fullName: true } });

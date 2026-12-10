@@ -113,6 +113,7 @@ model SkillListing {
   durationMins      Int         @default(45)
   languages         String[]    @default(["English"])
   accessibilityTags String[]    @default([])
+  outcomes          String[]    @default([])
   availabilityDays  String[]    @default([])
   availabilityTime  String      @default("Evening")
   isActive          Boolean     @default(true)

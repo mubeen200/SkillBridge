@@ -112,6 +112,7 @@ export const skillsApi = {
     durationMins?: number;
     languages?: string[];
     accessibilityTags?: string[];
+    outcomes?: string[];
     availabilityDays?: string[];
     availabilityTime?: string[];
   }) => apiRequest<SkillListing>('/skills', { method: 'POST', body: payload }),
@@ -127,6 +128,7 @@ export const skillsApi = {
       durationMins: number;
       languages: string[];
       accessibilityTags: string[];
+      outcomes: string[];
       availabilityDays: string[];
       availabilityTime: string[];
       isActive: boolean;

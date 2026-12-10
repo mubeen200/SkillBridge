@@ -1,4 +1,5 @@
 import { PrismaClient, SkillLevel, SessionMode, SessionStatus, NotificationType } from '@prisma/client';
+import { LISTING_OUTCOMES } from './listing-outcomes';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -249,7 +250,9 @@ async function main() {
     if (existing) {
       createdByTitle.set(item.title, existing);
     } else {
-      const created = await prisma.skillListing.create({ data: item });
+      const created = await prisma.skillListing.create({
+        data: { ...item, outcomes: LISTING_OUTCOMES[item.title] ?? [] },
+      });
       createdByTitle.set(item.title, created);
     }
   }
