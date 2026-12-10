@@ -25,6 +25,7 @@ import {
   Avatar,
   DraggableSegmentedControl,
   LargeTitleHeader,
+  NavTextButton,
   EmptyState,
   OfflineBanner,
   Portal,
@@ -414,69 +415,137 @@ export function RequestSessionScreen({
 /* -------------------------------------------------------------------------- */
 export function RequestSentConfirmationScreen({
   session,
+  onMessageMentor,
   onViewSessions,
-  onBackToExplore,
+  onDone,
 }: {
   session: SessionItem;
+  onMessageMentor: () => void;
   onViewSessions: () => void;
-  onBackToExplore: () => void;
+  onDone: () => void;
 }) {
-  const { theme } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
+  const mentorFirst = session.mentorName.split(' ')[0];
+  const hc = settings.highContrast;
+  const still = settings.reduceMotion;
+  // Coral is reserved for swaps; a plain booking bridges in teal.
+  const arcColor = hc ? '#000000' : session.isSwap ? theme.brandAccent : theme.brandPrimary;
+
+  const rows: Array<{ label: string; value: string }> = [
+    ...(session.isSwap && session.offeredSwapTitle
+      ? [
+          { label: 'You learn', value: session.skillTitle },
+          { label: 'You teach', value: session.offeredSwapTitle },
+        ]
+      : [{ label: 'Skill', value: session.skillTitle }]),
+    { label: 'Proposed time', value: formatSessionDate(session.scheduledAt) },
+    { label: 'Where', value: `${formatModeLabel(session.mode)} · ${session.durationMins} min` },
+  ];
 
   return (
     <main
-      className="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 py-10"
+      className="min-h-[100dvh] flex flex-col pt-safe pb-safe"
       style={{ backgroundColor: theme.bgCanvas }}
     >
-      <div className="w-full max-w-md sb-card p-6 flex flex-col items-center text-center gap-4">
-        <div
-          className="w-16 h-16 rounded-full flex items-center justify-center"
-          style={{ backgroundColor: theme.statusSuccessBg }}
-        >
-          <Check size={32} style={{ color: theme.statusSuccess }} aria-hidden="true" />
-        </div>
-        <AppText variant="screenTitle" as="h1">
-          Request Sent
-        </AppText>
-        <AppText variant="body" muted>
-          Your {session.isSwap ? 'skill swap' : 'session'} request for{' '}
-          <strong style={{ color: theme.inkPrimary }}>{session.skillTitle}</strong> has been sent to{' '}
-          <strong style={{ color: theme.inkPrimary }}>{session.mentorName}</strong>.
-        </AppText>
+      <div className="h-11 px-4 flex items-center justify-end">
+        <NavTextButton onClick={onDone} emphasized>
+          Done
+        </NavTextButton>
+      </div>
 
-        <div
-          className="w-full pt-4 text-left flex flex-col gap-2.5"
+      <div className="flex-1 w-full max-w-md mx-auto px-4 flex flex-col justify-center gap-7 py-6">
+        {/* The bridge: you ⟶ mentor */}
+        <div className="flex flex-col items-center gap-5 text-center">
+          <div className="relative w-[248px] h-[96px]" aria-hidden="true">
+            <svg viewBox="0 0 248 96" className="absolute inset-0 w-full h-full overflow-visible">
+              <motion.path
+                d="M 52 62 Q 124 -6 196 62"
+                fill="none"
+                stroke={arcColor}
+                strokeWidth={hc ? 3 : 2.5}
+                strokeLinecap="round"
+                initial={still ? false : { pathLength: 0, opacity: 0 }}
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{ duration: 0.7, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              />
+            </svg>
+            <motion.div
+              className="absolute left-0 bottom-0"
+              initial={still ? false : { opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <Avatar src={session.learnerAvatar} name={session.learnerName} size={68} />
+            </motion.div>
+            <motion.div
+              className="absolute right-0 bottom-0"
+              initial={still ? false : { opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <Avatar src={session.mentorAvatar} name={session.mentorName} size={68} />
+            </motion.div>
+            <motion.div
+              className="absolute left-1/2 top-[14px] -translate-x-1/2 w-9 h-9 rounded-full flex items-center justify-center"
+              style={{
+                backgroundColor: hc ? '#000000' : arcColor,
+                color: '#FFFFFF',
+                boxShadow: hc ? 'none' : `0 0 0 4px ${theme.bgCanvas}`,
+              }}
+              initial={still ? false : { scale: 0.4, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.35, delay: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {session.isSwap ? <ArrowLeftRight size={18} /> : <Check size={18} strokeWidth={2.75} />}
+            </motion.div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <AppText variant="screenTitle" as="h1">
+              Request sent to {mentorFirst}
+            </AppText>
+            <p style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary, lineHeight: 1.45 }}>
+              {mentorFirst} can accept or suggest another time.
+              <br />
+              We&rsquo;ll notify you as soon as they reply.
+            </p>
+          </div>
+        </div>
+
+        {/* Summary, inset-grouped */}
+        <dl
+          className="rounded-2xl overflow-hidden"
           style={{
-            borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+            backgroundColor: theme.bgSurface,
+            border: hc ? '2px solid #000000' : 'none',
           }}
         >
-          <div className="flex items-center justify-between gap-2">
-            <AppText variant="caption" muted>
-              Status
-            </AppText>
-            <StatusBadge status={session.status} />
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <AppText variant="caption" muted>
-              Proposed Time
-            </AppText>
-            <AppText variant="caption">{formatSessionDate(session.scheduledAt)}</AppText>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <AppText variant="caption" muted>
-              Mode
-            </AppText>
-            <AppText variant="caption">{formatModeLabel(session.mode)}</AppText>
-          </div>
-        </div>
+          {rows.map((r, i) => (
+            <div
+              key={r.label}
+              className="flex items-baseline justify-between gap-4 px-4 py-3"
+              style={{
+                borderTop: i === 0 ? 'none' : `${hc ? 2 : 0.5}px solid ${hc ? '#000000' : theme.borderHairline}`,
+              }}
+            >
+              <dt className="shrink-0" style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}>
+                {r.label}
+              </dt>
+              <dd className="text-right min-w-0" style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>
+                {r.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
 
-        <div className="w-full flex flex-col gap-2.5 mt-2">
-          <AppButton fullWidth size="lg" onClick={onViewSessions}>
-            View My Sessions
-          </AppButton>
-          <AppButton variant="secondary" fullWidth onClick={onBackToExplore}>
-            Back to Explore
-          </AppButton>
+      <div className="w-full max-w-md mx-auto px-4 pb-4 flex flex-col gap-1.5">
+        <AppButton fullWidth size="lg" onClick={onMessageMentor}>
+          <MessageSquare size={18} aria-hidden="true" />
+          <span>Message {mentorFirst}</span>
+        </AppButton>
+        <div className="flex justify-center">
+          <NavTextButton onClick={onViewSessions}>View in Sessions</NavTextButton>
         </div>
       </div>
     </main>

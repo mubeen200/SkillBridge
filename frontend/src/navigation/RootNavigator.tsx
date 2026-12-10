@@ -585,7 +585,7 @@ function RequestSessionRoute() {
 
 function RequestSentRoute() {
   const { sessionId = '' } = useParams();
-  const { nav } = useActions();
+  const { nav, openChat } = useActions();
   const { data: session, error } = useHandedOffEntity<SessionItem>(`session:${sessionId}`, () =>
     sessionsApi.getById(sessionId),
   );
@@ -595,8 +595,9 @@ function RequestSentRoute() {
       {session ? (
         <RequestSentConfirmationScreen
           session={session}
+          onMessageMentor={() => openChat(session.mentorId)}
           onViewSessions={() => nav.root(`${tabRoot('sessions')}?sub=PENDING`)}
-          onBackToExplore={() => nav.root(tabRoot('explore'))}
+          onDone={() => nav.root(tabRoot('explore'))}
         />
       ) : (
         <DeferredSkeleton variant="form" />
