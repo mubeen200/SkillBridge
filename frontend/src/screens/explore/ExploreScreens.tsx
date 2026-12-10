@@ -11,6 +11,7 @@ import {
   Captions,
   Check,
   ChevronLeft,
+  ChevronRight,
   Clock,
   Code2,
   Flag,
@@ -683,6 +684,32 @@ export function ExploreHomeScreen({
               </div>
             </div>
           </section>
+        )}
+
+        {/* Entry to Circles even before any exist, so the feature is discoverable */}
+        {!loading && workshops.length === 0 && filters.category === 'All' && activeFilterCount === 0 && !filters.search && onOpenCommunityCircles && (
+          <button
+            type="button"
+            onClick={() => onOpenCommunityCircles('all')}
+            className="sb-card sb-pressable w-full p-4 flex items-center gap-3 text-left cursor-pointer"
+          >
+            <span
+              className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
+              style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}
+              aria-hidden="true"
+            >
+              <Users size={20} />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block font-semibold" style={{ fontSize: `${scaled(16)}px` }}>
+                Community Circles
+              </span>
+              <span className="block" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
+                Small-group sessions. Host the first one.
+              </span>
+            </span>
+            <ChevronRight size={20} aria-hidden="true" style={{ color: theme.inkSecondary }} />
+          </button>
         )}
 
         {/* Live Community Circles (Small-Group Micro-Workshops) */}

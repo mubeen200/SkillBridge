@@ -37,7 +37,7 @@ Living record of the frontend overhaul that started on 2026-12-10. Read `CLAUDE.
 
 ## 4. Remaining minor findings (to do next)
 Finding IDs refer to the critique report.
-1. **F28:** Explore has no entry to Circles when none exist. Add a "Circles this week" row, or a "Host the first circle" card, under the Requests banner in `ExploreHomeScreen`. That section is currently hidden when `workshops.length === 0`.
+1. ~~**F28**~~ **Done:** Explore shows a Community Circles row when none exist. (Original note: Explore has no entry to Circles when none exist.) Add a "Circles this week" row, or a "Host the first circle" card, under the Requests banner in `ExploreHomeScreen`. That section is currently hidden when `workshops.length === 0`.
 2. **F49:** the Welcome showcase (`AuthScreens.tsx`, `WelcomeShowcaseScreen`) is not swipeable and has 3 stacked CTAs. Make it a swipeable pager with one primary button ("Get started"); make "Browse as guest" and "Sign in" text links.
 3. **F54:** the peak moment is flat. `RequestSentConfirmationScreen` (`SessionScreens.tsx`) shows a generic check and an amber "Pending" badge. Make it a two-avatar "bridge" moment with "{Name} usually replies soon · We'll notify you" and a "Message {Name}" button. The completion modal already says "Leave a Review".
 4. **F53:** on Skill Credits, badges are text rows. Make them a grid with icon art and earned/locked states, like Fitness awards. The balance could be Wallet-style.
