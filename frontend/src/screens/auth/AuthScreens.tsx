@@ -45,7 +45,7 @@ export function SplashScreen({ onFinished }: { onFinished: () => void }) {
   useEffect(() => {
     const timer = window.setTimeout(
       () => onFinishedRef.current(),
-      settings.reduceMotion ? 600 : 1200,
+      settings.reduceMotion ? 250 : 650,
     );
     return () => window.clearTimeout(timer);
   }, [settings.reduceMotion]);
@@ -130,10 +130,10 @@ const WELCOME_SLIDES = [
   {
     eyebrow: 'Inclusive by Design',
     title: 'Built for every kind of learner.',
-    body: 'Filter mentors by Live Captions, Text-Chat Friendly sessions, Urdu/English/Arabic languages, and WCAG AAA High-Contrast mode.',
+    body: 'Filter mentors by Live Captions, Text-Chat Friendly sessions, Urdu/English/Arabic languages, and a High Contrast mode.',
     badge: 'Accessible Community',
     previewTitle: 'Captioned · Multilingual · 1.4x Text',
-    previewMeta: 'WCAG AAA High-Contrast & Dark Mode built in',
+    previewMeta: 'High Contrast & Dark Mode built in',
     icon: Captions,
     cover:
       'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80',
@@ -342,8 +342,8 @@ export function SignInScreen({
 }) {
   const { login } = useAuth();
   const { theme, scaled, settings } = useAccessibility();
-  const [email, setEmail] = useState('mubeen@skillbridge.app');
-  const [password, setPassword] = useState('SkillBridge123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -537,6 +537,7 @@ export function SignInScreen({
             {!loading && <ArrowRight size={18} aria-hidden="true" />}
           </AppButton>
 
+          {import.meta.env.DEV && (
           <div
             className="pt-3 mt-1 flex flex-col gap-2"
             style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
@@ -556,10 +557,11 @@ export function SignInScreen({
                   fontSize: `${scaled(12)}px`,
                 }}
               >
-                Fill Demo
+                Use demo account
               </button>
             </div>
           </div>
+          )}
         </form>
 
         <div className="mt-5 text-center">
@@ -846,7 +848,7 @@ export function SignUpScreen({
 export function ForgotPasswordScreen({ onBack }: { onBack: () => void }) {
   const { theme, scaled } = useAccessibility();
   const [step, setStep] = useState<'request' | 'reset' | 'done'>('request');
-  const [email, setEmail] = useState('mubeen@skillbridge.app');
+  const [email, setEmail] = useState('');
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [infoMsg, setInfoMsg] = useState<string | null>(null);

@@ -751,7 +751,7 @@ export function CommunityCirclesScreen({
                         ) : (
                           <MapPin size={13} aria-hidden="true" />
                         )}
-                        {formatModeLabel(circle.mode)} · {circle.durationMins}m
+                        {formatModeLabel(circle.mode)} · {circle.durationMins} min
                       </span>
                     </div>
 

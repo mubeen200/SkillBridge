@@ -626,7 +626,7 @@ export function EditProfileScreen({
                       {listing.title}
                     </AppText>
                     <AppText variant="caption" muted>
-                      {listing.category} · {listing.durationMins} mins ·{' '}
+                      {listing.category} · {listing.durationMins} min ·{' '}
                       {listing.isActive ? 'Active in Explore' : 'Paused'}
                     </AppText>
                   </div>

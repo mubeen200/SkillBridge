@@ -664,7 +664,7 @@ export function ExploreHomeScreen({
                         {featuredEntry.skill.mentorName}
                       </div>
                       <div className="text-xs opacity-80 truncate">
-                        {featuredEntry.skill.durationMins}m · {formatModeLabel(featuredEntry.skill.mode)} · {featuredEntry.skill.languages.slice(0, 2).join(', ')}
+                        {featuredEntry.skill.durationMins} min · {formatModeLabel(featuredEntry.skill.mode)} · {featuredEntry.skill.languages.slice(0, 2).join(', ')}
                       </div>
                     </div>
                   </div>
@@ -957,7 +957,7 @@ export function ExploreHomeScreen({
                       ? heroShown && rankedSkills.length > 1
                         ? 'More Skills for You'
                         : 'Recommended for You'
-                      : `${filters.category} Skills`}
+                      : filters.category}
                   </AppText>
                   <AppText variant="caption" muted>
                     {feedEntries.length} {feedEntries.length === 1 ? 'skill' : 'skills'}
@@ -1410,7 +1410,7 @@ export function SkillDetailScreen({
         : undefined;
     const outcome = await shareNative({
       title: `${skill.title} on SkillBridge`,
-      text: `Learn "${skill.title}" with ${skill.mentorName} (${skill.durationMins}m · ${formatModeLabel(skill.mode)}) on SkillBridge!`,
+      text: `Learn "${skill.title}" with ${skill.mentorName} (${skill.durationMins} min · ${formatModeLabel(skill.mode)}) on SkillBridge!`,
       url: shareUrl,
     });
     if (outcome === 'copied') {
@@ -1714,7 +1714,7 @@ export function SkillDetailScreen({
                   <AppText variant="caption" muted>
                     Duration
                   </AppText>
-                  <AppText variant="cardTitle">{skill.durationMins} mins</AppText>
+                  <AppText variant="cardTitle">{skill.durationMins} min</AppText>
                 </div>
               </div>
 

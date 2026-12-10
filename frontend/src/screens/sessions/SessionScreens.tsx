@@ -952,7 +952,7 @@ export function SessionDetailScreen({
                 Format &amp; Duration
               </AppText>
               <AppText variant="cardTitle">
-                {formatModeLabel(session.mode)} · {session.durationMins} mins
+                {formatModeLabel(session.mode)} · {session.durationMins} min
               </AppText>
             </div>
           </div>

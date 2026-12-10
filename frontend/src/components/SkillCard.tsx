@@ -190,12 +190,14 @@ export function SkillCard({
               className="inline-flex items-center gap-1 font-semibold shrink-0 tabular-nums pt-0.5"
               style={{ color: theme.inkPrimary, fontSize: `${scaled(13.5)}px` }}
             >
-              <Star
-                size={13}
-                fill={isHC ? '#000000' : theme.inkPrimary}
-                color={isHC ? '#000000' : theme.inkPrimary}
-                aria-hidden="true"
-              />
+              {skill.mentorRating > 0 && (
+                <Star
+                  size={13}
+                  fill={isHC ? '#000000' : theme.inkPrimary}
+                  color={isHC ? '#000000' : theme.inkPrimary}
+                  aria-hidden="true"
+                />
+              )}
               {skill.mentorRating > 0 ? skill.mentorRating.toFixed(1) : 'New'}
             </span>
           </div>
