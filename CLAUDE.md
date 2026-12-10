@@ -2,6 +2,8 @@
 
 This file provides essential project context and architecture notes for working on **SkillBridge** (`D:\mubeen\HCI_lab_project`).
 
+> **Frontend redesign in progress:** read `FRONTEND_REDESIGN.md` for owner decisions, what is done, the remaining findings, conventions and testing gotchas.
+
 ---
 
 ## 1. Project Snapshot
