@@ -671,7 +671,7 @@ export function CommunityCirclesScreen({
         {loading ? (
           <CirclesListSkeleton count={3} />
         ) : visibleCircles.length === 0 ? (
-          <EmptyState
+          <EmptyState icon={Users}
             title={
               activeTab === 'joined'
                 ? 'No joined circles yet'

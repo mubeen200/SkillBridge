@@ -1,15 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bell,
+  BellRing,
   Bookmark,
   Calendar,
   CheckCheck,
   ChevronRight,
   Flag,
+  MessageCircle,
   NotebookPen,
   Search,
+  SearchX,
   Send,
   Star,
+  WifiOff,
 } from 'lucide-react';
 import { messagesApi, notificationsApi } from '../../api/endpoints';
 import { ApiError } from '../../api/client';
@@ -125,16 +129,16 @@ export function MessagesInboxScreen({
         {loading ? (
           <InboxRowsSkeleton count={5} />
         ) : conversations.length === 0 && error ? (
-          <EmptyState
+          <EmptyState icon={WifiOff}
             title="Couldn't load your messages"
             description="Check your connection, then try again."
             actionLabel="Try Again"
             onAction={() => void loadInbox()}
           />
         ) : filtered.length === 0 && query.trim() ? (
-          <EmptyState title={`No results for "${query.trim()}"`} description="Try a name or a skill." />
+          <EmptyState icon={SearchX} title={`No results for "${query.trim()}"`} description="Try a name or a skill." />
         ) : filtered.length === 0 ? (
-          <EmptyState
+          <EmptyState icon={MessageCircle}
             title="No messages yet"
             description="When you propose a swap or message a mentor, your conversation appears right here."
             actionLabel="Explore Skills"
@@ -651,7 +655,7 @@ export function NotificationsScreen({
         {loading ? (
           <NotificationsRowsSkeleton count={5} />
         ) : items.length === 0 ? (
-          <EmptyState
+          <EmptyState icon={BellRing}
             title="All caught up"
             description="Session updates, swap requests, and learner reviews will appear here."
           />

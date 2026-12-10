@@ -24,9 +24,10 @@ import {
   MessageSquare,
   Music,
   Palette,
-  Scissors,
   Plus,
+  Scissors,
   Search,
+  SearchX,
   Share2,
   ShieldCheck,
   SlidersHorizontal,
@@ -35,6 +36,7 @@ import {
   Users,
   Utensils,
   Video,
+  WifiOff,
   X,
 } from 'lucide-react';
 import { requestsApi, skillsApi, usersApi, workshopsApi } from '../../api/endpoints';
@@ -778,14 +780,14 @@ export function ExploreHomeScreen({
             ))}
           </div>
         ) : rankedSkills.length === 0 && offlineError ? (
-          <EmptyState
+          <EmptyState icon={WifiOff}
             title="Couldn't load skills"
             description="Check your connection, then try again."
             actionLabel="Try Again"
             onAction={() => void loadSkills()}
           />
         ) : rankedSkills.length === 0 ? (
-          <EmptyState
+          <EmptyState icon={SearchX}
             title={activeFilterCount > 0 || filters.search || filters.category !== 'All' ? 'No skills match these filters' : 'No skills yet'}
             description="Try clearing a filter or post a Community Request so local mentors know what you'd like to learn."
             actionLabel="Post a Skill Request"
@@ -1173,12 +1175,12 @@ export function ActiveSearchScreen({
             Searching community listings…
           </AppText>
         ) : results.length === 0 && searchError ? (
-          <EmptyState
+          <EmptyState icon={WifiOff}
             title="Couldn't search right now"
             description="Check your connection and try again."
           />
         ) : results.length === 0 ? (
-          <EmptyState
+          <EmptyState icon={SearchX}
             title={`No results for "${query}"`}
             description="Can't find what you're hoping to learn? Post a request so community mentors can reach out."
             actionLabel="Request This Skill"
@@ -2107,7 +2109,7 @@ export function CommunityRequestsScreen({
         {loading ? (
           <div className="sb-card p-6 h-40 animate-pulse" />
         ) : requests.length === 0 ? (
-          <EmptyState
+          <EmptyState icon={HandHeart}
             title="No open skill requests yet"
             description="Be the first to ask the community for a skill you'd like to learn or swap."
             actionLabel="Post a Skill Request"

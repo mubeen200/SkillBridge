@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { AlertTriangle, Check, ChevronLeft, Clock, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, Clock, RefreshCw, X, type LucideIcon } from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
 import type { SessionStatus } from '../types/api';
 import { hapticLight, hapticSelection } from '../utils/haptics';
@@ -699,16 +699,32 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
+  icon: Icon,
 }: {
   title: string;
   description: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** A symbol that says what is missing (iOS ContentUnavailableView style). Falls back to the bridge arch. */
+  icon?: LucideIcon;
 }) {
-  const { theme } = useAccessibility();
+  const { theme, settings } = useAccessibility();
 
   return (
     <div className="py-12 px-6 flex flex-col items-center justify-center text-center gap-4">
+      {Icon ? (
+        <div
+          className="w-[88px] h-[88px] rounded-full flex items-center justify-center"
+          style={{
+            backgroundColor: settings.highContrast ? '#FFFFFF' : theme.bgSubtle,
+            border: settings.highContrast ? '2px solid #000000' : 'none',
+            color: settings.highContrast ? '#000000' : theme.inkSecondary,
+          }}
+          aria-hidden="true"
+        >
+          <Icon size={40} strokeWidth={1.6} />
+        </div>
+      ) : (
       <div className="w-28 h-24 flex items-center justify-center" aria-hidden="true">
         <svg viewBox="0 0 120 96" fill="none" className="w-full h-full">
           <path
@@ -736,6 +752,7 @@ export function EmptyState({
           <path d="M8 76H112" stroke={theme.borderHairline} strokeWidth="2" strokeLinecap="round" />
         </svg>
       </div>
+      )}
       <div className="max-w-xs flex flex-col gap-1.5">
         <AppText variant="sectionHeader" as="h2">
           {title}

@@ -7,18 +7,19 @@ import {
   Check,
   ChevronRight,
   Coins,
-  Lock,
   Contrast,
   Edit3,
   Globe,
+  Lock,
   LogOut,
   Moon,
   Plus,
   Repeat2,
   Shield,
   ShieldCheck,
-  Star,
   Smartphone,
+  Sparkles,
+  Star,
   Sun,
   Trash2,
   Users,
@@ -113,7 +114,7 @@ export function SavedSkillsScreen({
         {loading ? (
           <div className="sb-card p-6 h-44 animate-pulse" />
         ) : saved.length === 0 ? (
-          <EmptyState
+          <EmptyState icon={Bookmark}
             title="No saved skills yet"
             description="Bookmark skills from Explore so you can revisit mentors and propose a swap anytime."
             actionLabel="Explore Skills"
@@ -787,7 +788,7 @@ export function EditProfileScreen({
             </NavTextButton>,
           )}
           {myListings.length === 0 ? (
-            <EmptyState
+            <EmptyState icon={Sparkles}
               title="You haven't offered a skill yet"
               description="Share a practical skill you enjoy to start earning credits and helping neighbors."
               actionLabel="Offer a Skill"

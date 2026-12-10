@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   Award,
   Calendar,
+  CalendarDays,
   CalendarPlus,
   Check,
   ChevronRight,
@@ -15,6 +16,7 @@ import {
   Sparkles,
   Star,
   Video,
+  WifiOff,
 } from 'lucide-react';
 import { reviewsApi, sessionsApi } from '../../api/endpoints';
 import { ApiError, isSimulatedOffline, setSimulatedOffline } from '../../api/client';
@@ -704,14 +706,14 @@ export function MySessionsScreen({
           <SessionsCardsSkeleton count={3} />
         ) : visibleCount === 0 ? (
           offlineMsg ? (
-            <EmptyState
+            <EmptyState icon={WifiOff}
               title="Couldn't load your sessions"
               description="Check your connection, then try again."
               actionLabel="Try Again"
               onAction={() => void loadSessions()}
             />
           ) : (
-            <EmptyState
+            <EmptyState icon={CalendarDays}
               title={
                 tab === 'PENDING'
                   ? 'No pending requests'
