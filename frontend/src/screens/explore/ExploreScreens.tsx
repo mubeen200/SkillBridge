@@ -8,6 +8,7 @@ import {
   Bell,
   Bookmark,
   Brush,
+  Calendar,
   Camera,
   Captions,
   Check,
@@ -1405,67 +1406,71 @@ export function SkillDetailScreen({
           <SkillCardSkeleton />
         ) : (
           <>
-            <section className="sb-card p-5 flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className="px-3 py-1 rounded-full font-semibold"
-                  style={{
-                    backgroundColor: theme.brandPrimarySoft,
-                    color: theme.brandPrimary,
-                    fontSize: `${scaled(12)}px`,
-                  }}
-                >
-                  {skill.category}
-                </span>
-                <span
-                  className="px-3 py-1 rounded-full font-semibold"
-                  style={{
-                    backgroundColor: theme.bgSubtle,
-                    color: theme.inkPrimary,
-                    fontSize: `${scaled(12)}px`,
-                  }}
-                >
-                  {formatLevelLabel(skill.level)}
-                </span>
-              </div>
-
+            <section className="flex flex-col gap-2 pt-1">
+              <span
+                className="font-semibold uppercase"
+                style={{ fontSize: `${Math.min(scaled(13), 17)}px`, color: theme.brandPrimary, letterSpacing: '0.03em' }}
+              >
+                {skill.category} · {formatLevelLabel(skill.level)}
+              </span>
               <AppText variant="screenTitle" as="h2">
                 {skill.title}
               </AppText>
-
-              <button
-                type="button"
-                onClick={() => onOpenMentor(skill.mentorId)}
-                className="flex items-center justify-between gap-3 pt-3 mt-1 text-left cursor-pointer min-h-[56px]"
-                style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+              {/* The one place format, length and languages appear */}
+              <ul
+                className="flex flex-wrap items-center gap-x-4 gap-y-1.5"
+                aria-label="Session facts"
+                style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Avatar src={skill.mentorAvatar} name={skill.mentorName} size={48} />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-semibold truncate" style={{ fontSize: `${scaled(15)}px` }}>
-                        {skill.mentorName}
-                      </span>
-                      {skill.mentorVerified && (
-                        <ShieldCheck size={16} style={{ color: theme.brandPrimary }} aria-label="Verified mentor" />
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
-                      <Star size={14} fill={theme.brandAccent} color={theme.brandAccent} aria-hidden="true" />
-                      <span>
-                        {skill.mentorRating > 0 ? skill.mentorRating.toFixed(1) : 'New'} · {skill.mentorSessionsCount} session{skill.mentorSessionsCount === 1 ? '' : 's'} completed
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <span className="font-semibold shrink-0" style={{ color: theme.brandPrimary, fontSize: `${scaled(13)}px` }}>
-                  View Profile
-                </span>
-              </button>
+                <li className="inline-flex items-center gap-1.5">
+                  {skill.mode === 'IN_PERSON' ? <MapPin size={16} aria-hidden="true" /> : <Video size={16} aria-hidden="true" />}
+                  {formatModeLabel(skill.mode)}
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <Clock size={16} aria-hidden="true" />
+                  {skill.durationMins} min
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <Globe size={16} aria-hidden="true" />
+                  {skill.languages.join(', ')}
+                </li>
+              </ul>
             </section>
 
+            <button
+              type="button"
+              onClick={() => onOpenMentor(skill.mentorId)}
+              className="sb-pressable w-full rounded-2xl px-4 py-3 flex items-center gap-3 text-left cursor-pointer"
+              style={{
+                backgroundColor: theme.bgSurface,
+                border: settings.highContrast ? '2px solid #000000' : 'none',
+              }}
+              aria-label={`${skill.mentorName}, view profile`}
+            >
+              <Avatar src={skill.mentorAvatar} name={skill.mentorName} size={48} />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-semibold truncate" style={{ fontSize: `${scaled(17)}px`, color: theme.inkPrimary }}>
+                    {skill.mentorName}
+                  </span>
+                  {skill.mentorVerified && (
+                    <ShieldCheck size={16} style={{ color: theme.brandPrimary }} aria-label="Verified mentor" />
+                  )}
+                </div>
+                <div className="flex items-center gap-1" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                  {skill.mentorRating > 0 && (
+                    <Star size={13} fill="currentColor" aria-hidden="true" />
+                  )}
+                  <span>
+                    {skill.mentorRating > 0 ? skill.mentorRating.toFixed(1) : 'New mentor'} · {skill.mentorSessionsCount} session{skill.mentorSessionsCount === 1 ? '' : 's'}
+                  </span>
+                </div>
+              </div>
+              <ChevronRight size={18} className="shrink-0" style={{ color: theme.inkSecondary }} aria-hidden="true" />
+            </button>
+
             {user && !isOwnListing && (match?.isMutualSwap || (skill.mentorLearnSkills?.length ?? 0) > 0) && (
-              <section className="sb-card p-5 flex flex-col gap-4" aria-labelledby="your-swap-title">
+              <section className="rounded-2xl p-4 flex flex-col gap-4" style={{ backgroundColor: theme.bgSurface, border: settings.highContrast ? '2px solid #000000' : 'none' }} aria-labelledby="your-swap-title">
                 <div className="flex items-center justify-between gap-2">
                   <AppText variant="sectionHeader" as="h3" id="your-swap-title">
                     {match?.isMutualSwap ? 'Your swap' : `${skill.mentorName.split(' ')[0]} wants to learn`}
@@ -1543,114 +1548,97 @@ export function SkillDetailScreen({
               </section>
             )}
 
-            <section className="sb-card p-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="flex items-start gap-2.5">
-                {skill.mode === 'IN_PERSON' ? (
-                  <MapPin size={19} style={{ color: theme.brandPrimary }} className="shrink-0 mt-0.5" aria-hidden="true" />
-                ) : (
-                  <Video size={19} style={{ color: theme.brandPrimary }} className="shrink-0 mt-0.5" aria-hidden="true" />
-                )}
-                <div>
-                  <AppText variant="caption" muted>
-                    Format
-                  </AppText>
-                  <AppText variant="cardTitle">{formatModeLabel(skill.mode)}</AppText>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5">
-                <Clock size={19} style={{ color: theme.brandPrimary }} className="shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <AppText variant="caption" muted>
-                    Duration
-                  </AppText>
-                  <AppText variant="cardTitle">{skill.durationMins} min</AppText>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2.5">
-                <Globe size={19} style={{ color: theme.brandPrimary }} className="shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <AppText variant="caption" muted>
-                    Languages
-                  </AppText>
-                  <AppText variant="cardTitle">{skill.languages.join(', ')}</AppText>
-                </div>
-              </div>
-            </section>
-
-            <section className="sb-card p-5 flex flex-col gap-3">
+            <section className="flex flex-col gap-2">
               <AppText variant="sectionHeader" as="h3">
-                What you will learn
+                What you&rsquo;ll learn
               </AppText>
-              <AppText variant="body">{skill.description}</AppText>
-              {skill.highlights?.length > 0 && (
-                <ul className="flex flex-col gap-2 mt-1">
-                  {skill.highlights.map((item) => (
+              {skill.highlights?.length > 0 ? (
+                <ul className="flex flex-col gap-2">
+                  {skill.highlights.slice(0, 3).map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <Check size={17} style={{ color: theme.brandPrimary }} className="shrink-0 mt-1" aria-hidden="true" />
+                      <Check size={18} strokeWidth={2.5} style={{ color: theme.brandPrimary }} className="shrink-0 mt-0.5" aria-hidden="true" />
                       <AppText variant="body">{item}</AppText>
                     </li>
                   ))}
                 </ul>
-              )}
-            </section>
-
-            <section className="sb-card p-5 flex flex-col gap-3">
-              <div className="flex items-center gap-2">
-                <Captions size={20} style={{ color: theme.brandPrimary }} aria-hidden="true" />
-                <AppText variant="sectionHeader" as="h3">
-                  Accessibility &amp; Availability
-                </AppText>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {skill.accessibilityTags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-3 py-1.5 rounded-full font-medium"
-                    style={{
-                      backgroundColor: theme.brandPrimarySoft,
-                      color: theme.brandPrimary,
-                      fontSize: `${scaled(13)}px`,
-                    }}
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              <AppText variant="caption" muted>
-                Usually available: {skill.availabilityDays.join(', ')} ({skill.availabilityTime.join(' / ')})
+              ) : null}
+              <AppText variant="body" muted>
+                {skill.description}
               </AppText>
             </section>
 
-            {skill.reviews && skill.reviews.length > 0 && (
-              <section className="sb-card p-5 flex flex-col gap-4">
-                <AppText variant="sectionHeader" as="h3">
-                  Learner Reviews ({skill.reviews.length})
-                </AppText>
-                {skill.reviews.map((rev, idx) => (
+            <section className="flex flex-col gap-2">
+              <AppText variant="sectionHeader" as="h3">
+                Good to know
+              </AppText>
+              <dl
+                className="rounded-2xl overflow-hidden"
+                style={{ backgroundColor: theme.bgSurface, border: settings.highContrast ? '2px solid #000000' : 'none' }}
+              >
+                {[
+                  { icon: Captions, label: 'Accessibility', value: skill.accessibilityTags.join(', ') || 'Ask the mentor' },
+                  {
+                    icon: Calendar,
+                    label: 'Usually free',
+                    value: `${skill.availabilityDays.join(', ')}${skill.availabilityTime.length ? ` · ${skill.availabilityTime.join(', ')}` : ''}`,
+                  },
+                ].map((row, i) => (
                   <div
-                    key={rev.id}
-                    className="pt-3 first:pt-0 flex flex-col gap-1.5"
-                    style={{
-                      borderTop:
-                        idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
-                    }}
+                    key={row.label}
+                    className="flex items-start gap-3 pl-4"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                        {rev.reviewerName}
-                      </span>
-                      <span className="inline-flex items-center gap-1 font-semibold" style={{ fontSize: `${scaled(13)}px` }}>
-                        <Star size={14} fill={theme.brandAccent} color={theme.brandAccent} aria-hidden="true" />
-                        {rev.rating.toFixed(1)}
-                      </span>
+                    <row.icon size={19} style={{ color: theme.brandPrimary }} className="shrink-0 mt-3" aria-hidden="true" />
+                    <div
+                      className="flex-1 min-w-0 py-2.5 pr-4"
+                      style={{
+                        borderTop: i === 0 ? 'none' : `${settings.highContrast ? 2 : 0.5}px solid ${settings.highContrast ? '#000000' : theme.borderHairline}`,
+                      }}
+                    >
+                      <dt style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>{row.label}</dt>
+                      <dd style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>{row.value}</dd>
                     </div>
-                    <AppText variant="body" muted>
-                      {rev.comment}
-                    </AppText>
                   </div>
                 ))}
+              </dl>
+            </section>
+
+            {skill.reviews && skill.reviews.length > 0 && (
+              <section className="flex flex-col gap-2">
+                <AppText variant="sectionHeader" as="h3">
+                  Reviews ({skill.reviews.length})
+                </AppText>
+                <ul
+                  className="rounded-2xl overflow-hidden"
+                  style={{ backgroundColor: theme.bgSurface, border: settings.highContrast ? '2px solid #000000' : 'none' }}
+                >
+                  {skill.reviews.map((rev, idx) => (
+                    <li key={rev.id} className="pl-4">
+                      <div
+                        className="py-3 pr-4 flex flex-col gap-1"
+                        style={{
+                          borderTop: idx === 0 ? 'none' : `${settings.highContrast ? 2 : 0.5}px solid ${settings.highContrast ? '#000000' : theme.borderHairline}`,
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold" style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>
+                            {rev.reviewerName}
+                          </span>
+                          <span
+                            className="inline-flex items-center gap-1 tabular-nums"
+                            style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}
+                            aria-label={`${rev.rating} out of 5`}
+                          >
+                            <Star size={13} fill="currentColor" aria-hidden="true" />
+                            {rev.rating.toFixed(1)}
+                          </span>
+                        </div>
+                        <AppText variant="body" muted>
+                          {rev.comment}
+                        </AppText>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               </section>
             )}
           </>
