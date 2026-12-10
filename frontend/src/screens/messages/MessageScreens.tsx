@@ -4,6 +4,7 @@ import {
   Bookmark,
   Calendar,
   CheckCheck,
+  ChevronRight,
   Flag,
   NotebookPen,
   Search,
@@ -26,7 +27,6 @@ import {
   NavIconButton,
   NavTextButton,
   OfflineBanner,
-  StatusBadge,
   TopBar,
 } from '../../components/Primitives';
 import { useAccessibility } from '../../context/AccessibilityContext';
@@ -43,6 +43,14 @@ import { formatRelativeTime, formatSessionDate } from '../../utils/logic';
 /* -------------------------------------------------------------------------- */
 /* Screen 18: Messages Inbox                                                  */
 /* -------------------------------------------------------------------------- */
+const SESSION_STATUS_TEXT: Record<SessionItem['status'], string> = {
+  PENDING: 'Awaiting reply',
+  ACCEPTED: 'Confirmed',
+  DECLINED: 'Declined',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+};
+
 export function MessagesInboxScreen({
   onOpenThread,
   onExplore,
@@ -342,43 +350,29 @@ export function ChatThreadScreen({
       />
 
       {session && (
-        <div
-          className="px-4 sm:px-6 py-2.5"
+        <button
+          type="button"
+          onClick={() => onOpenSession(session.id)}
+          aria-label={`Session details: ${session.skillTitle}, ${formatSessionDate(session.scheduledAt)}, ${SESSION_STATUS_TEXT[session.status]}`}
+          className="sb-pressable w-full text-left px-4 sm:px-6 py-2.5 cursor-pointer"
           style={{
-            backgroundColor: theme.brandPrimarySoft,
-            borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+            backgroundColor: theme.bgSurface,
+            borderBottom: `${settings.highContrast ? 2 : 0.5}px solid ${settings.highContrast ? '#000000' : theme.borderHairline}`,
           }}
         >
-          <div className="max-w-3xl mx-auto flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-2 min-w-0">
-              <Calendar size={17} style={{ color: theme.brandPrimary }} className="shrink-0" aria-hidden="true" />
-              <div className="min-w-0">
-                <div className="font-semibold truncate" style={{ fontSize: `${scaled(13)}px`, color: theme.inkPrimary }}>
-                  {session.skillTitle}
-                </div>
-                <div style={{ fontSize: `${scaled(12)}px`, color: theme.inkSecondary }}>
-                  {formatSessionDate(session.scheduledAt)}
-                </div>
+          <div className="max-w-3xl mx-auto flex items-center gap-3">
+            <Calendar size={18} style={{ color: theme.brandPrimary }} className="shrink-0" aria-hidden="true" />
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold truncate" style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>
+                {session.skillTitle}
+              </div>
+              <div className="truncate" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                {formatSessionDate(session.scheduledAt)} · {SESSION_STATUS_TEXT[session.status]}
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <StatusBadge status={session.status} />
-              <button
-                type="button"
-                onClick={() => onOpenSession(session.id)}
-                className="min-h-[38px] px-3 rounded-full font-semibold cursor-pointer"
-                style={{
-                  backgroundColor: theme.bgSurface,
-                  color: theme.brandPrimary,
-                  border: `${theme.borderWidth}px solid ${theme.brandPrimary}`,
-                  fontSize: `${scaled(12)}px`,
-                }}
-              >
-                Details
-              </button>
-            </div>
+            <ChevronRight size={18} className="shrink-0" style={{ color: theme.inkSecondary }} aria-hidden="true" />
           </div>
-        </div>
+        </button>
       )}
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-4 pb-36 flex flex-col gap-3 overflow-y-auto">

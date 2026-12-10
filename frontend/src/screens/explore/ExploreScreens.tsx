@@ -64,7 +64,7 @@ import type {
   WorkshopItem,
 } from '../../types/api';
 import { formatLevelLabel, formatModeLabel, formatRelativeTime, formatSessionDate } from '../../utils/logic';
-import { hapticLight, hapticSelection } from '../../utils/haptics';
+import { hapticLight } from '../../utils/haptics';
 import { computeSkillMatch } from '../../utils/matching';
 import { shareNative } from '../../utils/share';
 
@@ -134,21 +134,9 @@ export function ExploreHomeScreen({
   const [loading, setLoading] = useState(true);
   const [offlineError, setOfflineError] = useState<string | null>(null);
 
-  // Top skill category strip: swipe to scroll, tap to select, press-and-hold (~230ms) to scrub visible options
+  // Top skill category strip: swipe to scroll, tap to select
   const catTrackRef = useRef<HTMLDivElement | null>(null);
   const catBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const catLastHapticRef = useRef<string>(filters.category);
-  const catLastPointerCommitRef = useRef<number>(0);
-  const catHoldTimerRef = useRef<number | null>(null);
-  const catScrubbingRef = useRef<boolean>(false);
-  const catStartPosRef = useRef<{ x: number; y: number; scrollLeft: number; pointerId: number }>({
-    x: 0,
-    y: 0,
-    scrollLeft: 0,
-    pointerId: -1,
-  });
-  const [catDragging, setCatDragging] = useState(false);
-  const [catHover, setCatHover] = useState<string | null>(null);
   const [catIndicator, setCatIndicator] = useState<{ left: number; width: number }>({
     left: 0,
     width: 0,
@@ -166,153 +154,6 @@ export function ExploreHomeScreen({
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, [filters.category, settings.textScale, measureCategoryIndicator]);
-
-  // Prevent native iOS Safari horizontal scroll while hold-to-scrub mode is active
-  useEffect(() => {
-    const el = catTrackRef.current;
-    if (!el) return;
-    const handleTouchMove = (ev: TouchEvent) => {
-      if (catScrubbingRef.current) {
-        ev.preventDefault();
-      }
-    };
-    el.addEventListener('touchmove', handleTouchMove, { passive: false });
-    return () => {
-      el.removeEventListener('touchmove', handleTouchMove);
-      if (catHoldTimerRef.current !== null) {
-        window.clearTimeout(catHoldTimerRef.current);
-      }
-    };
-  }, []);
-
-  const clearCatHoldTimer = () => {
-    if (catHoldTimerRef.current !== null) {
-      window.clearTimeout(catHoldTimerRef.current);
-      catHoldTimerRef.current = null;
-    }
-  };
-
-  // Resolve category under finger among currently visible options without scrolling the strip
-  const resolveCategoryAtClientX = (clientX: number) => {
-    const track = catTrackRef.current;
-    if (!track) return { cat: filters.category, left: catIndicator.left, width: catIndicator.width };
-
-    const trackRect = track.getBoundingClientRect();
-    let closestCat = filters.category;
-    let closestDist = Number.POSITIVE_INFINITY;
-    let matchedBtn: HTMLButtonElement | null = null;
-
-    for (const cat of CATEGORIES) {
-      const btn = catBtnRefs.current[cat];
-      if (!btn) continue;
-      const rect = btn.getBoundingClientRect();
-      // Only consider options currently visible inside the strip viewport
-      if (rect.right <= trackRect.left + 4 || rect.left >= trackRect.right - 4) continue;
-      const center = rect.left + rect.width / 2;
-      const dist = Math.abs(clientX - center);
-      if (dist < closestDist) {
-        closestDist = dist;
-        closestCat = cat;
-        matchedBtn = btn;
-      }
-    }
-
-    const width = matchedBtn?.offsetWidth ?? 36;
-    const minLeft = track.scrollLeft;
-    const maxLeft = Math.max(minLeft, track.scrollLeft + track.clientWidth - width);
-    const relX = clientX - trackRect.left + track.scrollLeft;
-    const left = Math.max(minLeft, Math.min(maxLeft, relX - width / 2));
-    return { cat: closestCat, left, width };
-  };
-
-  const handleCatPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    const track = catTrackRef.current;
-    if (!track) return;
-
-    clearCatHoldTimer();
-    catScrubbingRef.current = false;
-    catStartPosRef.current = {
-      x: e.clientX,
-      y: e.clientY,
-      scrollLeft: track.scrollLeft,
-      pointerId: e.pointerId,
-    };
-
-    const startClientX = e.clientX;
-    const targetEl = e.currentTarget;
-    const pointerId = e.pointerId;
-
-    catHoldTimerRef.current = window.setTimeout(() => {
-      catHoldTimerRef.current = null;
-      catScrubbingRef.current = true;
-      if (catTrackRef.current) {
-        catTrackRef.current.scrollLeft = catStartPosRef.current.scrollLeft;
-      }
-      try {
-        targetEl.setPointerCapture(pointerId);
-      } catch {
-        // Ignore WebKit synthetic pointer capture errors
-      }
-      const { cat, left, width } = resolveCategoryAtClientX(startClientX);
-      setCatDragging(true);
-      setCatHover(cat);
-      setCatIndicator({ left, width });
-      catLastHapticRef.current = cat;
-      hapticSelection();
-    }, 230);
-  };
-
-  const handleCatPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!catScrubbingRef.current) {
-      // Cancel hold-to-scrub if user starts swiping to scroll the strip
-      const dx = Math.abs(e.clientX - catStartPosRef.current.x);
-      const dy = Math.abs(e.clientY - catStartPosRef.current.y);
-      if (dx > 8 || dy > 8) {
-        clearCatHoldTimer();
-      }
-      return;
-    }
-
-    if (catTrackRef.current) {
-      catTrackRef.current.scrollLeft = catStartPosRef.current.scrollLeft;
-    }
-    const { cat, left, width } = resolveCategoryAtClientX(e.clientX);
-    setCatHover(cat);
-    setCatIndicator({ left, width });
-    if (cat !== catLastHapticRef.current) {
-      catLastHapticRef.current = cat;
-      hapticSelection();
-    }
-  };
-
-  const finishCatDrag = (e: React.PointerEvent<HTMLDivElement>, commit: boolean) => {
-    clearCatHoldTimer();
-    if (!catScrubbingRef.current) return;
-
-    catScrubbingRef.current = false;
-    try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      }
-    } catch {
-      // Ignore WebKit pointer capture release errors
-    }
-
-    const { cat } = resolveCategoryAtClientX(e.clientX);
-    setCatDragging(false);
-    setCatHover(null);
-
-    const targetCat = commit ? cat : filters.category;
-    measureCategoryIndicator(targetCat);
-    if (commit) {
-      catLastPointerCommitRef.current = Date.now();
-      hapticLight();
-      if (targetCat !== filters.category) {
-        onChangeFilters({ ...filters, category: targetCat });
-      }
-    }
-  };
 
   const loadSkills = useCallback(async () => {
     setLoading(true);
@@ -482,24 +323,13 @@ export function ExploreHomeScreen({
         pinnedAccessory={
       <div
         ref={catTrackRef}
-        onPointerDown={handleCatPointerDown}
-        onPointerMove={handleCatPointerMove}
-        onPointerUp={(e) => finishCatDrag(e, true)}
-        onPointerCancel={(e) => finishCatDrag(e, false)}
-        onContextMenu={(e) => e.preventDefault()}
-        className="relative flex items-center gap-5 overflow-x-auto no-scrollbar -mx-1 px-1 pt-0.5 select-none touch-pan-x cursor-pointer"
-        style={{
-          touchAction: catDragging ? 'none' : 'pan-x',
-          userSelect: 'none',
-          WebkitUserSelect: 'none',
-          WebkitTouchCallout: 'none',
-        }}
+        className="relative flex items-center gap-5 overflow-x-auto no-scrollbar -mx-1 px-1 pt-0.5 select-none"
+        style={{ touchAction: 'pan-x', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
         role="tablist"
         aria-label="Skill categories"
       >
         {CATEGORIES.map((cat) => {
-          const selected = (catHover ?? filters.category) === cat;
-          const isScrubFocused = catDragging && catHover === cat;
+          const selected = filters.category === cat;
           const CatIcon = CATEGORY_ICONS[cat] ?? Sparkles;
           return (
             <button
@@ -511,8 +341,8 @@ export function ExploreHomeScreen({
               role="tab"
               aria-selected={filters.category === cat}
               onClick={() => {
-                if (Date.now() - catLastPointerCommitRef.current < 350) return;
                 hapticLight();
+                catBtnRefs.current[cat]?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: settings.reduceMotion ? 'auto' : 'smooth' });
                 onChangeFilters({ ...filters, category: cat });
               }}
               onKeyDown={(e) => {
@@ -522,11 +352,8 @@ export function ExploreHomeScreen({
                   onChangeFilters({ ...filters, category: cat });
                 }
               }}
-              className="sb-pressable relative flex flex-col items-center justify-center gap-1 min-h-[44px] pb-2 pt-1 whitespace-nowrap cursor-pointer shrink-0 transition-transform duration-150"
-              style={{
-                color: selected ? theme.inkPrimary : theme.inkSecondary,
-                transform: isScrubFocused && !settings.reduceMotion ? 'scale(1.08)' : 'scale(1)',
-              }}
+              className="sb-pressable relative flex flex-col items-center justify-center gap-1 min-h-[44px] pb-2 pt-1 whitespace-nowrap cursor-pointer shrink-0"
+              style={{ color: selected ? theme.inkPrimary : theme.inkSecondary }}
             >
               <CatIcon size={19} />
               <span
@@ -548,20 +375,14 @@ export function ExploreHomeScreen({
             className="pointer-events-none absolute bottom-0 left-0 rounded-full"
             style={{
               backgroundColor: theme.brandPrimary,
-              height: catDragging ? '3.5px' : '2.5px',
-              boxShadow:
-                catDragging && !isHC
-                  ? `0 0 10px ${theme.brandPrimary}`
-                  : 'none',
+              height: '2.5px',
             }}
             animate={{
               x: catIndicator.left,
               width: catIndicator.width,
             }}
             transition={
-              catDragging
-                ? { type: 'spring', stiffness: 760, damping: 44, mass: 0.35 }
-                : settings.reduceMotion
+              settings.reduceMotion
                   ? { duration: 0 }
                   : { type: 'spring', stiffness: 460, damping: 32, mass: 0.65 }
             }
