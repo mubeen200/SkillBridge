@@ -28,6 +28,7 @@ import {
   DraggableSegmentedControl,
   EmptyState,
   OfflineBanner,
+  NavIconButton,
   TopBar,
 } from '../../components/Primitives';
 import { CirclesListSkeleton } from '../../components/PageSkeletons';
@@ -394,23 +395,12 @@ export function CommunityCirclesScreen({
   return (
     <div className="min-h-full flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar
-        title="Community Circles"
+        title="Circles"
         onBack={onBack}
         rightAction={
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="sb-pressable inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full font-semibold cursor-pointer"
-            style={{
-              backgroundColor: theme.brandPrimary,
-              color: theme.brandPrimaryInk,
-              border: isHC ? '2px solid #000000' : 'none',
-              fontSize: `${scaled(13)}px`,
-            }}
-          >
-            <Plus size={15} strokeWidth={2.6} aria-hidden="true" />
-            <span>Host Circle</span>
-          </button>
+          <NavIconButton ariaLabel="Host a circle" onClick={openCreateModal}>
+            <Plus size={24} strokeWidth={2.2} aria-hidden="true" />
+          </NavIconButton>
         }
       />
 

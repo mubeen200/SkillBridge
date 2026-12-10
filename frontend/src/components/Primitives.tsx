@@ -428,6 +428,39 @@ export function NavBackButton({
   );
 }
 
+/** iOS nav-bar text button (Cancel, Done, Skip…): tinted text, no capsule, never wraps. */
+export function NavTextButton({
+  onClick,
+  children,
+  emphasized = false,
+  ariaLabel,
+}: {
+  onClick: () => void;
+  children: React.ReactNode;
+  emphasized?: boolean;
+  ariaLabel?: string;
+}) {
+  const { theme, scaled, settings } = useAccessibility();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        hapticLight();
+        onClick();
+      }}
+      aria-label={ariaLabel}
+      className="sb-pressable min-h-[44px] px-1 whitespace-nowrap cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2"
+      style={{
+        color: settings.highContrast ? '#0B4642' : theme.brandPrimary,
+        fontSize: `${Math.min(scaled(17), 21)}px`,
+        fontWeight: emphasized || settings.highContrast ? 600 : 400,
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
 /** Round, plain icon button for nav bars (bell, +, share…). */
 export function NavIconButton({
   onClick,

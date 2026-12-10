@@ -43,6 +43,7 @@ import {
   LargeTitleHeader,
   NavBackButton,
   NavIconButton,
+  NavTextButton,
   OfflineBanner,
   SkillBridgeLogo,
   SkillCardSkeleton,
@@ -2149,21 +2150,25 @@ export function CommunityRequestsScreen({
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar
-        title="Community Requests"
+        title="Requests"
         onBack={onBack}
         rightAction={
-          <AppButton
-            onClick={() => {
-              if (!isAuthenticated) {
-                onRequireAuth('Sign in to post a community skill request');
-                return;
-              }
-              setShowPostForm((p) => !p);
-            }}
-          >
-            <Plus size={16} aria-hidden="true" />
-            <span>{showPostForm ? 'Cancel' : 'Post Request'}</span>
-          </AppButton>
+          showPostForm ? (
+            <NavTextButton onClick={() => setShowPostForm(false)}>Cancel</NavTextButton>
+          ) : (
+            <NavIconButton
+              ariaLabel="Post a skill request"
+              onClick={() => {
+                if (!isAuthenticated) {
+                  onRequireAuth('Sign in to post a community skill request');
+                  return;
+                }
+                setShowPostForm(true);
+              }}
+            >
+              <Plus size={24} strokeWidth={2.2} aria-hidden="true" />
+            </NavIconButton>
+          )
         }
       />
 

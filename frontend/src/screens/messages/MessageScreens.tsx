@@ -24,6 +24,7 @@ import {
   EmptyState,
   LargeTitleHeader,
   NavIconButton,
+  NavTextButton,
   OfflineBanner,
   StatusBadge,
   TopBar,
@@ -624,15 +625,9 @@ export function NotificationsScreen({
         onBack={onBack}
         rightAction={
           items.some((i) => !i.read) ? (
-            <button
-              type="button"
-              onClick={handleMarkAll}
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 font-semibold cursor-pointer"
-              style={{ color: theme.brandPrimary, fontSize: `${scaled(13)}px` }}
-            >
-              <CheckCheck size={17} aria-hidden="true" />
-              <span>Mark all read</span>
-            </button>
+            <NavTextButton onClick={() => void handleMarkAll()} ariaLabel="Mark all notifications as read">
+              Read All
+            </NavTextButton>
           ) : null
         }
       />

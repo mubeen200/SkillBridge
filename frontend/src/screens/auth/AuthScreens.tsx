@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { authApi, skillsApi, usersApi } from '../../api/endpoints';
 import { ApiError } from '../../api/client';
-import { AppButton, AppText, SkillBridgeLogo, TopBar } from '../../components/Primitives';
+import { AppButton, AppText, NavTextButton, SkillBridgeLogo, TopBar } from '../../components/Primitives';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -1158,14 +1158,7 @@ export function OnboardingScreen({
         title={`Welcome Setup (${step} of 2)`}
         onBack={step === 2 ? () => onStepChange(1) : undefined}
         rightAction={
-          <button
-            type="button"
-            onClick={onComplete}
-            className="min-h-[44px] px-3 font-semibold cursor-pointer"
-            style={{ color: theme.inkSecondary, fontSize: `${scaled(14)}px` }}
-          >
-            Skip
-          </button>
+          <NavTextButton onClick={onComplete}>Skip</NavTextButton>
         }
       />
 
