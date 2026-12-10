@@ -18,6 +18,7 @@ import {
   Shield,
   ShieldCheck,
   Star,
+  Smartphone,
   Sun,
   Trash2,
   Users,
@@ -47,6 +48,7 @@ import {
   ACCESSIBILITY_OPTIONS as DEFAULT_A11Y_PREFS,
   LANGUAGES as APP_LANGUAGES,
 } from '../../constants/catalog';
+import type { AppearancePreference } from '../../context/AccessibilityContext';
 import type {
   AppearanceMode,
   BlockedUser,
@@ -713,7 +715,8 @@ const TEXT_SCALES: { value: TextScale; label: string; sample: string }[] = [
 ];
 
 export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) {
-  const { settings, appearance, theme, scaled, updateSettings, setAppearance } = useAccessibility();
+  const { settings, appearance, appearancePref, setAppearancePreference, theme, scaled, updateSettings } =
+    useAccessibility();
   const { showToast } = useToast();
   const [offlineSim, setOfflineSim] = useState(isSimulatedOffline());
 
@@ -726,7 +729,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
   };
 
   const appearanceOptions: {
-    mode: AppearanceMode;
+    mode: AppearancePreference;
     label: string;
     desc: string;
     icon: React.ComponentType<{ size?: number }>;
@@ -736,9 +739,19 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
     previewInk: string;
   }[] = [
     {
+      mode: 'system',
+      label: 'Automatic',
+      desc: 'Matches your iPhone',
+      icon: Smartphone,
+      previewBg: 'linear-gradient(90deg, #F5F6F8 50%, #0D0F0E 50%)',
+      previewCard: '#FFFFFF',
+      previewAccent: '#0A6C67',
+      previewInk: '#0F172A',
+    },
+    {
       mode: 'light',
       label: 'Light',
-      desc: 'iOS Porcelain',
+      desc: 'Always light',
       icon: Sun,
       previewBg: '#F5F6F8',
       previewCard: '#FFFFFF',
@@ -748,7 +761,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
     {
       mode: 'dark',
       label: 'Dark',
-      desc: 'Warm Obsidian',
+      desc: 'Always dark',
       icon: Moon,
       previewBg: '#0D0F0E',
       previewCard: '#161918',
@@ -757,8 +770,8 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
     },
     {
       mode: 'high-contrast',
-      label: 'Contrast',
-      desc: 'WCAG AAA',
+      label: 'High Contrast',
+      desc: 'Strongest legibility',
       icon: Contrast,
       previewBg: '#FFFFFF',
       previewCard: '#FFFFFF',
@@ -773,10 +786,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
       <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-5 pb-12 flex flex-col gap-5">
         {/* Live Preview Card */}
         <section className="sb-card p-5 flex flex-col gap-3" aria-label="Live display preview">
-          <div className="flex items-center justify-between gap-2">
-            <AppText variant="caption" muted>
-              LIVE PREVIEW
-            </AppText>
+          <div className="hidden">
             <StatusBadge
               status="ACCEPTED"
               customLabel={
@@ -794,16 +804,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
           <AppText variant="body" muted>
             See how SkillBridge typography, surfaces, borders, and contrast adapt live across all screens.
           </AppText>
-          <div className="pt-1">
-            <AppButton
-              fullWidth
-              onClick={() =>
-                showToast('Preview looks great! Your display preferences apply live everywhere.', 'info')
-              }
-            >
-              Sample Primary Action
-            </AppButton>
-          </div>
+
         </section>
 
         {/* iOS-Style Visual Appearance Picker */}
@@ -813,12 +814,12 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
               Appearance
             </AppText>
             <AppText variant="caption" muted>
-              Choose iOS Porcelain, Warm Obsidian Dark, or WCAG AAA High-Contrast.
+              Automatic follows your iPhone's Dark Mode and Increase Contrast settings.
             </AppText>
           </div>
-          <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="App appearance">
+          <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="App appearance">
             {appearanceOptions.map((opt) => {
-              const selected = appearance === opt.mode;
+              const selected = appearancePref === opt.mode;
               const Icon = opt.icon;
               return (
                 <button
@@ -827,8 +828,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
                   role="radio"
                   aria-checked={selected}
                   onClick={() => {
-                    void setAppearance(opt.mode);
-                    showToast(`Switched to ${opt.desc} appearance`, 'info');
+                    void setAppearancePreference(opt.mode);
                   }}
                   className="sb-pressable flex flex-col items-center gap-2 p-2.5 rounded-2xl cursor-pointer text-center"
                   style={{
@@ -840,7 +840,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
                   <div
                     className="w-full h-14 rounded-xl p-2 flex flex-col justify-between overflow-hidden"
                     style={{
-                      backgroundColor: opt.previewBg,
+                      background: opt.previewBg,
                       border: opt.mode === 'high-contrast' ? '2px solid #000000' : '1px solid rgba(128,128,128,0.2)',
                     }}
                   >
@@ -988,6 +988,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
         </section>
 
         {/* Tucked-in Offline Resilience Demo Toggle (moved out of Sessions navbar) */}
+        {import.meta.env.DEV && (
         <section className="sb-card p-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <div
@@ -1015,6 +1016,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
             ariaLabel="Toggle Offline Resilience Preview"
           />
         </section>
+        )}
       </main>
     </div>
   );

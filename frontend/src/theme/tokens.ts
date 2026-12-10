@@ -32,7 +32,7 @@ export const LIGHT_THEME: ThemePalette = {
   borderHairline: 'rgba(15, 23, 42, 0.08)',
   borderWidth: 1,
   inkPrimary: '#0F172A',
-  inkSecondary: '#64748B',
+  inkSecondary: '#5B6779',
   brandPrimary: '#0A6C67',
   brandPrimaryHover: '#085652',
   brandPrimaryInk: '#FFFFFF',

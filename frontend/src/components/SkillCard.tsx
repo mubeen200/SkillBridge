@@ -113,7 +113,7 @@ export function SkillCard({
                     match.isMutualSwap ? 'backdrop-blur-md' : 'sb-glass-photo'
                   }`}
                   style={{
-                    backgroundColor: match.isMutualSwap ? 'rgba(228, 87, 69, 0.92)' : undefined,
+                    backgroundColor: match.isMutualSwap ? '#C8402F' : undefined,
                     color: match.isMutualSwap
                       ? '#FFFFFF'
                       : isDark

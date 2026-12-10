@@ -6,6 +6,47 @@ import type { AccessibilitySettings, AppearanceMode, TextScale } from '../types/
 import { syncNativeStatusBar } from '../utils/haptics';
 
 const STORAGE_KEY = 'skillbridge_accessibility_prefs_v2';
+const APPEARANCE_PREF_KEY = 'skillbridge_appearance_pref_v1';
+
+/** 'system' follows iOS Light/Dark and Increase Contrast; the rest are explicit overrides. */
+export type AppearancePreference = 'system' | AppearanceMode;
+
+function loadAppearancePref(): AppearancePreference {
+  try {
+    const raw = window.localStorage.getItem(APPEARANCE_PREF_KEY);
+    if (raw === 'light' || raw === 'dark' || raw === 'high-contrast' || raw === 'system') return raw;
+  } catch {
+    // ignore
+  }
+  return 'system';
+}
+
+function readSystemAppearance(): AppearanceMode {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'light';
+  if (window.matchMedia('(prefers-contrast: more)').matches) return 'high-contrast';
+  if (window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+  return 'light';
+}
+
+/**
+ * iOS Dynamic Type: WebKit exposes the user's preferred body size through the
+ * -apple-system-body font. 17pt is the default; scale everything relative to it.
+ */
+function readSystemTextScale(): number {
+  if (typeof document === 'undefined' || typeof CSS === 'undefined' || !CSS.supports('font', '-apple-system-body')) {
+    return 1;
+  }
+  const probe = document.createElement('span');
+  probe.style.font = '-apple-system-body';
+  probe.style.position = 'absolute';
+  probe.style.visibility = 'hidden';
+  probe.textContent = 'A';
+  document.body.appendChild(probe);
+  const px = parseFloat(window.getComputedStyle(probe).fontSize);
+  probe.remove();
+  if (!px || Number.isNaN(px)) return 1;
+  return Math.min(1.6, Math.max(0.85, px / 17));
+}
 
 const DEFAULT_SETTINGS: AccessibilitySettings = {
   appearance: 'light',
@@ -19,6 +60,8 @@ const DEFAULT_SETTINGS: AccessibilitySettings = {
 interface AccessibilityContextValue {
   settings: AccessibilitySettings;
   appearance: AppearanceMode;
+  appearancePref: AppearancePreference;
+  setAppearancePreference: (pref: AppearancePreference) => Promise<void>;
   theme: ThemePalette;
   scaled: (basePx: number) => number;
   updateSettings: (patch: Partial<AccessibilitySettings>) => Promise<void>;
@@ -69,11 +112,40 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     typeof window !== 'undefined' ? loadStoredSettings() : DEFAULT_SETTINGS,
   );
 
-  const appearance: AppearanceMode = settings.highContrast
-    ? 'high-contrast'
-    : settings.appearance === 'dark'
-      ? 'dark'
-      : 'light';
+  const [appearancePref, setAppearancePref] = useState<AppearancePreference>(() =>
+    typeof window !== 'undefined' ? loadAppearancePref() : 'system',
+  );
+  const [systemAppearance, setSystemAppearance] = useState<AppearanceMode>(readSystemAppearance);
+  const [systemTextScale, setSystemTextScale] = useState(1);
+
+  // Follow iOS appearance + Increase Contrast live
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const queries = ['(prefers-color-scheme: dark)', '(prefers-contrast: more)'].map((q) => window.matchMedia(q));
+    const update = () => setSystemAppearance(readSystemAppearance());
+    queries.forEach((mq) => mq.addEventListener?.('change', update));
+    return () => queries.forEach((mq) => mq.removeEventListener?.('change', update));
+  }, []);
+
+  // Dynamic Type changes are made in Settings, so re-read when the app returns to the foreground
+  useEffect(() => {
+    const update = () => setSystemTextScale(readSystemTextScale());
+    update();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') update();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
+
+  const appearance: AppearanceMode =
+    appearancePref === 'system'
+      ? systemAppearance
+      : settings.highContrast
+        ? 'high-contrast'
+        : settings.appearance === 'dark'
+          ? 'dark'
+          : 'light';
 
   useEffect(() => {
     const root = document.documentElement;
@@ -85,7 +157,7 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
     if (themeMeta) {
       themeMeta.setAttribute(
         'content',
-        appearance === 'dark' ? '#0D0F0E' : appearance === 'high-contrast' ? '#FFFFFF' : '#0A6C67',
+        appearance === 'dark' ? '#0D0F0E' : appearance === 'high-contrast' ? '#FFFFFF' : '#F5F6F8',
       );
     }
     syncNativeStatusBar(appearance);
@@ -148,21 +220,54 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
 
   const setAppearance = useCallback(
     async (mode: AppearanceMode) => {
+      setAppearancePref(mode);
+      try {
+        window.localStorage.setItem(APPEARANCE_PREF_KEY, mode);
+      } catch {
+        // ignore
+      }
       await updateSettings({ appearance: mode, highContrast: mode === 'high-contrast' });
     },
     [updateSettings],
   );
 
+  const setAppearancePreference = useCallback(
+    async (pref: AppearancePreference) => {
+      if (pref !== 'system') {
+        await setAppearance(pref);
+        return;
+      }
+      setAppearancePref('system');
+      try {
+        window.localStorage.setItem(APPEARANCE_PREF_KEY, 'system');
+      } catch {
+        // ignore
+      }
+    },
+    [setAppearance],
+  );
+
   const theme = useMemo(() => getThemeTokens(appearance), [appearance]);
 
   const scaled = useCallback(
-    (basePx: number) => scaleFontSize(basePx, settings.textScale as TextScale),
-    [settings.textScale],
+    (basePx: number) => Math.round(scaleFontSize(basePx, settings.textScale as TextScale) * systemTextScale),
+    [settings.textScale, systemTextScale],
   );
 
   const value = useMemo(
-    () => ({ settings, appearance, theme, scaled, updateSettings, setAppearance, hydrateFromServer }),
-    [settings, appearance, theme, scaled, updateSettings, setAppearance, hydrateFromServer],
+    () => ({
+      // Components read settings.highContrast; keep it in sync with the effective appearance
+      settings: { ...settings, highContrast: appearance === 'high-contrast' },
+      appearance,
+      appearancePref,
+      setAppearancePreference,
+      theme,
+      scaled,
+      updateSettings,
+      setAppearance,
+      hydrateFromServer,
+    }),
+    [settings, appearance, appearancePref, setAppearancePreference, theme, scaled, updateSettings, setAppearance, hydrateFromServer],
   );
 
   return (

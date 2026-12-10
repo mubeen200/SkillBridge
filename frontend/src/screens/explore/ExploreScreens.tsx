@@ -620,7 +620,7 @@ export function ExploreHomeScreen({
                 <span
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-tight backdrop-blur-md"
                   style={{
-                    backgroundColor: isHC ? '#000000' : 'rgba(228, 87, 69, 0.94)',
+                    backgroundColor: isHC ? '#000000' : '#C8402F',
                     color: '#FFFFFF',
                   }}
                 >
