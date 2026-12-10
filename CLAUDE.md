@@ -1,6 +1,6 @@
 # CLAUDE.md — SkillBridge Handoff & Working Guide
 
-This file provides essential project context, architecture decisions, and user workflow rules for working on **SkillBridge** (`D:\mubeen\HCI_lab_project`).
+This file provides essential project context and architecture notes for working on **SkillBridge** (`D:\mubeen\HCI_lab_project`).
 
 ---
 
@@ -59,16 +59,3 @@ Custom ports are intentional to avoid clashing with other local apps:
   - `DraggableSegmentedControl` (`Primitives.tsx`): used on `CommunityCirclesScreen` and `MySessionsScreen`.
   - `ExploreHomeScreen` category strip (`ExploreScreens.tsx`): quick swipe scrolls natively, tap selects, **230ms press-and-hold** locks scroll (`touchmove` non-passive guard) and scrubs across visible categories.
   - `CommunityCirclesScreen` Sort popover: vertical finger-drag selection with gliding pill + Framer Motion `layout` card reordering.
-
----
-
-## 4. Non-Negotiable Rules & User Preferences
-1. **Always Include a Scoped Commit Message:** After every code change, automatically provide a ready-to-paste Git commit message covering **only** the latest uncommitted change (never repeat previously committed features).
-2. **Accessibility Is Non-Negotiable:**
-   - **High-Contrast Mode (`html.hc-mode`)** must ALWAYS stay 100% solid/opaque (`#FFFFFF`/`#0B4642`, `2px solid #000000`, `backdrop-filter: none`, `::before/::after` disabled).
-   - **Text Scaling (`1.0x / 1.2x / 1.4x`)** via `scaled()` and **Reduce Motion (`settings.reduceMotion`)** must remain intact on every new UI element.
-3. **iOS Safari WebKit Safety:**
-   - Never nest `backdrop-filter` inside another `backdrop-filter` element (WebKit drops/clips fixed/floating layers).
-   - Never put `url(#svg-filter)` into default CSS `backdrop-filter` (Safari invalidates the whole property); guard SVG refraction strictly to Chromium.
-4. **Do Not Modify Screens 1–5 in `STITCH_PROMPTS.md`:** Those were already generated in Google Stitch.
-5. **Communication Style:** Keep replies concise, clear, and scannable. Run `npm run lint` (and `npm run cap:sync` for frontend changes or `npm run build` for backend changes) before finishing edits.
