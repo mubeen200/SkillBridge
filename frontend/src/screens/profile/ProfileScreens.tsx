@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Accessibility,
-  Award,
   Bell,
   Bookmark,
   Captions,
   Check,
   ChevronRight,
   Coins,
+  Lock,
   Contrast,
   Edit3,
   Globe,
@@ -1250,7 +1250,8 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
   // Credits granted at sign-up are not in the ledger; show them so the balance adds up
   const welcomeCredits = (sum: { availableCredits: number; totalEarned: number; totalSpent: number } | null) =>
     sum ? Math.max(0, sum.availableCredits - sum.totalEarned + sum.totalSpent) : 0;
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
+  const hc = settings.highContrast;
   const [summary, setSummary] = useState<CreditSummary | null>(null);
   const startingCredits = welcomeCredits(summary);
   const [loading, setLoading] = useState(true);
@@ -1286,17 +1287,26 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
+  const groupedBorder = (i: number) =>
+    i === 0 ? 'none' : `${hc ? 2 : 0.5}px solid ${hc ? '#000000' : theme.borderHairline}`;
+  const sectionLabel = (text: string) => (
+    <h2
+      className="px-4 uppercase"
+      style={{ fontSize: `${Math.min(scaled(13), 17)}px`, color: theme.inkSecondary, letterSpacing: '0.02em' }}
+    >
+      {text}
+    </h2>
+  );
+
+  const earnedCount = summary?.badges.filter((b) => b.earned).length ?? 0;
+
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
-      <TopBar title="Skill Credits & Badges" onBack={onBack} />
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+      <TopBar title="Skill Credits" onBack={onBack} />
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-7">
         {loading ? (
           <div className="flex flex-col gap-4" aria-busy="true">
-            <div className="sb-card p-6 flex flex-col gap-3">
-              <div className="sb-skeleton h-4 w-32 rounded-md" />
-              <div className="sb-skeleton h-10 w-40 rounded-lg" />
-              <div className="sb-skeleton h-3.5 w-3/4 rounded-md" />
-            </div>
+            <div className="sb-skeleton h-44 w-full rounded-3xl" />
             <NotificationsRowsSkeleton count={4} />
           </div>
         ) : !summary ? (
@@ -1306,138 +1316,174 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
           />
         ) : (
           <>
+            {/* Wallet-style balance card */}
             <section
-              className="sb-card p-6 flex flex-col gap-4"
-              style={{
-                backgroundColor: theme.brandPrimarySoft,
-                border: `${theme.borderWidth}px solid ${theme.brandPrimary}`,
-              }}
+              className="relative overflow-hidden rounded-3xl p-5 flex flex-col gap-6"
+              style={
+                hc
+                  ? { backgroundColor: '#FFFFFF', border: '2px solid #000000', color: '#000000' }
+                  : {
+                      background: 'linear-gradient(140deg, #0E7F79 0%, #0A6C67 45%, #074B48 100%)',
+                      color: '#FFFFFF',
+                      boxShadow: 'var(--sb-shadow-float)',
+                    }
+              }
+              aria-label={`${summary.availableCredits} Skill Credits available`}
             >
               <div className="flex items-center justify-between gap-2">
-                <AppText variant="cardTitle" as="h2">
-                  Available Skill Credits
-                </AppText>
-                <Coins size={24} style={{ color: theme.brandPrimary }} aria-hidden="true" />
-              </div>
-              <div
-                className="font-editorial font-semibold tabular-nums"
-                style={{ fontSize: `${scaled(42)}px`, color: theme.brandPrimary, lineHeight: 1.1 }}
-              >
-                {summary.availableCredits}
-              </div>
-              <AppText variant="body" muted>
-                Earn 1 credit every time you teach a community session. Spend credits anytime to learn new skills — zero fees.
-              </AppText>
-              <div
-                className="grid grid-cols-3 gap-3 pt-4"
-                style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
-                aria-label={`${startingCredits} welcome credits, plus ${summary.totalEarned} earned, minus ${summary.totalSpent} spent, equals ${summary.availableCredits}`}
-              >
-                <div className="text-center">
-                  <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px`, color: theme.inkPrimary }}>
-                    {startingCredits}
-                  </div>
-                  <AppText variant="caption" muted>
-                    Welcome
-                  </AppText>
-                </div>
-                <div className="text-center" style={{ borderLeft: `${theme.borderWidth}px solid ${theme.borderHairline}` }}>
-                  <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px`, color: theme.statusSuccess }}>
-                    +{summary.totalEarned}
-                  </div>
-                  <AppText variant="caption" muted>
-                    Earned
-                  </AppText>
-                </div>
-                <div
-                  className="text-center"
-                  style={{ borderLeft: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
-                >
-                  <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px`, color: theme.brandAccentInk }}>
-                    -{summary.totalSpent}
-                  </div>
-                  <AppText variant="caption" muted>
-                    Spent
-                  </AppText>
-                </div>
-              </div>
-            </section>
-
-            <section className="flex flex-col gap-3">
-              <AppText variant="sectionHeader" as="h2">
-                Community Badges
-              </AppText>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {summary.badges.map((badge) => {
-                  const Icon = badgeIcon(badge.icon);
-                  return (
-                    <div
-                      key={badge.id}
-                      className="sb-card p-4 flex items-start gap-3"
-                      style={{ opacity: badge.earned ? 1 : 0.65 }}
-                    >
-                      <div
-                        className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
-                        style={{
-                          backgroundColor: badge.earned ? theme.brandPrimarySoft : theme.bgCanvas,
-                          color: badge.earned ? theme.brandPrimary : theme.inkSecondary,
-                        }}
-                      >
-                        <Icon size={21} aria-hidden="true" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <AppText variant="cardTitle" as="h3">
-                            {badge.title}
-                          </AppText>
-                          {badge.earned && (
-                            <Award size={15} style={{ color: theme.brandPrimary }} aria-label="Earned" />
-                          )}
-                        </div>
-                        <AppText variant="caption" muted>
-                          {badge.description}
-                        </AppText>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            <section className="sb-card p-5 flex flex-col gap-3">
-              <AppText variant="sectionHeader" as="h2">
-                Credit History
-              </AppText>
-              {[
-                ...summary.history,
-                ...(startingCredits > 0
-                  ? [{ id: 'welcome-grant', title: 'Welcome credits', date: '', delta: startingCredits }]
-                  : []),
-              ].map((item, idx) => (
-                <div
-                  key={item.id}
-                  className="pt-3 first:pt-0 flex items-center justify-between gap-3"
-                  style={{
-                    borderTop: idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
-                  }}
-                >
-                  <div className="min-w-0">
-                    <AppText variant="cardTitle">{item.title}</AppText>
-                    <AppText variant="caption" muted>
-                      {item.date ? formatCreditDate(item.date) : 'When you joined'}
-                    </AppText>
-                  </div>
-                  <span
-                    className="font-bold tabular-nums shrink-0"
-                    style={{
-                      color: item.delta >= 0 ? theme.statusSuccess : theme.brandAccentInk,
-                      fontSize: `${scaled(15)}px`,
-                    }}
-                  >
-                    {item.delta >= 0 ? `+${item.delta}` : item.delta}
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold" style={{ fontSize: `${Math.min(scaled(15), 19)}px` }}>
+                    Skill Credits
                   </span>
                 </div>
-              ))}
+                <Coins size={22} aria-hidden="true" style={{ opacity: hc ? 1 : 0.85 }} />
+              </div>
+              <div>
+                <div
+                  className="font-semibold tabular-nums"
+                  style={{ fontSize: `${scaled(48)}px`, lineHeight: 1, letterSpacing: '-0.02em' }}
+                >
+                  {summary.availableCredits}
+                </div>
+                <div className="mt-1.5" style={{ fontSize: `${scaled(13)}px`, opacity: hc ? 1 : 0.85 }}>
+                  available · 1 credit per session
+                </div>
+              </div>
+              <div
+                className="grid grid-cols-3 pt-3"
+                style={{ borderTop: hc ? '2px solid #000000' : '0.5px solid rgba(255,255,255,0.28)' }}
+                aria-label={`${startingCredits} welcome, plus ${summary.totalEarned} earned, minus ${summary.totalSpent} spent`}
+              >
+                {[
+                  { label: 'Welcome', value: `${startingCredits}` },
+                  { label: 'Earned', value: `+${summary.totalEarned}` },
+                  { label: 'Spent', value: `−${summary.totalSpent}` },
+                ].map((s) => (
+                  <div key={s.label}>
+                    <div className="font-semibold tabular-nums" style={{ fontSize: `${scaled(17)}px` }}>
+                      {s.value}
+                    </div>
+                    <div style={{ fontSize: `${scaled(12)}px`, opacity: hc ? 1 : 0.8 }}>{s.label}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+            <p className="-mt-4 px-4" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+              Teach a session to earn a credit. Spend one to learn anything. No fees.
+            </p>
+
+            {/* Awards grid */}
+            <section className="flex flex-col gap-2">
+              <div className="flex items-baseline justify-between pr-4">
+                {sectionLabel('Badges')}
+                <span style={{ fontSize: `${Math.min(scaled(13), 17)}px`, color: theme.inkSecondary }}>
+                  {earnedCount} of {summary.badges.length}
+                </span>
+              </div>
+              <ul
+                className="rounded-2xl grid grid-cols-2 gap-y-5 px-2 py-5"
+                style={{ backgroundColor: theme.bgSurface, border: hc ? '2px solid #000000' : 'none' }}
+              >
+                {summary.badges.map((badge) => {
+                  const Icon = badgeIcon(badge.icon);
+                  const on = badge.earned;
+                  return (
+                    <li
+                      key={badge.id}
+                      className="flex flex-col items-center text-center gap-2 px-2"
+                      aria-label={`${badge.title}, ${on ? 'earned' : 'locked'}. ${badge.description}`}
+                    >
+                      <div className="relative" aria-hidden="true">
+                        <div
+                          className="w-[72px] h-[72px] rounded-full flex items-center justify-center"
+                          style={
+                            on
+                              ? hc
+                                ? { backgroundColor: '#0B4642', color: '#FFFFFF', border: '2px solid #000000' }
+                                : {
+                                    background: 'linear-gradient(160deg, #17A89B 0%, #0A6C67 60%, #075551 100%)',
+                                    color: '#FFFFFF',
+                                    boxShadow: `inset 0 1.5px 0 rgba(255,255,255,0.35), inset 0 -2px 4px rgba(0,0,0,0.18), 0 0 0 3px ${theme.bgSurface}, 0 0 0 4.5px #0A6C67`,
+                                  }
+                              : {
+                                  backgroundColor: theme.bgSubtle,
+                                  color: theme.inkSecondary,
+                                  border: hc ? '2px dashed #000000' : `1.5px dashed ${theme.borderHairline}`,
+                                }
+                          }
+                        >
+                          <Icon size={30} strokeWidth={on ? 2.25 : 1.75} />
+                        </div>
+                        {!on && (
+                          <span
+                            className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full flex items-center justify-center"
+                            style={{
+                              backgroundColor: hc ? '#000000' : theme.inkSecondary,
+                              color: '#FFFFFF',
+                              boxShadow: `0 0 0 2px ${theme.bgSurface}`,
+                            }}
+                          >
+                            <Lock size={12} strokeWidth={2.5} />
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-col gap-0.5">
+                        <span
+                          className="font-semibold"
+                          style={{ fontSize: `${scaled(15)}px`, color: on ? theme.inkPrimary : theme.inkSecondary }}
+                        >
+                          {badge.title}
+                        </span>
+                        <span style={{ fontSize: `${scaled(12)}px`, color: theme.inkSecondary, lineHeight: 1.35 }}>
+                          {on
+                            ? badge.earnedAt
+                              ? `Earned ${formatCreditDate(badge.earnedAt)}`
+                              : 'Earned'
+                            : badge.description}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+
+            {/* Ledger */}
+            <section className="flex flex-col gap-2">
+              {sectionLabel('History')}
+              <ul
+                className="rounded-2xl overflow-hidden"
+                style={{ backgroundColor: theme.bgSurface, border: hc ? '2px solid #000000' : 'none' }}
+              >
+                {[
+                  ...summary.history,
+                  ...(startingCredits > 0
+                    ? [{ id: 'welcome-grant', title: 'Welcome credits', date: '', delta: startingCredits }]
+                    : []),
+                ].map((item, idx) => (
+                  <li
+                    key={item.id}
+                    className="px-4 py-3 flex items-center justify-between gap-3"
+                    style={{ borderTop: groupedBorder(idx) }}
+                  >
+                    <div className="min-w-0">
+                      <div style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>{item.title}</div>
+                      <div style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                        {item.date ? formatCreditDate(item.date) : 'When you joined'}
+                      </div>
+                    </div>
+                    <span
+                      className="font-semibold tabular-nums shrink-0"
+                      style={{
+                        color: item.delta >= 0 ? theme.statusSuccess : theme.inkPrimary,
+                        fontSize: `${scaled(15)}px`,
+                      }}
+                    >
+                      {item.delta >= 0 ? `+${item.delta}` : `−${Math.abs(item.delta)}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </section>
           </>
         )}

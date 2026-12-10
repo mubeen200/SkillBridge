@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   serializeBadge,
+  serializeBadgeCatalog,
   serializePublicUser,
   serializeReview,
   serializeSkillListing,
@@ -224,7 +225,7 @@ export class UsersService {
       availableCredits: user?.skillCredits ?? 0,
       totalEarned: earned,
       totalSpent: spent,
-      badges: badges.map(serializeBadge),
+      badges: serializeBadgeCatalog(badges),
       history: transactions.map((t) => ({
         id: t.id,
         title: t.reason,

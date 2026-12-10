@@ -27,6 +27,7 @@ export interface CommunityBadge {
   description: string;
   icon: 'swap' | 'captions' | 'star' | 'translate';
   earned: boolean;
+  earnedAt?: string;
 }
 
 export interface CreditHistoryItem {

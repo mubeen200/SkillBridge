@@ -242,6 +242,29 @@ export function serializeBadge(badge: any) {
   };
 }
 
+/** Every badge a member can earn, in display order. Locked ones describe how to earn them. */
+export const BADGE_CATALOG = [
+  { key: 'FIRST_SWAP', title: 'First Swap', description: 'Complete your first 1-on-1 skill swap' },
+  { key: 'FIVE_STAR_HELPER', title: '5-Star Helper', description: 'Get a 5-star review from a learner' },
+  { key: 'ACCESSIBLE_MENTOR', title: 'Accessible Mentor', description: 'Teach a session with accessibility support' },
+  { key: 'MULTILINGUAL_BRIDGE', title: 'Multilingual Bridge', description: 'Share skills in 2+ languages' },
+] as const;
+
+/** The full catalog with earned flags: earned badges keep their own record and date. */
+export function serializeBadgeCatalog(earned: any[]) {
+  const byKey = new Map(earned.map((b) => [b.badgeKey, b]));
+  const known = BADGE_CATALOG.map((c) => {
+    const got = byKey.get(c.key);
+    return got
+      ? { ...serializeBadge(got), earnedAt: got.earnedAt }
+      : { ...serializeBadge({ id: `locked-${c.key}`, badgeKey: c.key, title: c.title, description: c.description }), earned: false };
+  });
+  const extra = earned
+    .filter((b) => !BADGE_CATALOG.some((c) => c.key === b.badgeKey))
+    .map((b) => ({ ...serializeBadge(b), earnedAt: b.earnedAt }));
+  return [...known, ...extra];
+}
+
 export function serializeNotification(n: any) {
   const typeMap: Record<string, 'ACCEPTED' | 'REQUEST' | 'REVIEW' | 'REMINDER' | 'SYSTEM'> = {
     [NotificationType.SESSION_ACCEPTED]: 'ACCEPTED',
