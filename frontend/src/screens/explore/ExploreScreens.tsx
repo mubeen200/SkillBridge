@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowLeft,
+  ArrowLeftRight,
   ArrowRight,
   Award,
   Bell,
@@ -9,6 +10,7 @@ import {
   Camera,
   Captions,
   Check,
+  ChevronLeft,
   Clock,
   Code2,
   Flag,
@@ -38,10 +40,12 @@ import {
   AppText,
   Avatar,
   EmptyState,
+  NavBackButton,
   OfflineBanner,
   SkillBridgeLogo,
   SkillCardSkeleton,
   TopBar,
+  useScrollEdge,
 } from '../../components/Primitives';
 import { SkillCard } from '../../components/SkillCard';
 import { useAccessibility } from '../../context/AccessibilityContext';
@@ -1441,35 +1445,54 @@ export function SkillDetailScreen({
 
   const isOwnListing = skill && user && skill.mentorId === user.id;
   const showFullBleedHero = Boolean(skill?.coverImage) && !settings.highContrast && !loading;
+  const match = skill ? computeSkillMatch(skill, user, settings.defaultCommPrefs) : null;
+  const swapFirst = Boolean(match?.isMutualSwap);
+  // Inline nav bar fades in once the hero photo has scrolled under it (App Store / Airbnb pattern)
+  const { barRef: heroBarRef, sentinelRef: heroEndRef, collapsed: heroScrolledAway } = useScrollEdge(
+    showFullBleedHero && skill ? skill.id : null,
+  );
+
+  const shareButton = (onPhoto: boolean) => (
+    <button
+      type="button"
+      onClick={() => void handleShareSkill()}
+      aria-label="Share this skill"
+      className={`sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer ${onPhoto ? 'sb-photo-chip' : ''}`}
+      style={onPhoto ? undefined : { color: theme.brandPrimary }}
+    >
+      <Share2 size={19} aria-hidden="true" />
+    </button>
+  );
+
+  const bookmarkButton = (onPhoto: boolean) =>
+    skill ? (
+      <button
+        type="button"
+        onClick={() => void handleBookmark()}
+        aria-label={skill.isBookmarked ? 'Remove from saved skills' : 'Save this skill'}
+        aria-pressed={Boolean(skill.isBookmarked)}
+        className={`sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer ${onPhoto ? 'sb-photo-chip' : ''}`}
+        style={onPhoto ? undefined : { color: theme.brandPrimary }}
+      >
+        <Bookmark
+          size={20}
+          aria-hidden="true"
+          fill={skill.isBookmarked ? (onPhoto ? '#FFFFFF' : theme.brandPrimary) : 'none'}
+        />
+      </button>
+    ) : null;
 
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       {!showFullBleedHero && (
         <TopBar
-          title="Skill Details"
+          title="Skill"
           onBack={onBack}
           rightAction={
             skill && (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => void handleShareSkill()}
-                  aria-label="Share this skill"
-                  className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-lg cursor-pointer"
-                  style={{ color: theme.inkPrimary }}
-                >
-                  <Share2 size={20} />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleBookmark}
-                  aria-label={skill.isBookmarked ? 'Remove from saved skills' : 'Save this skill'}
-                  aria-pressed={Boolean(skill.isBookmarked)}
-                  className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-lg cursor-pointer"
-                  style={{ color: theme.brandPrimary }}
-                >
-                  <Bookmark size={22} fill={skill.isBookmarked ? theme.brandPrimary : 'none'} />
-                </button>
+              <div className="flex items-center">
+                {shareButton(false)}
+                {bookmarkButton(false)}
               </div>
             )
           }
@@ -1477,66 +1500,72 @@ export function SkillDetailScreen({
       )}
 
       {showFullBleedHero && skill && (
-        <div
-          className="relative w-full h-64 sm:h-80 overflow-hidden"
-          style={{ backgroundColor: theme.bgSubtle }}
-        >
-          <img
-            src={skill.coverImage}
-            alt={skill.title}
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
-          />
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(28,25,23,0.42) 0%, rgba(28,25,23,0.06) 45%, rgba(28,25,23,0.35) 100%)',
-            }}
-          />
-
-          {/* Floating Native Back, Share & Bookmark Liquid Glass Pill Buttons */}
-          <div className="absolute top-0 inset-x-0 px-4 pt-4 flex items-center justify-between max-w-3xl mx-auto">
-            <button
-              type="button"
-              onClick={onBack}
-              aria-label="Go back"
-              className="sb-pressable sb-glass-photo w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
+        <>
+          {/* Zero-height sticky host: the inline bar overlays the hero without taking layout space */}
+          <div className="sticky top-0 z-30 h-0">
+            <header
+              ref={heroBarRef}
+              data-collapsed={heroScrolledAway ? 'true' : 'false'}
+              aria-hidden={!heroScrolledAway}
+              className="sb-nav-separator absolute inset-x-0 top-0 pt-safe transition-opacity duration-200"
               style={{
-                color: theme.mode === 'dark' ? '#F8FAFC' : '#0F172A',
+                opacity: heroScrolledAway ? 1 : 0,
+                pointerEvents: heroScrolledAway ? 'auto' : 'none',
+                background: 'var(--sb-material)',
+                backdropFilter: 'var(--sb-material-filter)',
+                WebkitBackdropFilter: 'var(--sb-material-filter)',
               }}
             >
-              <ArrowLeft size={20} />
-            </button>
+              <div className="h-11 px-4 grid items-center gap-2" style={{ gridTemplateColumns: '1fr auto 1fr' }}>
+                <div className="flex items-center min-w-0">
+                  <NavBackButton onBack={onBack} iconOnly />
+                </div>
+                <span
+                  className="font-editorial font-semibold truncate text-center max-w-[52vw]"
+                  style={{ fontSize: `${Math.min(scaled(17), 21)}px`, color: theme.inkPrimary }}
+                >
+                  {skill.title}
+                </span>
+                <div className="flex items-center justify-end">
+                  {shareButton(false)}
+                  {bookmarkButton(false)}
+                </div>
+              </div>
+            </header>
+          </div>
 
-            <div className="flex items-center gap-2">
+          <div className="relative w-full h-72 sm:h-80 overflow-hidden" style={{ backgroundColor: theme.bgSubtle }}>
+            <img
+              src={skill.coverImage}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+            <div
+              className="absolute inset-x-0 top-0 h-28 pointer-events-none"
+              style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0) 100%)' }}
+            />
+            <div
+              className="absolute top-0 inset-x-0 px-4 flex items-center justify-between max-w-3xl mx-auto"
+              style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
+            >
               <button
                 type="button"
-                onClick={handleShareSkill}
-                aria-label="Share this skill"
-                className="sb-pressable sb-glass-photo w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
-                style={{
-                  color: theme.mode === 'dark' ? '#F8FAFC' : '#0F172A',
-                }}
+                onClick={onBack}
+                aria-label="Back"
+                className="sb-pressable sb-photo-chip w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
               >
-                <Share2 size={19} />
+                <ChevronLeft size={26} strokeWidth={2.3} aria-hidden="true" />
               </button>
-
-              <button
-                type="button"
-                onClick={handleBookmark}
-                aria-label={skill.isBookmarked ? 'Remove from saved skills' : 'Save this skill'}
-                aria-pressed={Boolean(skill.isBookmarked)}
-                className="sb-pressable sb-glass-photo w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
-                style={{
-                  color: theme.brandPrimary,
-                }}
-              >
-                <Bookmark size={20} fill={skill.isBookmarked ? theme.brandPrimary : 'none'} />
-              </button>
+              <div className="flex items-center gap-2">
+                {shareButton(true)}
+                {bookmarkButton(true)}
+              </div>
             </div>
           </div>
-        </div>
+          {/* Collapses the inline bar in once the hero bottom passes beneath it */}
+          <div ref={heroEndRef} aria-hidden="true" className="h-px -mb-px" />
+        </>
       )}
 
       {error && <OfflineBanner message={error} onRetry={loadDetail} retrying={loading} />}
@@ -1599,7 +1628,7 @@ export function SkillDetailScreen({
                     <div className="flex items-center gap-1" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
                       <Star size={14} fill={theme.brandAccent} color={theme.brandAccent} aria-hidden="true" />
                       <span>
-                        {skill.mentorRating.toFixed(1)} · {skill.mentorSessionsCount} sessions completed
+                        {skill.mentorRating > 0 ? skill.mentorRating.toFixed(1) : 'New'} · {skill.mentorSessionsCount} session{skill.mentorSessionsCount === 1 ? '' : 's'} completed
                       </span>
                     </div>
                   </div>
@@ -1609,6 +1638,85 @@ export function SkillDetailScreen({
                 </span>
               </button>
             </section>
+
+            {user && !isOwnListing && (match?.isMutualSwap || (skill.mentorLearnSkills?.length ?? 0) > 0) && (
+              <section className="sb-card p-5 flex flex-col gap-4" aria-labelledby="your-swap-title">
+                <div className="flex items-center justify-between gap-2">
+                  <AppText variant="sectionHeader" as="h3" id="your-swap-title">
+                    {match?.isMutualSwap ? 'Your swap' : `${skill.mentorName.split(' ')[0]} wants to learn`}
+                  </AppText>
+                  {match?.isMutualSwap && (
+                    <span
+                      className="px-2.5 py-1 rounded-full font-semibold shrink-0"
+                      style={{
+                        backgroundColor: theme.brandAccentSoft,
+                        color: theme.brandAccentInk,
+                        fontSize: `${scaled(12)}px`,
+                      }}
+                    >
+                      Mutual match
+                    </span>
+                  )}
+                </div>
+
+                {match?.isMutualSwap ? (
+                  <div className="grid items-start gap-2" style={{ gridTemplateColumns: '1fr auto 1fr' }}>
+                    <div className="flex flex-col items-center text-center gap-1.5 min-w-0">
+                      <Avatar src={user.avatarUrl} name={user.fullName} size={52} />
+                      <span style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>You teach</span>
+                      <span className="font-semibold leading-tight" style={{ fontSize: `${scaled(15)}px` }}>
+                        {match.wantedByMentor}
+                      </span>
+                    </div>
+                    <span
+                      className="mt-3 w-10 h-10 rounded-full flex items-center justify-center"
+                      style={{ backgroundColor: theme.brandAccentSoft, color: theme.brandAccent }}
+                      aria-label="in exchange for"
+                    >
+                      <ArrowLeftRight size={20} aria-hidden="true" />
+                    </span>
+                    <div className="flex flex-col items-center text-center gap-1.5 min-w-0">
+                      <Avatar src={skill.mentorAvatar} name={skill.mentorName} size={52} />
+                      <span style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                        {skill.mentorName.split(' ')[0]} teaches
+                      </span>
+                      <span className="font-semibold leading-tight line-clamp-2" style={{ fontSize: `${scaled(15)}px` }}>
+                        {skill.category}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {(skill.mentorLearnSkills ?? []).map((wanted) => (
+                      <span
+                        key={wanted}
+                        className="px-3 py-1.5 rounded-full font-medium"
+                        style={{ backgroundColor: theme.bgSubtle, color: theme.inkPrimary, fontSize: `${scaled(13)}px` }}
+                      >
+                        {wanted}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {match && match.reasons.length > 0 && (
+                  <ul className="flex flex-col gap-1.5" aria-label="Why this is a match">
+                    {match.reasons.map((reason) => (
+                      <li key={reason} className="flex items-start gap-2">
+                        <Check size={16} style={{ color: theme.brandPrimary }} className="shrink-0 mt-0.5" aria-hidden="true" />
+                        <span style={{ fontSize: `${scaled(14)}px` }}>{reason}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <p style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                  {match?.isMutualSwap
+                    ? 'Swaps are free: you each teach one session. Booking instead uses 1 Skill Credit once the session is completed.'
+                    : `Teach one of these to swap for free, or book and use 1 Skill Credit once the session is completed.`}
+                </p>
+              </section>
+            )}
 
             <section className="sb-card p-5 grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="flex items-start gap-2.5">
@@ -1742,12 +1850,25 @@ export function SkillDetailScreen({
                 : undefined
             }
           >
-            <AppButton variant="terracotta" fullWidth onClick={() => onRequestSession(skill, true)}>
-              Propose Swap
-            </AppButton>
-            <AppButton fullWidth onClick={() => onRequestSession(skill, false)}>
-              Book Session
-            </AppButton>
+            {swapFirst ? (
+              <>
+                <AppButton variant="secondary" fullWidth onClick={() => onRequestSession(skill, false)}>
+                  Book · 1 credit
+                </AppButton>
+                <AppButton fullWidth onClick={() => onRequestSession(skill, true)}>
+                  Propose swap
+                </AppButton>
+              </>
+            ) : (
+              <>
+                <AppButton variant="secondary" fullWidth onClick={() => onRequestSession(skill, true)}>
+                  Propose swap
+                </AppButton>
+                <AppButton fullWidth onClick={() => onRequestSession(skill, false)}>
+                  Book · 1 credit
+                </AppButton>
+              </>
+            )}
           </div>
         </div>
       )}

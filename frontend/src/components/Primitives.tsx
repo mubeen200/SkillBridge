@@ -1,17 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  Calendar,
-  Check,
-  Clock,
-  Compass,
-  MessageSquare,
-  RefreshCw,
-  User as UserIcon,
-  X,
-} from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, Clock, RefreshCw, X } from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
 import type { SessionStatus } from '../types/api';
 import { hapticLight, hapticSelection } from '../utils/haptics';
@@ -360,6 +350,130 @@ export function Avatar({
   );
 }
 
+/**
+ * Tracks the iOS "scroll edge": false while content sits at rest under the nav bar,
+ * true once the sentinel (placed right below the bar / large title) scrolls under it.
+ * Drives the compact-title fade and the transparent → material bar background.
+ */
+export function useScrollEdge(attachKey?: unknown) {
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const [barHeight, setBarHeight] = useState(44);
+
+  useEffect(() => {
+    const bar = barRef.current;
+    const sentinel = sentinelRef.current;
+    if (!bar || !sentinel || typeof IntersectionObserver === 'undefined') return;
+    let io: IntersectionObserver | null = null;
+    let lastHeight = -1;
+
+    const setup = () => {
+      const h = Math.round(bar.getBoundingClientRect().height);
+      if (h <= 0 || h === lastHeight) return;
+      lastHeight = h;
+      setBarHeight(h);
+      io?.disconnect();
+      io = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry) return;
+          setCollapsed(!entry.isIntersecting && entry.boundingClientRect.top < h + 1);
+        },
+        { rootMargin: `-${h}px 0px 0px 0px`, threshold: 0 },
+      );
+      io.observe(sentinel);
+    };
+
+    setup();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(setup) : null;
+    ro?.observe(bar);
+    return () => {
+      io?.disconnect();
+      ro?.disconnect();
+    };
+  }, [attachKey]);
+
+  return { barRef, sentinelRef, collapsed, barHeight };
+}
+
+/** iOS navigation-bar back button: chevron + label, tinted, no capsule. */
+export function NavBackButton({
+  onBack,
+  label = 'Back',
+  iconOnly = false,
+}: {
+  onBack: () => void;
+  label?: string;
+  iconOnly?: boolean;
+}) {
+  const { theme, scaled, settings } = useAccessibility();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        hapticLight();
+        onBack();
+      }}
+      aria-label={label === 'Back' ? 'Back' : `Back to ${label}`}
+      className="sb-pressable inline-flex items-center -ml-2 pr-2 min-h-[44px] min-w-[44px] cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2"
+      style={{
+        color: settings.highContrast ? '#0B4642' : theme.brandPrimary,
+        fontSize: `${Math.min(scaled(17), 21)}px`,
+        fontWeight: settings.highContrast ? 700 : 400,
+      }}
+    >
+      <ChevronLeft size={30} strokeWidth={2.2} aria-hidden="true" className="-mr-0.5" />
+      {!iconOnly && <span className="truncate max-w-[96px]">{label}</span>}
+    </button>
+  );
+}
+
+/** Round, plain icon button for nav bars (bell, +, share…). */
+export function NavIconButton({
+  onClick,
+  ariaLabel,
+  children,
+  badge,
+}: {
+  onClick: () => void;
+  ariaLabel: string;
+  children: React.ReactNode;
+  badge?: number;
+}) {
+  const { theme, settings } = useAccessibility();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        hapticLight();
+        onClick();
+      }}
+      aria-label={ariaLabel}
+      className="sb-pressable relative w-11 h-11 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2"
+      style={{
+        color: settings.highContrast ? '#000000' : theme.brandPrimary,
+        border: settings.highContrast ? '2px solid #000000' : undefined,
+      }}
+    >
+      {children}
+      {badge !== undefined && badge > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute top-1 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums"
+          style={{ backgroundColor: settings.highContrast ? '#000000' : '#E5484D', color: '#FFFFFF' }}
+        >
+          {badge > 99 ? '99+' : badge}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/**
+ * Standard iOS inline navigation bar for pushed screens:
+ * ‹ Back on the left, centred 17pt title, actions on the right.
+ * Transparent at rest, material + hairline once content scrolls beneath it.
+ */
 export function TopBar({
   title,
   onBack,
@@ -371,49 +485,128 @@ export function TopBar({
   backLabel?: string;
   rightAction?: React.ReactNode;
 }) {
-  const { theme, scaled, settings } = useAccessibility();
-  const isHC = settings.highContrast;
+  const { theme, scaled } = useAccessibility();
+  const { barRef, sentinelRef, collapsed } = useScrollEdge();
 
   return (
-    <header
-      className="sb-header-glass sticky top-0 z-20 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-2"
-      style={{
-        borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-      }}
-    >
-      <div className="flex items-center gap-2.5 min-w-0">
-        {onBack && (
-          <button
-            type="button"
-            onClick={() => {
-              hapticLight();
-              onBack();
-            }}
-            aria-label={backLabel}
-            className={`sb-pressable inline-flex items-center justify-center gap-1.5 min-w-[42px] h-[42px] sm:px-3.5 rounded-full font-semibold shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 ${
-              isHC ? '' : 'sb-glass-pill'
-            }`}
+    <>
+      <header
+        ref={barRef}
+        data-collapsed={collapsed ? 'true' : 'false'}
+        className="sb-nav-bar sb-nav-separator sticky top-0 z-20 pt-safe"
+      >
+        <div className="h-11 px-4 sm:px-6 grid items-center gap-2" style={{ gridTemplateColumns: '1fr auto 1fr' }}>
+          <div className="flex items-center min-w-0">
+            {onBack ? <NavBackButton onBack={onBack} label={backLabel} /> : null}
+          </div>
+          <h1
+            className="font-editorial font-semibold truncate text-center max-w-[58vw]"
+            style={{ fontSize: `${Math.min(scaled(17), 21)}px`, color: theme.inkPrimary }}
+          >
+            {title}
+          </h1>
+          <div className="flex items-center justify-end gap-1 min-w-0">{rightAction}</div>
+        </div>
+      </header>
+      <div ref={sentinelRef} aria-hidden="true" className="h-px -mb-px" />
+    </>
+  );
+}
+
+/**
+ * iOS large-title header for tab roots (App Store / Settings pattern):
+ * a 34pt title that scrolls away and hands off to a centred compact title in the bar.
+ * `accessory` scrolls with the title (search field); `pinnedAccessory` sticks under the bar.
+ */
+export function LargeTitleHeader({
+  title,
+  compactTitle,
+  subtitle,
+  leading,
+  trailing,
+  accessory,
+  pinnedAccessory,
+  titleAdornment,
+}: {
+  title: string;
+  compactTitle?: string;
+  subtitle?: React.ReactNode;
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
+  accessory?: React.ReactNode;
+  pinnedAccessory?: React.ReactNode;
+  titleAdornment?: React.ReactNode;
+}) {
+  const { theme, scaled } = useAccessibility();
+  const { barRef, sentinelRef, collapsed, barHeight } = useScrollEdge();
+  const state = collapsed ? 'true' : 'false';
+
+  return (
+    <>
+      <div
+        ref={barRef}
+        data-collapsed={state}
+        className={`sb-nav-bar sticky top-0 z-20 pt-safe ${pinnedAccessory ? '' : 'sb-nav-separator'}`}
+      >
+        <div className="h-11 px-4 sm:px-6 grid items-center gap-2" style={{ gridTemplateColumns: '1fr auto 1fr' }}>
+          <div className="flex items-center min-w-0">{leading}</div>
+          <div
+            className="sb-nav-compact-title font-editorial font-semibold truncate text-center max-w-[52vw]"
             style={{
-              backgroundColor: isHC ? '#FFFFFF' : undefined,
+              opacity: collapsed ? 1 : 0,
+              fontSize: `${Math.min(scaled(17), 21)}px`,
               color: theme.inkPrimary,
-              border: isHC ? '2px solid #000000' : undefined,
-              fontSize: `${scaled(13.5)}px`,
+            }}
+            aria-hidden={!collapsed}
+          >
+            {compactTitle ?? title}
+          </div>
+          <div className="flex items-center justify-end gap-0.5 min-w-0">{trailing}</div>
+        </div>
+      </div>
+
+      <div className="px-4 sm:px-6 pt-0.5 pb-2 w-full max-w-5xl mx-auto">
+        <div className="flex items-center gap-2 min-w-0">
+          <h1
+            className="font-editorial font-bold truncate"
+            style={{
+              fontSize: `${Math.min(scaled(34), 42)}px`,
+              lineHeight: 1.12,
+              letterSpacing: '-0.01em',
+              color: theme.inkPrimary,
             }}
           >
-            <ArrowLeft size={19} strokeWidth={2.2} aria-hidden="true" />
-            <span className="hidden sm:inline">{backLabel}</span>
-          </button>
-        )}
-        <h1
-          className="font-editorial font-semibold truncate"
-          style={{ fontSize: `${scaled(20)}px`, color: theme.inkPrimary }}
-        >
-          {title}
-        </h1>
+            {title}
+          </h1>
+          {titleAdornment}
+        </div>
+        {subtitle ? (
+          <div className="mt-0.5" style={{ color: theme.inkSecondary, fontSize: `${scaled(15)}px` }}>
+            {subtitle}
+          </div>
+        ) : null}
       </div>
-      {rightAction ? <div className="shrink-0">{rightAction}</div> : null}
-    </header>
+      <div ref={sentinelRef} aria-hidden="true" className="h-px -mb-px" />
+
+      {accessory ? <div className="px-4 sm:px-6 pb-3 w-full max-w-5xl mx-auto">{accessory}</div> : null}
+
+      {pinnedAccessory ? (
+        <div
+          data-collapsed={state}
+          className="sb-nav-bar sb-nav-separator sticky z-20"
+          style={{ top: `${barHeight}px` }}
+        >
+          <div className="px-4 sm:px-6 w-full max-w-5xl mx-auto">{pinnedAccessory}</div>
+        </div>
+      ) : null}
+    </>
   );
+}
+
+/** Renders overlays (sheets, dialogs) at the document root so they sit above the tab bar. */
+export function Portal({ children }: { children: React.ReactNode }) {
+  if (typeof document === 'undefined') return null;
+  return createPortal(children, document.body);
 }
 
 export function OfflineBanner({
@@ -526,433 +719,17 @@ export function EmptyState({
 
 export type MainTab = 'explore' | 'sessions' | 'messages' | 'profile';
 
-const LIQUID_REFRACT_MAP_URI = `data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="72" viewBox="0 0 360 72">
-    <defs>
-      <linearGradient id="topRim" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="rgb(128,238,128)" stop-opacity="1"/>
-        <stop offset="100%" stop-color="rgb(128,128,128)" stop-opacity="0"/>
-      </linearGradient>
-      <linearGradient id="botRim" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="rgb(128,128,128)" stop-opacity="0"/>
-        <stop offset="100%" stop-color="rgb(128,18,128)" stop-opacity="1"/>
-      </linearGradient>
-      <linearGradient id="leftRim" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="rgb(232,128,128)" stop-opacity="1"/>
-        <stop offset="100%" stop-color="rgb(128,128,128)" stop-opacity="0"/>
-      </linearGradient>
-      <linearGradient id="rightRim" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0%" stop-color="rgb(128,128,128)" stop-opacity="0"/>
-        <stop offset="100%" stop-color="rgb(24,128,128)" stop-opacity="1"/>
-      </linearGradient>
-    </defs>
-    <rect width="360" height="72" fill="rgb(128,128,128)"/>
-    <rect x="0" y="0" width="360" height="17" fill="url(#topRim)"/>
-    <rect x="0" y="55" width="360" height="17" fill="url(#botRim)"/>
-    <rect x="0" y="0" width="38" height="72" fill="url(#leftRim)"/>
-    <rect x="322" y="0" width="38" height="72" fill="url(#rightRim)"/>
-  </svg>`,
-)}`;
-
-function supportsChromiumBackdropSvgFilter(): boolean {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent;
-  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (isIOS) return false;
-  return 'chrome' in window && !/Firefox/i.test(ua);
-}
-
-export function BottomTabBar({
-  activeTab,
-  onSelectTab,
-  onScrollToTop,
-  unreadMessages = 0,
-  pendingSessions = 0,
-  userAvatar,
-  userName,
-}: {
-  activeTab: MainTab;
-  onSelectTab: (tab: MainTab) => void;
-  onScrollToTop?: () => void;
-  unreadMessages?: number;
-  pendingSessions?: number;
-  userAvatar?: string;
-  userName?: string;
-}) {
-  const { theme, settings, scaled } = useAccessibility();
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const lastHapticIdxRef = useRef<number>(-1);
-  const pointerStartXRef = useRef<number>(0);
-  const didDragRef = useRef<boolean>(false);
-  const lastPointerCommitAtRef = useRef<number>(0);
-
-  const [dragging, setDragging] = useState(false);
-  const [dragPct, setDragPct] = useState<number>(0);
-  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
-
-  const tabs: {
-    id: MainTab;
-    label: string;
-    icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
-    badge?: number;
-  }[] = [
-    { id: 'explore', label: 'Explore', icon: Compass },
-    { id: 'sessions', label: 'Sessions', icon: Calendar, badge: pendingSessions },
-    { id: 'messages', label: 'Messages', icon: MessageSquare, badge: unreadMessages },
-    { id: 'profile', label: userName ? 'You' : 'Profile', icon: UserIcon },
-  ];
-
-  const activeIndex = Math.max(0, tabs.findIndex((t) => t.id === activeTab));
-  const currentVisualIdx = hoverIdx !== null ? hoverIdx : activeIndex;
-
-  const computeFromClientX = (clientX: number) => {
-    const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect || rect.width <= 0) return { pct: activeIndex * 100, idx: activeIndex };
-    const slotW = rect.width / tabs.length;
-    const relX = clientX - rect.left;
-    const clampedCenter = Math.max(slotW / 2, Math.min(rect.width - slotW / 2, relX));
-    const leftPx = clampedCenter - slotW / 2;
-    const pct = (leftPx / slotW) * 100;
-    const idx = Math.max(0, Math.min(tabs.length - 1, Math.floor(relX / slotW)));
-    return { pct, idx };
-  };
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // Ignore WebKit synthetic pointer capture errors
-    }
-    pointerStartXRef.current = e.clientX;
-    didDragRef.current = false;
-    const { pct, idx } = computeFromClientX(e.clientX);
-    setDragPct(pct);
-    setHoverIdx(idx);
-    lastHapticIdxRef.current = idx;
-    setDragging(true);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragging) return;
-    if (Math.abs(e.clientX - pointerStartXRef.current) > 6) {
-      didDragRef.current = true;
-    }
-    const { pct, idx } = computeFromClientX(e.clientX);
-    setDragPct(pct);
-    setHoverIdx(idx);
-    if (idx !== lastHapticIdxRef.current) {
-      lastHapticIdxRef.current = idx;
-      hapticSelection();
-    }
-  };
-
-  const finishDrag = (e: React.PointerEvent<HTMLDivElement>, commit: boolean) => {
-    if (!dragging) return;
-    try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      }
-    } catch {
-      // Ignore WebKit pointer capture release errors
-    }
-    const { idx } = computeFromClientX(e.clientX);
-    setDragging(false);
-    setHoverIdx(null);
-
-    if (commit) {
-      lastPointerCommitAtRef.current = Date.now();
-      const targetTab = tabs[idx]?.id ?? activeTab;
-      hapticLight();
-      if (targetTab === activeTab) {
-        if (!didDragRef.current) {
-          if (onScrollToTop) {
-            onScrollToTop();
-          } else {
-            window.scrollTo({
-              top: 0,
-              behavior: settings.reduceMotion ? 'auto' : 'smooth',
-            });
-          }
-        }
-      } else {
-        onSelectTab(targetTab);
-      }
-    }
-  };
-
-  const isHC = settings.highContrast;
-  const isDark = theme.mode === 'dark';
-  const useSvgRefraction = !isHC && !settings.reduceMotion && supportsChromiumBackdropSvgFilter();
-
-  // Horizontal center (0–100%) of the active/dragged droplet for live specular rim glints
-  const glintCenterPct = dragging
-    ? ((dragPct / 100 + 0.5) / tabs.length) * 100
-    : ((activeIndex + 0.5) / tabs.length) * 100;
-
-  return (
-    <div
-      className="pointer-events-none px-4"
-      style={{
-        position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 35,
-        transform: 'translate3d(0, 0, 0)',
-        WebkitTransform: 'translate3d(0, 0, 0)',
-        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)',
-      }}
-    >
-      {/* Progressive real curved-edge optical refraction SVG filter (used strictly on Chromium) */}
-      {useSvgRefraction && (
-        <svg
-          aria-hidden="true"
-          width="0"
-          height="0"
-          style={{ position: 'absolute', pointerEvents: 'none' }}
-        >
-          <defs>
-            <filter
-              id="sb-liquid-refract"
-              x="0%"
-              y="0%"
-              width="100%"
-              height="100%"
-              colorInterpolationFilters="sRGB"
-            >
-              <feImage
-                href={LIQUID_REFRACT_MAP_URI}
-                result="refractMap"
-                preserveAspectRatio="none"
-              />
-              <feDisplacementMap
-                in="SourceGraphic"
-                in2="refractMap"
-                scale="15"
-                xChannelSelector="R"
-                yChannelSelector="G"
-              />
-            </filter>
-          </defs>
-        </svg>
-      )}
-
-      <nav
-        aria-label="Main navigation"
-        className="sb-liquid-glass pointer-events-auto max-w-md mx-auto rounded-full p-1.5 select-none"
-        style={
-          useSvgRefraction
-            ? {
-                backdropFilter: isDark
-                  ? 'url(#sb-liquid-refract) blur(2.5px) saturate(215%) brightness(1.1) contrast(1.06)'
-                  : 'url(#sb-liquid-refract) blur(2.5px) saturate(200%) contrast(1.06) brightness(1.03)',
-              }
-            : undefined
-        }
-      >
-        {/* Live finger-tracking specular rim highlights along top & bottom curved glass edges */}
-        {!isHC && (
-          <>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-0 h-[2px] rounded-full"
-              style={{
-                left: `calc(${glintCenterPct}% - 44px)`,
-                width: '88px',
-                zIndex: 3,
-                background: isDark
-                  ? 'linear-gradient(90deg, transparent, rgba(255,255,255,0.9), rgba(153,246,228,0.65), transparent)'
-                  : 'linear-gradient(90deg, transparent, rgba(255,255,255,1), rgba(204,251,241,0.85), transparent)',
-                opacity: dragging ? 1 : 0.72,
-                transition: dragging ? 'opacity 100ms ease' : 'left 280ms cubic-bezier(0.22,1,0.36,1), opacity 180ms ease',
-              }}
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 h-[1.5px] rounded-full"
-              style={{
-                left: `calc(${glintCenterPct}% - 34px)`,
-                width: '68px',
-                zIndex: 3,
-                background: isDark
-                  ? 'linear-gradient(90deg, transparent, rgba(255,255,255,0.48), transparent)'
-                  : 'linear-gradient(90deg, transparent, rgba(255,255,255,0.85), transparent)',
-                opacity: dragging ? 0.95 : 0.55,
-                transition: dragging ? 'opacity 100ms ease' : 'left 280ms cubic-bezier(0.22,1,0.36,1), opacity 180ms ease',
-              }}
-            />
-          </>
-        )}
-
-        <div
-          ref={trackRef}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={(e) => finishDrag(e, true)}
-          onPointerCancel={(e) => finishDrag(e, false)}
-          className="relative grid grid-cols-4 items-center touch-none cursor-grab active:cursor-grabbing"
-          style={{
-            touchAction: 'none',
-            userSelect: 'none',
-            WebkitUserSelect: 'none',
-            WebkitTouchCallout: 'none',
-          }}
-        >
-          {/* Draggable Optical Liquid Glass Lens */}
-          <motion.div
-            aria-hidden="true"
-            className="sb-liquid-lens absolute top-0 bottom-0 rounded-full pointer-events-none"
-            style={{ width: `${100 / tabs.length}%` }}
-            animate={
-              dragging
-                ? {
-                    x: `${dragPct}%`,
-                    scaleX: settings.reduceMotion ? 1 : 1.1,
-                    scaleY: settings.reduceMotion ? 1 : 1.06,
-                  }
-                : {
-                    x: `${activeIndex * 100}%`,
-                    scaleX: 1,
-                    scaleY: 1,
-                  }
-            }
-            transition={
-              dragging
-                ? { type: 'spring', stiffness: 760, damping: 44, mass: 0.4 }
-                : settings.reduceMotion
-                  ? { duration: 0 }
-                  : { type: 'spring', stiffness: 420, damping: 30, mass: 0.7 }
-            }
-          />
-
-          {tabs.map((tab, idx) => {
-            const isHighlighted = currentVisualIdx === idx;
-            const Icon = tab.icon;
-            const isProfileAvatar = tab.id === 'profile' && Boolean(userAvatar);
-            const iconScale = settings.reduceMotion
-              ? 1
-              : dragging && isHighlighted
-                ? 1.16
-                : isHighlighted
-                  ? 1.07
-                  : 1;
-
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-current={activeTab === tab.id ? 'page' : undefined}
-                aria-label={tab.label}
-                onClick={() => {
-                  // Avoid double-triggering right after pointer-drag commit while keeping
-                  // VoiceOver, TalkBack, Switch Control, and synthetic clicks working.
-                  if (Date.now() - lastPointerCommitAtRef.current < 350) return;
-                  hapticLight();
-                  if (tab.id === activeTab) {
-                    if (onScrollToTop) {
-                      onScrollToTop();
-                    } else {
-                      window.scrollTo({
-                        top: 0,
-                        behavior: settings.reduceMotion ? 'auto' : 'smooth',
-                      });
-                    }
-                  } else {
-                    onSelectTab(tab.id);
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    hapticLight();
-                    onSelectTab(tab.id);
-                  }
-                }}
-                className="relative z-10 flex flex-col items-center justify-center gap-0.5 min-h-[54px] py-1.5 px-1 rounded-full focus-visible:outline-none focus-visible:ring-2 cursor-pointer"
-                style={{
-                  color: isHC
-                    ? isHighlighted
-                      ? '#FFFFFF'
-                      : '#000000'
-                    : isHighlighted
-                      ? isDark
-                        ? '#FFFFFF'
-                        : theme.brandPrimary
-                      : isDark
-                        ? 'rgba(248, 250, 252, 0.78)'
-                        : 'rgba(15, 23, 42, 0.76)',
-                }}
-              >
-                <motion.div
-                  className="relative flex items-center justify-center"
-                  animate={{ scale: iconScale }}
-                  transition={
-                    settings.reduceMotion
-                      ? { duration: 0 }
-                      : { type: 'spring', stiffness: 520, damping: 26 }
-                  }
-                >
-                  {isProfileAvatar ? (
-                    <img
-                      src={userAvatar}
-                      alt={userName ?? 'Profile'}
-                      draggable={false}
-                      referrerPolicy="no-referrer"
-                      className="w-6 h-6 rounded-full object-cover pointer-events-none"
-                      style={{
-                        border: isHighlighted
-                          ? `2px solid ${isDark ? '#14B8A6' : theme.brandPrimary}`
-                          : '1.5px solid rgba(255,255,255,0.65)',
-                      }}
-                    />
-                  ) : (
-                    <Icon size={22} strokeWidth={isHighlighted ? 2.4 : 1.85} />
-                  )}
-
-                  {tab.badge && tab.badge > 0 ? (
-                    <span
-                      className="absolute -top-1 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold tabular-nums"
-                      style={{
-                        backgroundColor: theme.brandAccent,
-                        color: '#FFFFFF',
-                      }}
-                    >
-                      {tab.badge}
-                    </span>
-                  ) : null}
-                </motion.div>
-                <span
-                  className="leading-tight truncate max-w-full tracking-tight"
-                  style={{
-                    fontSize: `${scaled(11.5)}px`,
-                    fontWeight: isHighlighted ? 700 : 600,
-                    textShadow: isHC
-                      ? 'none'
-                      : isDark
-                        ? '0 1px 4px rgba(0,0,0,0.65)'
-                        : '0 1px 2px rgba(255,255,255,0.8)',
-                  }}
-                >
-                  {tab.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-    </div>
-  );
-}
-
 export interface SegmentedOption<T extends string> {
   id: T;
   label: string;
   badge?: number;
 }
 
+/**
+ * iOS segmented control: tap (or arrow keys) to select, sliding thumb.
+ * Plain click handlers so VoiceOver / Switch Control / Voice Control all work.
+ * (Name kept for existing call sites.)
+ */
 export function DraggableSegmentedControl<T extends string>({
   options,
   value,
@@ -965,181 +742,70 @@ export function DraggableSegmentedControl<T extends string>({
   ariaLabel: string;
 }) {
   const { theme, settings, scaled } = useAccessibility();
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const lastHapticIdxRef = useRef<number>(-1);
-  const [dragging, setDragging] = useState(false);
-  const [dragPct, setDragPct] = useState(0);
-  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
-
   const activeIndex = Math.max(
     0,
     options.findIndex((o) => o.id === value),
   );
-  const visualIdx = hoverIdx !== null ? hoverIdx : activeIndex;
   const isHC = settings.highContrast;
 
-  const computeFromClientX = (clientX: number) => {
-    const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect || rect.width <= 0 || options.length === 0) {
-      return { pct: activeIndex * 100, idx: activeIndex };
-    }
-    const slotW = rect.width / options.length;
-    const relX = clientX - rect.left;
-    const clampedCenter = Math.max(slotW / 2, Math.min(rect.width - slotW / 2, relX));
-    const leftPx = clampedCenter - slotW / 2;
-    const pct = (leftPx / slotW) * 100;
-    const idx = Math.max(0, Math.min(options.length - 1, Math.floor(relX / slotW)));
-    return { pct, idx };
-  };
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // Ignore WebKit synthetic pointer capture errors
-    }
-    const { pct, idx } = computeFromClientX(e.clientX);
-    setDragPct(pct);
-    setHoverIdx(idx);
-    lastHapticIdxRef.current = idx;
-    setDragging(true);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragging) return;
-    const { pct, idx } = computeFromClientX(e.clientX);
-    setDragPct(pct);
-    setHoverIdx(idx);
-    if (idx !== lastHapticIdxRef.current) {
-      lastHapticIdxRef.current = idx;
-      hapticSelection();
-    }
-  };
-
-  const finishDrag = (e: React.PointerEvent<HTMLDivElement>, commit: boolean) => {
-    if (!dragging) return;
-    try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      }
-    } catch {
-      // Ignore WebKit pointer capture release errors
-    }
-    const { idx } = computeFromClientX(e.clientX);
-    setDragging(false);
-    setHoverIdx(null);
-    if (commit) {
-      const target = options[idx]?.id;
-      if (target) {
-        hapticLight();
-        if (target !== value) onChange(target);
-      }
-    }
+  const select = (next: T) => {
+    if (next === value) return;
+    hapticSelection();
+    onChange(next);
   };
 
   return (
-    <div
-      className="sb-glass-segment-track relative p-1 rounded-2xl select-none"
-      role="tablist"
-      aria-label={ariaLabel}
-    >
+    <div className="sb-glass-segment-track relative p-[2px] rounded-[10px] select-none" role="tablist" aria-label={ariaLabel}>
       <div
-        ref={trackRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={(e) => finishDrag(e, true)}
-        onPointerCancel={(e) => finishDrag(e, false)}
-        onContextMenu={(e) => e.preventDefault()}
-        className="relative grid items-center touch-none cursor-grab active:cursor-grabbing"
-        style={{
-          gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
-          touchAction: 'none',
-          userSelect: 'none',
-          WebkitUserSelect: 'none',
-          WebkitTouchCallout: 'none',
-        }}
+        className="relative grid items-center"
+        style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
       >
         <motion.span
           aria-hidden="true"
-          className="sb-glass-segment-thumb pointer-events-none absolute top-0 bottom-0 left-0 rounded-xl"
+          className="sb-glass-segment-thumb pointer-events-none absolute top-0 bottom-0 left-0 rounded-[8px]"
           style={{ width: `${100 / Math.max(1, options.length)}%` }}
-          animate={
-            dragging
-              ? {
-                  x: `${dragPct}%`,
-                  scaleX: settings.reduceMotion ? 1 : 1.04,
-                  scaleY: settings.reduceMotion ? 1 : 1.03,
-                }
-              : {
-                  x: `${activeIndex * 100}%`,
-                  scaleX: 1,
-                  scaleY: 1,
-                }
-          }
+          initial={false}
+          animate={{ x: `${activeIndex * 100}%` }}
           transition={
-            dragging
-              ? { type: 'spring', stiffness: 760, damping: 44, mass: 0.4 }
-              : settings.reduceMotion
-                ? { duration: 0 }
-                : { type: 'spring', stiffness: 460, damping: 32, mass: 0.7 }
+            settings.reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 40, mass: 0.8 }
           }
         />
 
         {options.map((opt, idx) => {
-          const highlighted = visualIdx === idx;
+          const selected = value === opt.id;
+          const showBadge = opt.badge !== undefined && opt.badge > 0;
           return (
             <button
               key={opt.id}
               type="button"
               role="tab"
-              aria-selected={value === opt.id}
+              aria-selected={selected}
+              onClick={() => select(opt.id)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  hapticLight();
-                  onChange(opt.id);
-                } else if (e.key === 'ArrowRight') {
+                if (e.key === 'ArrowRight') {
                   e.preventDefault();
                   const next = options[(idx + 1) % options.length];
-                  if (next) {
-                    hapticSelection();
-                    onChange(next.id);
-                  }
+                  if (next) select(next.id);
                 } else if (e.key === 'ArrowLeft') {
                   e.preventDefault();
                   const prev = options[(idx - 1 + options.length) % options.length];
-                  if (prev) {
-                    hapticSelection();
-                    onChange(prev.id);
-                  }
+                  if (prev) select(prev.id);
                 }
               }}
-              className="relative z-10 min-h-[44px] px-2 rounded-xl font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              className="relative z-10 min-h-[36px] px-2 rounded-[8px] flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
               style={{
-                color: highlighted
-                  ? isHC
-                    ? '#FFFFFF'
-                    : theme.inkPrimary
-                  : theme.inkSecondary,
-                fontSize: `${scaled(13)}px`,
+                color: selected ? (isHC ? '#FFFFFF' : theme.inkPrimary) : isHC ? '#000000' : theme.inkPrimary,
+                fontWeight: selected ? 600 : 500,
+                fontSize: `${Math.min(scaled(13), 16)}px`,
               }}
             >
               <span className="truncate">{opt.label}</span>
-              {opt.badge !== undefined && (
+              {showBadge && (
                 <span
-                  className="px-1.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums"
+                  className="min-w-[18px] h-[18px] px-1 rounded-full inline-flex items-center justify-center text-[11px] font-semibold tabular-nums"
                   style={{
-                    backgroundColor: highlighted
-                      ? isHC
-                        ? 'rgba(255,255,255,0.22)'
-                        : theme.brandPrimarySoft
-                      : 'transparent',
-                    color: highlighted
-                      ? isHC
-                        ? '#FFFFFF'
-                        : theme.brandPrimary
-                      : theme.inkSecondary,
+                    backgroundColor: selected ? (isHC ? '#FFFFFF' : theme.brandPrimary) : 'var(--sb-control-fill)',
+                    color: selected ? (isHC ? '#0B4642' : theme.brandPrimaryInk) : theme.inkSecondary,
                   }}
                 >
                   {opt.badge}

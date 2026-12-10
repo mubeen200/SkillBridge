@@ -1,11 +1,22 @@
-import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { messagesApi, notificationsApi, sessionsApi } from '../api/endpoints';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import {
+  IonApp,
+  IonContent,
+  IonPage,
+  IonRouterOutlet,
+  IonTabBar,
+  IonTabButton,
+  IonTabs,
+} from '@ionic/react';
+import { IonReactRouter } from '@ionic/react-router';
+import { Route, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { AnimatePresence } from 'motion/react';
+import { CalendarDays, Compass, LogIn, MessageCircle, UserRound } from 'lucide-react';
+import { sessionsApi, skillsApi } from '../api/endpoints';
 import { DeferredSkeleton, type PageSkeletonVariant } from '../components/PageSkeletons';
-import { BottomTabBar, type MainTab } from '../components/Primitives';
+import { AppButton, AppText, Avatar, EmptyState, Portal, TopBar, type MainTab } from '../components/Primitives';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
 import {
   ForgotPasswordScreen,
   OnboardingScreen,
@@ -22,15 +33,25 @@ import {
   MentorProfileScreen,
   OfferSkillScreen,
   SkillDetailScreen,
-  type ExploreFiltersState,
 } from '../screens/explore/ExploreScreens';
 import type { CircleViewTab } from '../screens/explore/CommunityCirclesScreen';
 import type { NotificationItem, SessionItem, SkillListing } from '../types/api';
+import {
+  SHARED_SUBROUTES,
+  ShellProvider,
+  TAB_IDS,
+  scrollActiveTabToTop,
+  stashEntity,
+  tabFromPath,
+  tabRoot,
+  useHandedOffEntity,
+  useNav,
+  useRequireAuth,
+  useShell,
+} from './shell';
 
 const CommunityCirclesScreen = lazy(() =>
-  import('../screens/explore/CommunityCirclesScreen').then((m) => ({
-    default: m.CommunityCirclesScreen,
-  })),
+  import('../screens/explore/CommunityCirclesScreen').then((m) => ({ default: m.CommunityCirclesScreen })),
 );
 const ChatThreadScreen = lazy(() =>
   import('../screens/messages/MessageScreens').then((m) => ({ default: m.ChatThreadScreen })),
@@ -42,9 +63,7 @@ const NotificationsScreen = lazy(() =>
   import('../screens/messages/MessageScreens').then((m) => ({ default: m.NotificationsScreen })),
 );
 const AccessibilitySettingsScreen = lazy(() =>
-  import('../screens/profile/ProfileScreens').then((m) => ({
-    default: m.AccessibilitySettingsScreen,
-  })),
+  import('../screens/profile/ProfileScreens').then((m) => ({ default: m.AccessibilitySettingsScreen })),
 );
 const EditProfileScreen = lazy(() =>
   import('../screens/profile/ProfileScreens').then((m) => ({ default: m.EditProfileScreen })),
@@ -68,739 +87,776 @@ const MySessionsScreen = lazy(() =>
   import('../screens/sessions/SessionScreens').then((m) => ({ default: m.MySessionsScreen })),
 );
 const RequestSentConfirmationScreen = lazy(() =>
-  import('../screens/sessions/SessionScreens').then((m) => ({
-    default: m.RequestSentConfirmationScreen,
-  })),
+  import('../screens/sessions/SessionScreens').then((m) => ({ default: m.RequestSentConfirmationScreen })),
 );
 const RequestSessionScreen = lazy(() =>
   import('../screens/sessions/SessionScreens').then((m) => ({ default: m.RequestSessionScreen })),
 );
 const RescheduleSessionScreen = lazy(() =>
-  import('../screens/sessions/SessionScreens').then((m) => ({
-    default: m.RescheduleSessionScreen,
-  })),
+  import('../screens/sessions/SessionScreens').then((m) => ({ default: m.RescheduleSessionScreen })),
 );
 const SessionDetailScreen = lazy(() =>
   import('../screens/sessions/SessionScreens').then((m) => ({ default: m.SessionDetailScreen })),
 );
 
-type ScreenRoute =
-  | { name: 'Splash' }
-  | { name: 'Welcome' }
-  | { name: 'SignIn' }
-  | { name: 'SignUp' }
-  | { name: 'ForgotPassword' }
-  | { name: 'Onboarding'; step: 1 | 2 }
-  | { name: 'Tabs'; tab: MainTab; sessionSubTab?: 'PENDING' | 'UPCOMING' | 'COMPLETED' }
-  | { name: 'Search'; initialQuery: string }
-  | { name: 'SkillDetail'; skillId: string }
-  | { name: 'MentorProfile'; mentorId: string }
-  | { name: 'CommunityRequests' }
-  | { name: 'CommunityCircles'; initialTab?: CircleViewTab }
-  | { name: 'OfferSkill' }
-  | { name: 'RequestSession'; skill: SkillListing; isSwap: boolean }
-  | { name: 'RequestConfirmation'; session: SessionItem }
-  | { name: 'SessionDetail'; sessionId: string }
-  | { name: 'RescheduleSession'; session: SessionItem }
-  | { name: 'LeaveReview'; session: SessionItem }
-  | { name: 'ChatThread'; otherUserId: string }
-  | { name: 'Notifications' }
-  | { name: 'SavedSkills' }
-  | { name: 'EditProfile' }
-  | { name: 'AccessibilitySettings' }
-  | { name: 'SafetyCenter'; targetUserId?: string; targetUserName?: string }
-  | { name: 'SkillCredits' };
+/* ───────────────────────────── Page chrome ───────────────────────────── */
 
-const DEFAULT_FILTERS: ExploreFiltersState = {
-  search: '',
-  category: 'All',
-  mode: '',
-  level: '',
-  language: '',
-  accessibilityTag: '',
+/** Every routed screen is an Ionic page: native push/pop transitions + edge swipe-back. */
+function Page({
+  skeleton = 'form',
+  scroll = true,
+  children,
+}: {
+  skeleton?: PageSkeletonVariant;
+  scroll?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <IonPage>
+      <IonContent scrollY={scroll} scrollEvents={false}>
+        <Suspense fallback={<DeferredSkeleton variant={skeleton} />}>
+          <div className="min-h-full flex flex-col">{children}</div>
+        </Suspense>
+      </IonContent>
+    </IonPage>
+  );
+}
+
+function LoadError({ message }: { message: string }) {
+  const nav = useNav();
+  return (
+    <div className="min-h-screen flex flex-col">
+      <TopBar title="" onBack={() => nav.back()} />
+      <EmptyState title="Something went wrong" description={message} actionLabel="Go back" onAction={() => nav.back()} />
+    </div>
+  );
+}
+
+/** Shown on tabs that need an account when browsing as a guest (Airbnb "Trips" pattern). */
+function SignedOutTab({ title, description, icon }: { title: string; description: string; icon: React.ReactNode }) {
+  const nav = useNav();
+  const { theme } = useAccessibility();
+  return (
+    <div className="min-h-screen flex flex-col">
+      <TopBar title={title} />
+      <div className="flex-1 flex flex-col items-center justify-center text-center gap-4 px-8 pb-24">
+        <div
+          className="w-16 h-16 rounded-full flex items-center justify-center"
+          style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}
+          aria-hidden="true"
+        >
+          {icon}
+        </div>
+        <div className="flex flex-col gap-1.5 max-w-xs">
+          <AppText variant="sectionHeader" as="h2">
+            {description}
+          </AppText>
+          <AppText variant="body" muted>
+            Sign in to swap skills, message mentors and keep track of your sessions.
+          </AppText>
+        </div>
+        <div className="flex flex-col items-stretch gap-2 w-full max-w-xs">
+          <AppButton size="lg" fullWidth onClick={() => nav.push('/signin')}>
+            Sign In
+          </AppButton>
+          <AppButton variant="ghost" fullWidth onClick={() => nav.push('/signup')}>
+            Create an account
+          </AppButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────────────── Shared callbacks ───────────────────────────── */
+
+function useActions() {
+  const nav = useNav();
+  const requireAuth = useRequireAuth();
+  return {
+    nav,
+    requireAuth,
+    openSkill: (skill: Pick<SkillListing, 'id'> & Partial<SkillListing>) => {
+      if (skill.title) stashEntity(`skill:${skill.id}`, skill);
+      nav.push(`/skill/${skill.id}`);
+    },
+    openChat: (otherUserId: string, reason = 'Sign in to send messages') =>
+      requireAuth(() => nav.push(`/chat/${otherUserId}`), reason),
+    openSession: (sessionId: string) => nav.pushShared(`session/${sessionId}`),
+    openSafety: (targetUserId?: string, targetUserName?: string) => {
+      const q = new URLSearchParams();
+      if (targetUserId) q.set('user', targetUserId);
+      if (targetUserName) q.set('name', targetUserName);
+      const qs = q.toString();
+      nav.pushShared(`safety${qs ? `?${qs}` : ''}`);
+    },
+  };
+}
+
+/* ───────────────────────────── Route screens ───────────────────────────── */
+
+function WelcomeRoute() {
+  const nav = useNav();
+  return (
+    <Page skeleton="form">
+      <WelcomeShowcaseScreen
+        onExploreAsGuest={() => nav.root(tabRoot('explore'))}
+        onSignIn={() => nav.push('/signin')}
+        onCreateAccount={() => nav.push('/signup')}
+        onOpenAccessibility={() => nav.push('/accessibility')}
+      />
+    </Page>
+  );
+}
+
+function SignInRoute() {
+  const nav = useNav();
+  return (
+    <Page skeleton="form">
+      <SignInScreen
+        onBack={() => nav.back('/welcome')}
+        onSuccess={() => nav.root(tabRoot('explore'))}
+        onGoSignUp={() => nav.push('/signup')}
+        onGoForgot={() => nav.push('/forgot')}
+        onOpenAccessibility={() => nav.push('/accessibility')}
+      />
+    </Page>
+  );
+}
+
+function SignUpRoute() {
+  const nav = useNav();
+  return (
+    <Page skeleton="form">
+      <SignUpScreen onBack={() => nav.back('/welcome')} onSuccess={() => nav.root('/onboarding')} />
+    </Page>
+  );
+}
+
+function ForgotRoute() {
+  const nav = useNav();
+  return (
+    <Page skeleton="form">
+      <ForgotPasswordScreen onBack={() => nav.back('/signin')} />
+    </Page>
+  );
+}
+
+function OnboardingRoute() {
+  const nav = useNav();
+  const [step, setStep] = useState<1 | 2>(1);
+  return (
+    <Page skeleton="form">
+      <OnboardingScreen step={step} onStepChange={setStep} onComplete={() => nav.root(tabRoot('explore'))} />
+    </Page>
+  );
+}
+
+function ExploreRoute() {
+  const { filters, setFilters, unreadNotifications } = useShell();
+  const { nav, requireAuth, openSkill } = useActions();
+  const [filterOpen, setFilterOpen] = useState(false);
+  return (
+    <Page skeleton="explore">
+      <ExploreHomeScreen
+        filters={filters}
+        onChangeFilters={setFilters}
+        onOpenFilterModal={() => setFilterOpen(true)}
+        onOpenSearch={() => nav.pushShared('search')}
+        onSelectSkill={openSkill}
+        onOpenCommunityRequests={() => nav.pushShared('requests')}
+        onOpenCommunityCircles={(tab) => nav.pushShared(`circles${tab ? `?tab=${tab}` : ''}`)}
+        onOpenOfferSkill={() => requireAuth(() => nav.push('/offer'), 'Sign in to offer a skill')}
+        onOpenNotifications={() =>
+          requireAuth(() => nav.pushShared('notifications'), 'Sign in to view notifications')
+        }
+        onRequireAuth={(reason) => requireAuth(() => undefined, reason)}
+        unreadNotifications={unreadNotifications}
+      />
+      <Portal>
+        <AnimatePresence>
+          {filterOpen && (
+            <ExploreFilterModal filters={filters} onApply={setFilters} onClose={() => setFilterOpen(false)} />
+          )}
+        </AnimatePresence>
+      </Portal>
+    </Page>
+  );
+}
+
+function SessionsRoute() {
+  const { isAuthenticated } = useAuth();
+  const { refreshBadges } = useShell();
+  const { openSession, nav } = useActions();
+  const [params] = useSearchParams();
+  const sub = params.get('sub') as 'PENDING' | 'UPCOMING' | 'COMPLETED' | null;
+  if (!isAuthenticated) {
+    return (
+      <Page>
+        <SignedOutTab title="Sessions" description="Your swaps live here" icon={<CalendarDays size={28} />} />
+      </Page>
+    );
+  }
+  return (
+    <Page skeleton="sessions">
+      <MySessionsScreen
+        key={sub ?? 'default'}
+        initialTab={sub ?? 'UPCOMING'}
+        onOpenSession={openSession}
+        onOpenExplore={() => nav.root(tabRoot('explore'))}
+        onLeaveReview={(session) => {
+          stashEntity(`session:${session.id}`, session);
+          nav.push(`/session/${session.id}/review`);
+        }}
+        onSessionMutated={() => void refreshBadges()}
+      />
+    </Page>
+  );
+}
+
+function MessagesRoute() {
+  const { isAuthenticated } = useAuth();
+  const { openChat, nav } = useActions();
+  if (!isAuthenticated) {
+    return (
+      <Page>
+        <SignedOutTab title="Messages" description="Chat with your swap partners" icon={<MessageCircle size={28} />} />
+      </Page>
+    );
+  }
+  return (
+    <Page skeleton="inbox">
+      <MessagesInboxScreen onOpenThread={(id) => openChat(id)} onExplore={() => nav.root(tabRoot('explore'))} />
+    </Page>
+  );
+}
+
+function ProfileRoute() {
+  const { isAuthenticated, logout } = useAuth();
+  const { nav } = useActions();
+  if (!isAuthenticated) {
+    return (
+      <Page>
+        <SignedOutTab title="Profile" description="Teach what you know" icon={<LogIn size={28} />} />
+      </Page>
+    );
+  }
+  return (
+    <Page skeleton="profile">
+      <MyProfileScreen
+        onOpenOfferSkill={() => nav.push('/offer')}
+        onOpenEditProfile={() => nav.pushShared('edit-profile')}
+        onOpenSavedSkills={() => nav.pushShared('saved')}
+        onOpenCommunityCircles={() => nav.pushShared('circles?tab=joined')}
+        onOpenCredits={() => nav.pushShared('credits')}
+        onOpenAccessibility={() => nav.pushShared('accessibility')}
+        onOpenNotifications={() => nav.pushShared('notifications')}
+        onOpenSafety={() => nav.pushShared('safety')}
+        onSignOut={() => {
+          logout();
+          nav.root('/welcome');
+        }}
+      />
+    </Page>
+  );
+}
+
+function SearchRoute() {
+  const { filters } = useShell();
+  const { nav, openSkill } = useActions();
+  return (
+    <Page skeleton="saved">
+      <ActiveSearchScreen
+        initialQuery={filters.search}
+        onBack={() => nav.back()}
+        onSelectSkill={openSkill}
+        onOpenCommunityRequests={() => nav.pushShared('requests')}
+      />
+    </Page>
+  );
+}
+
+function CommunityRequestsRoute() {
+  const { nav, openChat, requireAuth } = useActions();
+  return (
+    <Page skeleton="saved">
+      <CommunityRequestsScreen
+        onBack={() => nav.back()}
+        onOpenChat={(id) => openChat(id, 'Sign in to message community members')}
+        onRequireAuth={(reason) => requireAuth(() => undefined, reason)}
+      />
+    </Page>
+  );
+}
+
+function CirclesRoute() {
+  const { nav, openChat, requireAuth } = useActions();
+  const [params] = useSearchParams();
+  const initialTab = (params.get('tab') as CircleViewTab | null) ?? 'all';
+  return (
+    <Page skeleton="circles">
+      <CommunityCirclesScreen
+        initialTab={initialTab}
+        onBack={() => nav.back()}
+        onOpenChat={(id) => openChat(id, 'Sign in to message circle hosts')}
+        onRequireAuth={(reason) => requireAuth(() => undefined, reason)}
+      />
+    </Page>
+  );
+}
+
+function NotificationsRoute() {
+  const { setUnreadNotifications } = useShell();
+  const { nav, openSession } = useActions();
+  const handleNavigate = (item: NotificationItem) => {
+    if (item.targetRoute === 'session' && item.targetId) {
+      openSession(item.targetId);
+    } else if (item.targetRoute === 'messages' && item.targetId) {
+      nav.push(`/chat/${item.targetId}`);
+    } else if (item.targetRoute === 'credits') {
+      nav.pushShared('credits');
+    } else {
+      nav.root(tabRoot('sessions'));
+    }
+  };
+  return (
+    <Page skeleton="notifications">
+      <NotificationsScreen
+        onBack={() => nav.back()}
+        onNavigateFromNotification={handleNavigate}
+        onCountChanged={setUnreadNotifications}
+      />
+    </Page>
+  );
+}
+
+function SessionDetailRoute() {
+  const { sessionId = '' } = useParams();
+  const { refreshBadges } = useShell();
+  const { refreshMe } = useAuth();
+  const { nav, openChat } = useActions();
+  return (
+    <Page skeleton="sessionDetail">
+      <SessionDetailScreen
+        sessionId={sessionId}
+        onBack={() => nav.back()}
+        onOpenChat={(id) => openChat(id)}
+        onOpenReschedule={(session) => {
+          stashEntity(`session:${session.id}`, session);
+          nav.push(`/session/${session.id}/reschedule`);
+        }}
+        onLeaveReview={(session) => {
+          stashEntity(`session:${session.id}`, session);
+          nav.push(`/session/${session.id}/review`);
+        }}
+        onSessionMutated={() => {
+          void refreshBadges();
+          void refreshMe();
+        }}
+      />
+    </Page>
+  );
+}
+
+function SavedRoute() {
+  const { nav, openSkill } = useActions();
+  return (
+    <Page skeleton="saved">
+      <SavedSkillsScreen onBack={() => nav.back()} onSelectSkill={openSkill} onExplore={() => nav.root(tabRoot('explore'))} />
+    </Page>
+  );
+}
+
+function EditProfileRoute() {
+  const { nav } = useActions();
+  return (
+    <Page skeleton="profile">
+      <EditProfileScreen onBack={() => nav.back()} onOpenOfferSkill={() => nav.push('/offer')} />
+    </Page>
+  );
+}
+
+function AccessibilityRoute() {
+  const { nav } = useActions();
+  return (
+    <Page skeleton="profile">
+      <AccessibilitySettingsScreen onBack={() => nav.back()} />
+    </Page>
+  );
+}
+
+function SafetyRoute() {
+  const { nav } = useActions();
+  const [params] = useSearchParams();
+  return (
+    <Page skeleton="profile">
+      <SafetyCenterScreen
+        targetUserId={params.get('user') ?? undefined}
+        targetUserName={params.get('name') ?? undefined}
+        onBack={() => nav.back()}
+      />
+    </Page>
+  );
+}
+
+function CreditsRoute() {
+  const { nav } = useActions();
+  return (
+    <Page skeleton="credits">
+      <SkillCreditsScreen onBack={() => nav.back()} />
+    </Page>
+  );
+}
+
+function SkillDetailRoute() {
+  const { skillId = '' } = useParams();
+  const { nav, requireAuth } = useActions();
+  return (
+    <Page skeleton="skillDetail">
+      <SkillDetailScreen
+        skillId={skillId}
+        onBack={() => nav.back(tabRoot('explore'))}
+        onOpenMentor={(mentorId) => nav.push(`/mentor/${mentorId}`)}
+        onRequestSession={(skill, isSwap) =>
+          requireAuth(() => {
+            stashEntity(`skill:${skill.id}`, skill);
+            nav.push(`/skill/${skill.id}/request${isSwap ? '?swap=1' : ''}`);
+          }, 'Sign in to book sessions or propose a skill swap')
+        }
+      />
+    </Page>
+  );
+}
+
+function MentorRoute() {
+  const { mentorId = '' } = useParams();
+  const { nav, openSkill, openChat, openSafety, requireAuth } = useActions();
+  return (
+    <Page skeleton="mentorProfile">
+      <MentorProfileScreen
+        mentorId={mentorId}
+        onBack={() => nav.back()}
+        onSelectSkill={openSkill}
+        onMessageMentor={(id) => openChat(id, 'Sign in to message mentors')}
+        onReportMentor={(id, name) => requireAuth(() => openSafety(id, name), 'Sign in to submit a safety report')}
+      />
+    </Page>
+  );
+}
+
+function RequestSessionRoute() {
+  const { skillId = '' } = useParams();
+  const [params] = useSearchParams();
+  const { nav } = useActions();
+  const { refreshBadges } = useShell();
+  const { data: skill, error } = useHandedOffEntity<SkillListing>(`skill:${skillId}`, () =>
+    skillsApi.getById(skillId),
+  );
+  if (error) return <Page><LoadError message={error} /></Page>;
+  return (
+    <Page skeleton="form">
+      {skill ? (
+        <RequestSessionScreen
+          skill={skill}
+          initialIsSwap={params.get('swap') === '1'}
+          onBack={() => nav.back(`/skill/${skillId}`)}
+          onSubmitted={(session) => {
+            void refreshBadges();
+            stashEntity(`session:${session.id}`, session);
+            nav.replace(`/request-sent/${session.id}`);
+          }}
+        />
+      ) : (
+        <DeferredSkeleton variant="form" />
+      )}
+    </Page>
+  );
+}
+
+function RequestSentRoute() {
+  const { sessionId = '' } = useParams();
+  const { nav } = useActions();
+  const { data: session, error } = useHandedOffEntity<SessionItem>(`session:${sessionId}`, () =>
+    sessionsApi.getById(sessionId),
+  );
+  if (error) return <Page><LoadError message={error} /></Page>;
+  return (
+    <Page skeleton="form">
+      {session ? (
+        <RequestSentConfirmationScreen
+          session={session}
+          onViewSessions={() => nav.root(`${tabRoot('sessions')}?sub=PENDING`)}
+          onBackToExplore={() => nav.root(tabRoot('explore'))}
+        />
+      ) : (
+        <DeferredSkeleton variant="form" />
+      )}
+    </Page>
+  );
+}
+
+function RescheduleRoute() {
+  const { sessionId = '' } = useParams();
+  const { nav } = useActions();
+  const { data: session, error } = useHandedOffEntity<SessionItem>(`session:${sessionId}`, () =>
+    sessionsApi.getById(sessionId),
+  );
+  if (error) return <Page><LoadError message={error} /></Page>;
+  return (
+    <Page skeleton="form">
+      {session ? (
+        <RescheduleSessionScreen session={session} onBack={() => nav.back()} onUpdated={() => nav.back()} />
+      ) : (
+        <DeferredSkeleton variant="form" />
+      )}
+    </Page>
+  );
+}
+
+function ReviewRoute() {
+  const { sessionId = '' } = useParams();
+  const { nav } = useActions();
+  const { refreshBadges } = useShell();
+  const { data: session, error } = useHandedOffEntity<SessionItem>(`session:${sessionId}`, () =>
+    sessionsApi.getById(sessionId),
+  );
+  if (error) return <Page><LoadError message={error} /></Page>;
+  return (
+    <Page skeleton="form">
+      {session ? (
+        <LeaveReviewScreen
+          session={session}
+          onBack={() => nav.back()}
+          onSubmitted={() => {
+            void refreshBadges();
+            nav.root(`${tabRoot('sessions')}?sub=COMPLETED`);
+          }}
+        />
+      ) : (
+        <DeferredSkeleton variant="form" />
+      )}
+    </Page>
+  );
+}
+
+function ChatRoute() {
+  const { userId = '' } = useParams();
+  const { nav, openSafety } = useActions();
+  const { refreshBadges } = useShell();
+  return (
+    <Page skeleton="chat" scroll={false}>
+      <ChatThreadScreen
+        otherUserId={userId}
+        onBack={() => nav.back(tabRoot('messages'))}
+        onOpenSession={(id) => nav.push(`/session/${id}`)}
+        onReportUser={(id, name) => openSafety(id, name)}
+        onReadMessages={refreshBadges}
+      />
+    </Page>
+  );
+}
+
+function OfferSkillRoute() {
+  const { nav } = useActions();
+  return (
+    <Page skeleton="form">
+      <OfferSkillScreen onBack={() => nav.back()} onCreated={(created) => nav.replace(`/skill/${created.id}`)} />
+    </Page>
+  );
+}
+
+/* ───────────────────────────── Shared sub-pages ───────────────────────────── */
+
+const SHARED_ELEMENTS: Record<(typeof SHARED_SUBROUTES)[number], React.ReactElement> = {
+  search: <SearchRoute />,
+  requests: <CommunityRequestsRoute />,
+  circles: <CirclesRoute />,
+  notifications: <NotificationsRoute />,
+  'session/:sessionId': <SessionDetailRoute />,
+  saved: <SavedRoute />,
+  'edit-profile': <EditProfileRoute />,
+  accessibility: <AccessibilityRoute />,
+  safety: <SafetyRoute />,
+  credits: <CreditsRoute />,
 };
 
-export function RootNavigator() {
-  const { user, isAuthenticated, authReady, login, logout, refreshMe } = useAuth();
-  const { settings } = useAccessibility();
-  const { showToast } = useToast();
-  const [stack, setStack] = useState<ScreenRoute[]>([{ name: 'Splash' }]);
-  const [navDir, setNavDir] = useState<'push' | 'pop' | 'tab'>('tab');
-  const [filters, setFilters] = useState<ExploreFiltersState>(DEFAULT_FILTERS);
-  const [filterModalOpen, setFilterModalOpen] = useState(false);
+/* ───────────────────────────── Tab shell ───────────────────────────── */
 
-  const [unreadNotifications, setUnreadNotifications] = useState(0);
-  const [unreadMessages, setUnreadMessages] = useState(0);
-  const [pendingSessions, setPendingSessions] = useState(0);
-  const [splashElapsed, setSplashElapsed] = useState(false);
-  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const autostartAttemptedRef = useRef(false);
+const TAB_META: Record<MainTab, { label: string; Icon: typeof Compass }> = {
+  explore: { label: 'Explore', Icon: Compass },
+  sessions: { label: 'Sessions', Icon: CalendarDays },
+  messages: { label: 'Messages', Icon: MessageCircle },
+  profile: { label: 'Profile', Icon: UserRound },
+};
 
-  const current = stack[stack.length - 1];
+function TabsShell() {
+  const location = useLocation();
+  const { user } = useAuth();
+  const { settings, scaled } = useAccessibility();
+  const { unreadMessages, pendingSessions, refreshBadges } = useShell();
+  const activeTab = tabFromPath(location.pathname);
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [current]);
+  const badgeFor = (tab: MainTab) =>
+    tab === 'messages' ? unreadMessages : tab === 'sessions' ? pendingSessions : 0;
 
-  // Sync browser / Android back button with in-app navigation stack
-  useEffect(() => {
-    const handlePopState = () => {
-      setNavDir('pop');
-      setStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
-    };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  return (
+    <IonTabs className="sb-tabs" onIonTabsDidChange={() => void refreshBadges()}>
+      <IonRouterOutlet animated={!settings.reduceMotion}>
+        <Route path="/tabs/explore" element={<ExploreRoute />} />
+        <Route path="/tabs/sessions" element={<SessionsRoute />} />
+        <Route path="/tabs/messages" element={<MessagesRoute />} />
+        <Route path="/tabs/profile" element={<ProfileRoute />} />
+        {TAB_IDS.flatMap((tab) =>
+          SHARED_SUBROUTES.map((sub) => (
+            <Route key={`${tab}-${sub}`} path={`/tabs/${tab}/${sub}`} element={SHARED_ELEMENTS[sub]} />
+          )),
+        )}
+      </IonRouterOutlet>
 
-  const handleScrollToTop = useCallback(() => {
-    const behavior: ScrollBehavior = settings.reduceMotion ? 'auto' : 'smooth';
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollTo({ top: 0, behavior });
-    } else {
-      window.scrollTo({ top: 0, behavior });
-    }
-  }, [settings.reduceMotion]);
-
-  const glassScrollRafRef = useRef<number | null>(null);
-  const handleShellScroll = useCallback(
-    (e: React.UIEvent<HTMLDivElement>) => {
-      if (settings.reduceMotion) return;
-      const top = e.currentTarget.scrollTop;
-      if (glassScrollRafRef.current !== null) return;
-      glassScrollRafRef.current = window.requestAnimationFrame(() => {
-        glassScrollRafRef.current = null;
-        // Oscillate caustic sheen smoothly across the glass bar as cards glide behind it
-        const shift = Math.sin(top / 95) * 42;
-        document.documentElement.style.setProperty('--sb-glass-scroll', `${shift.toFixed(1)}px`);
-      });
-    },
-    [settings.reduceMotion],
+      <IonTabBar slot="bottom" className="sb-tabbar">
+        {TAB_IDS.map((tab) => {
+          const { label, Icon } = TAB_META[tab];
+          const badge = badgeFor(tab);
+          const selected = activeTab === tab;
+          return (
+            <IonTabButton
+              key={tab}
+              tab={tab}
+              href={tabRoot(tab)}
+              aria-label={badge > 0 ? `${label}, ${badge} new` : label}
+              onClick={() => {
+                if (selected && location.pathname === tabRoot(tab)) {
+                  scrollActiveTabToTop(!settings.reduceMotion);
+                }
+              }}
+            >
+              <span className="relative flex items-center justify-center h-7" aria-hidden="true">
+                {tab === 'profile' && user ? (
+                  <span
+                    className="rounded-full"
+                    style={{
+                      boxShadow: selected ? '0 0 0 2px var(--sb-brand-primary)' : '0 0 0 1px var(--sb-separator)',
+                    }}
+                  >
+                    <Avatar src={user.avatarUrl} name={user.fullName} size={26} />
+                  </span>
+                ) : (
+                  <Icon size={25} strokeWidth={selected ? 2.3 : 1.9} />
+                )}
+                {badge > 0 && (
+                  <span
+                    className="absolute -top-1 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums"
+                    style={{
+                      backgroundColor: settings.highContrast ? '#000000' : '#E5484D',
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    {badge > 99 ? '99+' : badge}
+                  </span>
+                )}
+              </span>
+              <span
+                className="mt-0.5 leading-none"
+                style={{
+                  // Tab labels do not grow with text size (iOS shows a large-content viewer instead)
+                  fontSize: `${Math.min(scaled(11), 12)}px`,
+                  fontWeight: selected ? 600 : 500,
+                }}
+              >
+                {label}
+              </span>
+            </IonTabButton>
+          );
+        })}
+      </IonTabBar>
+    </IonTabs>
   );
+}
 
-  const push = useCallback((route: ScreenRoute) => {
-    setNavDir('push');
-    setStack((prev) => [...prev, route]);
-    try {
-      window.history.pushState({ sbRoute: route.name }, '');
-    } catch {
-      // Ignore history API restrictions in embedded webviews
-    }
-  }, []);
+/* ───────────────────────────── Boot ───────────────────────────── */
 
-  const replace = useCallback((route: ScreenRoute) => {
-    setNavDir('tab');
-    setStack((prev) => [...prev.slice(0, -1), route]);
-  }, []);
+const AUTH_PATHS = ['/welcome', '/signin', '/signup', '/forgot'];
 
-  const resetTo = useCallback((route: ScreenRoute) => {
-    setNavDir('tab');
-    setStack([route]);
-  }, []);
+/** Decides the first URL once auth state is known, before the router mounts. */
+function resolveInitialUrl(isAuthenticated: boolean): string {
+  const { pathname, search } = window.location;
+  const params = new URLSearchParams(search);
+  const deepSkill = params.get('skill');
+  if (deepSkill) return `/skill/${encodeURIComponent(deepSkill)}`;
+  if (pathname === '/' || pathname === '' || pathname === '/tabs' || pathname === '/tabs/') {
+    return isAuthenticated ? tabRoot('explore') : '/welcome';
+  }
+  if (isAuthenticated && AUTH_PATHS.includes(pathname)) return tabRoot('explore');
+  return pathname + search;
+}
 
-  const pop = useCallback(() => {
-    setNavDir('pop');
-    setStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
-  }, []);
+export function RootNavigator() {
+  const { isAuthenticated, authReady, login } = useAuth();
+  const { settings } = useAccessibility();
+  const [splashElapsed, setSplashElapsed] = useState(false);
+  const [booted, setBooted] = useState(false);
+  const autostartRef = useRef(false);
 
-  const refreshBadges = useCallback(async () => {
-    if (!isAuthenticated) return;
-    try {
-      const [notifs, inbox, pending] = await Promise.all([
-        notificationsApi.list(),
-        messagesApi.getInbox(),
-        sessionsApi.list('PENDING'),
-      ]);
-      setUnreadNotifications(notifs.unreadCount);
-      setUnreadMessages(inbox.reduce((sum, c) => sum + c.unreadCount, 0));
-      setPendingSessions(pending.length);
-    } catch {
-      // Offline or transient error — keep last badge counts
-    }
-  }, [isAuthenticated]);
-
+  // ?autostart=1 signs in the demo account for quick verification
   useEffect(() => {
-    if (isAuthenticated) {
-      void refreshBadges();
-    } else {
-      setUnreadNotifications(0);
-      setUnreadMessages(0);
-      setPendingSessions(0);
-    }
-  }, [isAuthenticated, refreshBadges]);
-
-  // Support ?autostart=1 for rapid demo/verification (runs once per page load so Sign Out works)
-  useEffect(() => {
-    if (autostartAttemptedRef.current) return;
+    if (autostartRef.current || !authReady) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('autostart') === '1' && !isAuthenticated) {
-      autostartAttemptedRef.current = true;
-      login('mubeen@skillbridge.app', 'SkillBridge123')
-        .then(() => resetTo({ name: 'Tabs', tab: 'explore' }))
-        .catch(() => resetTo({ name: 'SignIn' }));
+      autostartRef.current = true;
+      void login('mubeen@skillbridge.app', 'SkillBridge123').catch(() => undefined);
     }
-  }, [isAuthenticated, login, resetTo]);
+  }, [authReady, isAuthenticated, login]);
 
-  const requireAuth = (action: () => void, reason = 'Sign in to continue') => {
-    if (!isAuthenticated) {
-      showToast(reason, 'info');
-      push({ name: 'SignIn' });
-      return;
-    }
-    action();
-  };
-
-  const handleSelectTab = (tab: MainTab) => {
-    if (tab !== 'explore' && !isAuthenticated) {
-      showToast('Sign in to access your sessions, chats & profile', 'info');
-      push({ name: 'SignIn' });
-      return;
-    }
-    resetTo({ name: 'Tabs', tab });
-    void refreshBadges();
-  };
-
-  const handleNotificationNavigate = (item: NotificationItem) => {
-    if (item.targetRoute === 'session' && item.targetId) {
-      push({ name: 'SessionDetail', sessionId: item.targetId });
-    } else if (item.targetRoute === 'messages' && item.targetId) {
-      push({ name: 'ChatThread', otherUserId: item.targetId });
-    } else if (item.targetRoute === 'credits') {
-      push({ name: 'SkillCredits' });
-    } else {
-      resetTo({ name: 'Tabs', tab: 'sessions' });
-    }
-  };
-
-  const getRouteSkeletonVariant = (route: ScreenRoute): PageSkeletonVariant => {
-    switch (route.name) {
-      case 'Tabs':
-        if (route.tab === 'sessions') return 'sessions';
-        if (route.tab === 'messages') return 'inbox';
-        if (route.tab === 'profile') return 'profile';
-        return 'explore';
-      case 'SkillDetail':
-        return 'skillDetail';
-      case 'MentorProfile':
-        return 'mentorProfile';
-      case 'CommunityCircles':
-        return 'circles';
-      case 'SessionDetail':
-        return 'sessionDetail';
-      case 'ChatThread':
-        return 'chat';
-      case 'Notifications':
-        return 'notifications';
-      case 'SkillCredits':
-        return 'credits';
-      case 'SavedSkills':
-      case 'Search':
-      case 'CommunityRequests':
-        return 'saved';
-      case 'EditProfile':
-      case 'AccessibilitySettings':
-      case 'SafetyCenter':
-        return 'profile';
-      default:
-        return 'form';
-    }
-  };
-
-  const routeFallback = <DeferredSkeleton variant={getRouteSkeletonVariant(current)} />;
-
-  // Quietly warm lazy tab chunks after initial render so tab switches feel instant
   useEffect(() => {
+    if (booted || !splashElapsed || !authReady) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('autostart') === '1' && !isAuthenticated) return; // wait for demo login
+    const target = resolveInitialUrl(isAuthenticated);
+    window.history.replaceState(null, '', target);
+    setBooted(true);
+  }, [booted, splashElapsed, authReady, isAuthenticated]);
+
+  // Warm lazy chunks so the first push into each area is instant
+  useEffect(() => {
+    if (!booted) return;
     const timer = window.setTimeout(() => {
       void import('../screens/sessions/SessionScreens');
       void import('../screens/messages/MessageScreens');
       void import('../screens/profile/ProfileScreens');
       void import('../screens/explore/CommunityCirclesScreen');
-    }, 1200);
+    }, 800);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [booted]);
 
-  useEffect(() => {
-    if (current.name !== 'Splash' || !splashElapsed || !authReady) return;
-    const params = new URLSearchParams(window.location.search);
-    const deepSkillId = params.get('skill');
-    if (deepSkillId) {
-      setStack([{ name: 'Tabs', tab: 'explore' }, { name: 'SkillDetail', skillId: deepSkillId }]);
-      return;
-    }
-    if (isAuthenticated) {
-      resetTo({ name: 'Tabs', tab: 'explore' });
-    } else {
-      resetTo({ name: 'Welcome' });
-    }
-  }, [current.name, splashElapsed, authReady, isAuthenticated, resetTo]);
-
-  const renderAnimatedScreen = (key: string, node: React.ReactNode) => {
-    const wrapped = <Suspense fallback={routeFallback}>{node}</Suspense>;
-    if (settings.reduceMotion) {
-      return <div key={key} className="min-h-screen flex flex-col overflow-x-hidden">{wrapped}</div>;
-    }
-    const initialX = navDir === 'push' ? 18 : navDir === 'pop' ? -14 : 0;
-    const initialY = navDir === 'tab' ? 6 : 0;
-    return (
-      <div className="min-h-screen overflow-x-hidden">
-        <motion.div
-          key={key}
-          initial={{ opacity: 0, x: initialX, y: initialY }}
-          animate={{ opacity: 1, x: 0, y: 0 }}
-          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className="min-h-screen flex flex-col"
-        >
-          {wrapped}
-        </motion.div>
-      </div>
-    );
-  };
-
-  const inAppShell = isAuthenticated || stack.some((r) => r.name === 'Tabs');
-
-  const renderWithTabBar = (key: string, tab: MainTab, node: React.ReactNode) => {
-    if (!inAppShell) {
-      return renderAnimatedScreen(key, node);
-    }
-    const wrapped = <Suspense fallback={routeFallback}>{node}</Suspense>;
-    const content = settings.reduceMotion ? (
-      <div key={key} className="min-h-full flex flex-col">
-        {wrapped}
-      </div>
-    ) : (
-      <motion.div
-        key={key}
-        initial={{ opacity: 0, x: navDir === 'push' ? 18 : navDir === 'pop' ? -14 : 0 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        className="min-h-full flex flex-col"
-      >
-        {wrapped}
-      </motion.div>
-    );
-
-    return (
-      <div className="relative w-full flex flex-col overflow-hidden" style={{ height: '100dvh' }}>
-        <div
-          ref={scrollContainerRef}
-          onScroll={handleShellScroll}
-          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-28"
-          style={{ WebkitOverflowScrolling: 'touch' }}
-        >
-          {content}
-        </div>
-        <BottomTabBar
-          activeTab={tab}
-          onSelectTab={handleSelectTab}
-          onScrollToTop={handleScrollToTop}
-          unreadMessages={unreadMessages}
-          pendingSessions={pendingSessions}
-          userAvatar={user?.avatarUrl}
-          userName={user?.fullName}
-        />
-      </div>
-    );
-  };
-
-  if (current.name === 'Splash') {
+  if (!booted) {
     return <SplashScreen onFinished={() => setSplashElapsed(true)} />;
   }
 
-  if (current.name === 'Welcome') {
-    return renderAnimatedScreen(
-      'Welcome',
-      <WelcomeShowcaseScreen
-        onExploreAsGuest={() => resetTo({ name: 'Tabs', tab: 'explore' })}
-        onSignIn={() => push({ name: 'SignIn' })}
-        onCreateAccount={() => push({ name: 'SignUp' })}
-        onOpenAccessibility={() => push({ name: 'AccessibilitySettings' })}
-      />,
-    );
-  }
-
-  if (current.name === 'SignIn') {
-    return renderAnimatedScreen(
-      'SignIn',
-      <SignInScreen
-        onBack={stack.length > 1 ? pop : undefined}
-        onSuccess={() => resetTo({ name: 'Tabs', tab: 'explore' })}
-        onGoSignUp={() => push({ name: 'SignUp' })}
-        onGoForgot={() => push({ name: 'ForgotPassword' })}
-        onOpenAccessibility={() => push({ name: 'AccessibilitySettings' })}
-      />,
-    );
-  }
-
-  if (current.name === 'SignUp') {
-    return renderAnimatedScreen(
-      'SignUp',
-      <SignUpScreen
-        onBack={pop}
-        onSuccess={() => resetTo({ name: 'Onboarding', step: 1 })}
-      />,
-    );
-  }
-
-  if (current.name === 'ForgotPassword') {
-    return renderAnimatedScreen('ForgotPassword', <ForgotPasswordScreen onBack={pop} />);
-  }
-
-  if (current.name === 'Onboarding') {
-    return (
-      <OnboardingScreen
-        step={current.step}
-        onStepChange={(step) => replace({ name: 'Onboarding', step })}
-        onComplete={() => resetTo({ name: 'Tabs', tab: 'explore' })}
-      />
-    );
-  }
-
-  if (current.name === 'AccessibilitySettings') {
-    return renderWithTabBar(
-      'AccessibilitySettings',
-      'profile',
-      <AccessibilitySettingsScreen onBack={pop} />,
-    );
-  }
-
-  if (current.name === 'Search') {
-    return renderWithTabBar(
-      'Search',
-      'explore',
-      <ActiveSearchScreen
-        initialQuery={current.initialQuery}
-        onBack={pop}
-        onSelectSkill={(skill) => push({ name: 'SkillDetail', skillId: skill.id })}
-        onOpenCommunityRequests={() => push({ name: 'CommunityRequests' })}
-      />,
-    );
-  }
-
-  if (current.name === 'SkillDetail') {
-    return renderAnimatedScreen(
-      `SkillDetail-${current.skillId}`,
-      <SkillDetailScreen
-        skillId={current.skillId}
-        onBack={pop}
-        onOpenMentor={(mentorId) => push({ name: 'MentorProfile', mentorId })}
-        onRequestSession={(skill, isSwap) =>
-          requireAuth(
-            () => push({ name: 'RequestSession', skill, isSwap }),
-            'Sign in to book sessions or propose a skill swap',
-          )
-        }
-      />,
-    );
-  }
-
-  if (current.name === 'MentorProfile') {
-    return renderWithTabBar(
-      `MentorProfile-${current.mentorId}`,
-      'explore',
-      <MentorProfileScreen
-        mentorId={current.mentorId}
-        onBack={pop}
-        onSelectSkill={(skill) => push({ name: 'SkillDetail', skillId: skill.id })}
-        onMessageMentor={(mentorId) =>
-          requireAuth(
-            () => push({ name: 'ChatThread', otherUserId: mentorId }),
-            'Sign in to message mentors',
-          )
-        }
-        onReportMentor={(mentorId, mentorName) =>
-          requireAuth(
-            () => push({ name: 'SafetyCenter', targetUserId: mentorId, targetUserName: mentorName }),
-            'Sign in to submit a safety report',
-          )
-        }
-      />,
-    );
-  }
-
-  if (current.name === 'CommunityRequests') {
-    return renderWithTabBar(
-      'CommunityRequests',
-      'explore',
-      <CommunityRequestsScreen
-        onBack={pop}
-        onOpenChat={(otherUserId) =>
-          requireAuth(
-            () => push({ name: 'ChatThread', otherUserId }),
-            'Sign in to message community members',
-          )
-        }
-        onRequireAuth={(reason) => {
-          showToast(reason, 'info');
-          push({ name: 'SignIn' });
-        }}
-      />,
-    );
-  }
-
-  if (current.name === 'CommunityCircles') {
-    return renderWithTabBar(
-      `CommunityCircles-${current.initialTab ?? 'all'}`,
-      current.initialTab === 'joined' || current.initialTab === 'hosting' ? 'profile' : 'explore',
-      <CommunityCirclesScreen
-        initialTab={current.initialTab ?? 'all'}
-        onBack={pop}
-        onOpenChat={(otherUserId) =>
-          requireAuth(
-            () => push({ name: 'ChatThread', otherUserId }),
-            'Sign in to message circle hosts',
-          )
-        }
-        onRequireAuth={(reason) => {
-          showToast(reason, 'info');
-          push({ name: 'SignIn' });
-        }}
-      />,
-    );
-  }
-
-  if (current.name === 'OfferSkill') {
-    return renderAnimatedScreen(
-      'OfferSkill',
-      <OfferSkillScreen
-        onBack={pop}
-        onCreated={(created) => replace({ name: 'SkillDetail', skillId: created.id })}
-      />,
-    );
-  }
-
-  if (current.name === 'RequestSession') {
-    return renderAnimatedScreen(
-      `RequestSession-${current.skill.id}`,
-      <RequestSessionScreen
-        skill={current.skill}
-        initialIsSwap={current.isSwap}
-        onBack={pop}
-        onSubmitted={(session) => {
-          void refreshBadges();
-          replace({ name: 'RequestConfirmation', session });
-        }}
-      />,
-    );
-  }
-
-  if (current.name === 'RequestConfirmation') {
-    return renderAnimatedScreen(
-      `RequestConfirmation-${current.session.id}`,
-      <RequestSentConfirmationScreen
-        session={current.session}
-        onViewSessions={() => resetTo({ name: 'Tabs', tab: 'sessions', sessionSubTab: 'PENDING' })}
-        onBackToExplore={() => resetTo({ name: 'Tabs', tab: 'explore' })}
-      />,
-    );
-  }
-
-  if (current.name === 'SessionDetail') {
-    return renderWithTabBar(
-      `SessionDetail-${current.sessionId}`,
-      'sessions',
-      <SessionDetailScreen
-        sessionId={current.sessionId}
-        onBack={pop}
-        onOpenChat={(otherUserId) => push({ name: 'ChatThread', otherUserId })}
-        onOpenReschedule={(session) => push({ name: 'RescheduleSession', session })}
-        onLeaveReview={(session) => push({ name: 'LeaveReview', session })}
-        onSessionMutated={() => {
-          void refreshBadges();
-          void refreshMe();
-        }}
-      />,
-    );
-  }
-
-  if (current.name === 'RescheduleSession') {
-    return renderAnimatedScreen(
-      `RescheduleSession-${current.session.id}`,
-      <RescheduleSessionScreen
-        session={current.session}
-        onBack={pop}
-        onUpdated={() => pop()}
-      />,
-    );
-  }
-
-  if (current.name === 'LeaveReview') {
-    return renderAnimatedScreen(
-      `LeaveReview-${current.session.id}`,
-      <LeaveReviewScreen
-        session={current.session}
-        onBack={pop}
-        onSubmitted={() => {
-          void refreshBadges();
-          resetTo({ name: 'Tabs', tab: 'sessions', sessionSubTab: 'COMPLETED' });
-        }}
-      />,
-    );
-  }
-
-  if (current.name === 'ChatThread') {
-    return renderAnimatedScreen(
-      `ChatThread-${current.otherUserId}`,
-      <ChatThreadScreen
-        otherUserId={current.otherUserId}
-        onBack={pop}
-        onOpenSession={(sessionId) => push({ name: 'SessionDetail', sessionId })}
-        onReportUser={(targetUserId, targetUserName) =>
-          push({ name: 'SafetyCenter', targetUserId, targetUserName })
-        }
-        onReadMessages={refreshBadges}
-      />,
-    );
-  }
-
-  if (current.name === 'Notifications') {
-    return renderWithTabBar(
-      'Notifications',
-      'explore',
-      <NotificationsScreen
-        onBack={pop}
-        onNavigateFromNotification={handleNotificationNavigate}
-        onCountChanged={setUnreadNotifications}
-      />,
-    );
-  }
-
-  if (current.name === 'SavedSkills') {
-    return renderWithTabBar(
-      'SavedSkills',
-      'profile',
-      <SavedSkillsScreen
-        onBack={pop}
-        onSelectSkill={(skill) => push({ name: 'SkillDetail', skillId: skill.id })}
-        onExplore={() => resetTo({ name: 'Tabs', tab: 'explore' })}
-      />,
-    );
-  }
-
-  if (current.name === 'EditProfile') {
-    return renderWithTabBar(
-      'EditProfile',
-      'profile',
-      <EditProfileScreen
-        onBack={pop}
-        onOpenOfferSkill={() => push({ name: 'OfferSkill' })}
-      />,
-    );
-  }
-
-  if (current.name === 'SafetyCenter') {
-    return renderWithTabBar(
-      'SafetyCenter',
-      'profile',
-      <SafetyCenterScreen
-        targetUserId={current.targetUserId}
-        targetUserName={current.targetUserName}
-        onBack={pop}
-      />,
-    );
-  }
-
-  if (current.name === 'SkillCredits') {
-    return renderWithTabBar('SkillCredits', 'profile', <SkillCreditsScreen onBack={pop} />);
-  }
-
-  // Main 4-Tab Shell
-  const activeTab: MainTab = current.name === 'Tabs' ? current.tab : 'explore';
-
   return (
-    <div className="relative w-full flex flex-col overflow-hidden" style={{ height: '100dvh' }}>
-      <div
-        ref={scrollContainerRef}
-        onScroll={handleShellScroll}
-        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-28"
-        style={{ WebkitOverflowScrolling: 'touch' }}
-      >
-        <motion.div
-          key={`tab-${activeTab}`}
-          initial={settings.reduceMotion ? false : { opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-          className="min-h-full flex flex-col"
-        >
-        <Suspense fallback={routeFallback}>
-        {activeTab === 'explore' && (
-          <ExploreHomeScreen
-            filters={filters}
-            onChangeFilters={setFilters}
-            onOpenFilterModal={() => setFilterModalOpen(true)}
-            onOpenSearch={() => push({ name: 'Search', initialQuery: filters.search })}
-            onSelectSkill={(skill) => push({ name: 'SkillDetail', skillId: skill.id })}
-            onOpenCommunityRequests={() => push({ name: 'CommunityRequests' })}
-            onOpenCommunityCircles={(tab) => push({ name: 'CommunityCircles', initialTab: tab })}
-            onOpenOfferSkill={() =>
-              requireAuth(() => push({ name: 'OfferSkill' }), 'Sign in to offer a skill')
-            }
-            onOpenNotifications={() =>
-              requireAuth(() => push({ name: 'Notifications' }), 'Sign in to view notifications')
-            }
-            onRequireAuth={(reason) => {
-              showToast(reason, 'info');
-              push({ name: 'SignIn' });
-            }}
-            unreadNotifications={unreadNotifications}
-          />
-        )}
-
-        {activeTab === 'sessions' && (
-          <MySessionsScreen
-            initialTab={current.name === 'Tabs' ? current.sessionSubTab : 'UPCOMING'}
-            onOpenSession={(sessionId) => push({ name: 'SessionDetail', sessionId })}
-            onOpenExplore={() => handleSelectTab('explore')}
-            onLeaveReview={(session) => push({ name: 'LeaveReview', session })}
-            onSessionMutated={() => void refreshBadges()}
-          />
-        )}
-
-        {activeTab === 'messages' && (
-          <MessagesInboxScreen
-            onOpenThread={(otherUserId) => push({ name: 'ChatThread', otherUserId })}
-            onExplore={() => handleSelectTab('explore')}
-          />
-        )}
-
-        {activeTab === 'profile' && (
-          <MyProfileScreen
-            onOpenOfferSkill={() => push({ name: 'OfferSkill' })}
-            onOpenEditProfile={() => push({ name: 'EditProfile' })}
-            onOpenSavedSkills={() => push({ name: 'SavedSkills' })}
-            onOpenCommunityCircles={() => push({ name: 'CommunityCircles', initialTab: 'joined' })}
-            onOpenCredits={() => push({ name: 'SkillCredits' })}
-            onOpenAccessibility={() => push({ name: 'AccessibilitySettings' })}
-            onOpenNotifications={() => push({ name: 'Notifications' })}
-            onOpenSafety={() => push({ name: 'SafetyCenter' })}
-            onSignOut={() => {
-              logout();
-              resetTo({ name: 'Welcome' });
-            }}
-          />
-        )}
-        </Suspense>
-        </motion.div>
-      </div>
-
-      <BottomTabBar
-        activeTab={activeTab}
-        onSelectTab={handleSelectTab}
-        onScrollToTop={handleScrollToTop}
-        unreadMessages={unreadMessages}
-        pendingSessions={pendingSessions}
-        userAvatar={user?.avatarUrl}
-        userName={user?.fullName}
-      />
-
-      <AnimatePresence>
-        {filterModalOpen && (
-          <ExploreFilterModal
-            filters={filters}
-            onApply={setFilters}
-            onClose={() => setFilterModalOpen(false)}
-          />
-        )}
-      </AnimatePresence>
-    </div>
+    <IonApp>
+      <IonReactRouter>
+        <ShellProvider>
+          <IonRouterOutlet animated={!settings.reduceMotion}>
+            <Route path="/welcome" element={<WelcomeRoute />} />
+            <Route path="/signin" element={<SignInRoute />} />
+            <Route path="/signup" element={<SignUpRoute />} />
+            <Route path="/forgot" element={<ForgotRoute />} />
+            <Route path="/onboarding" element={<OnboardingRoute />} />
+            <Route path="/skill/:skillId" element={<SkillDetailRoute />} />
+            <Route path="/skill/:skillId/request" element={<RequestSessionRoute />} />
+            <Route path="/mentor/:mentorId" element={<MentorRoute />} />
+            <Route path="/request-sent/:sessionId" element={<RequestSentRoute />} />
+            <Route path="/session/:sessionId/reschedule" element={<RescheduleRoute />} />
+            <Route path="/session/:sessionId/review" element={<ReviewRoute />} />
+            <Route path="/chat/:userId" element={<ChatRoute />} />
+            <Route path="/offer" element={<OfferSkillRoute />} />
+            {SHARED_SUBROUTES.map((sub) => (
+              <Route key={`root-${sub}`} path={`/${sub}`} element={SHARED_ELEMENTS[sub]} />
+            ))}
+            <Route path="/tabs/*" element={<TabsShell />} />
+          </IonRouterOutlet>
+        </ShellProvider>
+      </IonReactRouter>
+    </IonApp>
   );
 }
