@@ -706,10 +706,10 @@ export function ExploreHomeScreen({
               <HandHeart size={19} aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <AppText variant="cardTitle" as="h2" className="truncate">
+              <AppText variant="cardTitle" as="h2">
                 Community Skill Requests
               </AppText>
-              <AppText variant="caption" muted className="truncate">
+              <AppText variant="caption" muted className="line-clamp-2">
                 See what neighbors want to learn &amp; offer to teach
               </AppText>
             </div>

@@ -280,7 +280,7 @@ export function MyProfileScreen({
                 {user.stats.reviewCount > 0 ? `${user.stats.rating.toFixed(1)}★` : '–'}
               </div>
               <AppText variant="caption" muted>
-                {user.stats.reviewCount > 0 ? 'Rating' : 'No ratings yet'}
+                {user.stats.reviewCount > 0 ? 'Rating' : 'No rating'}
               </AppText>
             </div>
           </div>

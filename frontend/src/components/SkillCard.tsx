@@ -206,8 +206,9 @@ export function SkillCard({
           <div className="flex items-center gap-2 min-w-0">
             <Avatar src={skill.mentorAvatar} name={skill.mentorName} size={26} />
             <div className="flex items-center gap-1 min-w-0 flex-1">
+              {/* The name keeps priority; mode and languages truncate first at large text sizes */}
               <span
-                className="font-medium truncate"
+                className="font-medium truncate shrink-0 max-w-[60%]"
                 style={{ color: theme.inkSecondary, fontSize: `${scaled(13)}px` }}
               >
                 {skill.mentorName}
@@ -221,7 +222,7 @@ export function SkillCard({
                 />
               )}
               <span
-                className="truncate"
+                className="truncate min-w-0"
                 style={{ color: theme.inkSecondary, fontSize: `${scaled(13)}px` }}
               >
                 · {formatModeLabel(skill.mode)} · {skill.languages.slice(0, 2).join(', ')}
