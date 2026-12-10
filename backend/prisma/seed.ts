@@ -172,7 +172,7 @@ async function main() {
     {
       mentorId: sara.id,
       title: 'Urdu Calligraphy for Complete Beginners',
-      category: 'Languages',
+      category: 'Art',
       level: SkillLevel.ALL_LEVELS,
       description:
         'Discover traditional reed pen strokes and calm lettering practice from home at a gentle pace.',
@@ -200,7 +200,7 @@ async function main() {
     {
       mentorId: hassan.id,
       title: 'Natural-Light Smartphone Photography',
-      category: 'Crafts',
+      category: 'Photography',
       level: SkillLevel.ALL_LEVELS,
       description:
         'Compose editorial portraits and craft photos on any phone camera—no expensive gear required.',
@@ -228,7 +228,7 @@ async function main() {
     {
       mentorId: sara.id,
       title: 'Calm Watercolor Botanicals from Home',
-      category: 'Crafts',
+      category: 'Art',
       level: SkillLevel.BEGINNER,
       description:
         'Gentle brush control, warm pigment mixing, and painting expressive botanical postcards.',
@@ -287,7 +287,7 @@ async function main() {
           {
             learnerId: sara.id,
             wantedSkill: 'Smartphone Photography & Lighting',
-            category: 'Crafts',
+            category: 'Photography',
             offeredSwapSkill: 'Urdu Calligraphy',
             mode: SessionMode.ONLINE,
             languages: ['Urdu'],
@@ -337,6 +337,20 @@ async function main() {
         mode: SessionMode.ONLINE,
         status: SessionStatus.COMPLETED,
         note: 'Great calm pace!',
+      },
+    });
+
+    // Mubeen taught Bilal once already, so the +1 credit below has a matching session
+    const taughtSession = await prisma.session.create({
+      data: {
+        skillListingId: pythonListing.id,
+        mentorId: mubeen.id,
+        learnerId: bilal.id,
+        isSwap: false,
+        scheduledAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000),
+        mode: SessionMode.ONLINE,
+        status: SessionStatus.COMPLETED,
+        note: 'First steps with Python scripts.',
       },
     });
 
@@ -395,6 +409,7 @@ async function main() {
       data: [
         {
           userId: mubeen.id,
+          sessionId: taughtSession.id,
           delta: 1,
           reason: 'Taught Beginner Python Basics',
         },
@@ -473,7 +488,7 @@ async function main() {
       data: {
         hostId: sara.id,
         title: 'Calm Urdu Calligraphy & Tea',
-        category: 'Languages',
+        category: 'Art',
         description:
           'Relaxed weekend lettering circle practicing classic strokes together from home.',
         scheduledAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),

@@ -1,0 +1,80 @@
+/**
+ * One-off, idempotent fixes for demo databases seeded before 2026-12-10.
+ * Fresh databases get the same data from seed.ts. Run: npm run prisma:repair
+ */
+import { PrismaClient, SessionMode, SessionStatus } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+async function main() {
+  // F32: categories that matched no real category ("Art" is new).
+  const listingCats: Record<string, string> = {
+    'Urdu Calligraphy for Complete Beginners': 'Art',
+    'Calm Watercolor Botanicals from Home': 'Art',
+    'Natural-Light Smartphone Photography': 'Photography',
+  };
+  for (const [title, category] of Object.entries(listingCats)) {
+    const r = await prisma.skillListing.updateMany({ where: { title }, data: { category } });
+    console.log(`listing "${title}" -> ${category}: ${r.count}`);
+  }
+  const req = await prisma.communityRequest.updateMany({
+    where: { wantedSkill: 'Smartphone Photography & Lighting' },
+    data: { category: 'Photography' },
+  });
+  console.log(`request photography -> Photography: ${req.count}`);
+  const ws = await prisma.workshop.updateMany({
+    where: { title: 'Calm Urdu Calligraphy & Tea' },
+    data: { category: 'Art' },
+  });
+  console.log(`circle calligraphy -> Art: ${ws.count}`);
+
+  // F40: "New message from <yourself>" notifications created before self-notifications were skipped.
+  const users = await prisma.user.findMany({ select: { id: true, fullName: true } });
+  let removed = 0;
+  for (const u of users) {
+    const r = await prisma.notification.deleteMany({
+      where: { userId: u.id, title: `New message from ${u.fullName}` },
+    });
+    removed += r.count;
+  }
+  console.log(`self-message notifications removed: ${removed}`);
+
+  // F20: the "+1 Taught Beginner Python Basics" credit had no completed session behind it.
+  const mubeen = await prisma.user.findUnique({ where: { email: 'mubeen@skillbridge.app' } });
+  const bilal = await prisma.user.findUnique({ where: { email: 'bilal@skillbridge.app' } });
+  const python = await prisma.skillListing.findFirst({
+    where: { title: 'Beginner Python for Everyday Automation' },
+  });
+  if (mubeen && bilal && python) {
+    const orphan = await prisma.creditTransaction.findFirst({
+      where: { userId: mubeen.id, reason: 'Taught Beginner Python Basics', sessionId: null },
+    });
+    if (orphan) {
+      const session = await prisma.session.create({
+        data: {
+          skillListingId: python.id,
+          mentorId: mubeen.id,
+          learnerId: bilal.id,
+          isSwap: false,
+          scheduledAt: new Date(orphan.createdAt.getTime() - 24 * 60 * 60 * 1000),
+          mode: SessionMode.ONLINE,
+          status: SessionStatus.COMPLETED,
+          note: 'First steps with Python scripts.',
+        },
+      });
+      await prisma.creditTransaction.update({ where: { id: orphan.id }, data: { sessionId: session.id } });
+      console.log('taught session created and linked to the credit');
+    } else {
+      console.log('taught credit already linked');
+    }
+  } else {
+    console.log('demo users or Python listing not found; skipped taught session');
+  }
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

@@ -1,6 +1,7 @@
 export const SKILL_CATEGORIES = [
   'All',
   'Design',
+  'Art',
   'Coding',
   'Languages',
   'Music',

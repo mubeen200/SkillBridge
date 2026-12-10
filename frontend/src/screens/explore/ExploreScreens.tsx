@@ -7,6 +7,7 @@ import {
   Award,
   Bell,
   Bookmark,
+  Brush,
   Camera,
   Captions,
   Check,
@@ -22,6 +23,7 @@ import {
   MessageSquare,
   Music,
   Palette,
+  Scissors,
   Plus,
   Search,
   Share2,
@@ -89,11 +91,12 @@ const CATEGORIES = [...SKILL_CATEGORIES];
 const CATEGORY_ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
   All: Sparkles,
   Design: Palette,
+  Art: Brush,
   Coding: Code2,
   Languages: Languages,
   Music: Music,
   Cooking: Utensils,
-  Crafts: Camera,
+  Crafts: Scissors,
   Photography: Camera,
 };
 
