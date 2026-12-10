@@ -22,6 +22,7 @@ import {
   AppText,
   Avatar,
   DraggableSegmentedControl,
+  LargeTitleHeader,
   EmptyState,
   OfflineBanner,
   SkillBridgeLogo,
@@ -485,36 +486,23 @@ export function MySessionsScreen({
 
   return (
     <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
-      <header
-        className="sb-header-glass sticky top-0 z-20 px-4 sm:px-6 pt-3 pb-3"
-        style={{
-          borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-        }}
-      >
-        <div className="max-w-4xl mx-auto flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <AppText variant="screenTitle" as="h1">
-                My Sessions
-              </AppText>
-              <AppText variant="caption" muted>
-                Manage your swaps, requests &amp; upcoming calls
-              </AppText>
-            </div>
+      <LargeTitleHeader
+        title="Sessions"
+        pinnedAccessory={
+          <div className="pb-2.5 pt-0.5">
+            <DraggableSegmentedControl
+              ariaLabel="Session status filter"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { id: 'PENDING', label: 'Pending', badge: loading ? undefined : pendingList.length },
+                { id: 'UPCOMING', label: 'Upcoming', badge: loading ? undefined : upcomingList.length },
+                { id: 'COMPLETED', label: 'Past' },
+              ]}
+            />
           </div>
-
-          <DraggableSegmentedControl
-            ariaLabel="Session status filter"
-            value={tab}
-            onChange={setTab}
-            options={[
-              { id: 'PENDING', label: 'Pending', badge: pendingList.length },
-              { id: 'UPCOMING', label: 'Upcoming', badge: upcomingList.length },
-              { id: 'COMPLETED', label: 'Past', badge: completedList.length },
-            ]}
-          />
-        </div>
-      </header>
+        }
+      />
 
       {offlineMsg && (
         <OfflineBanner

@@ -40,7 +40,9 @@ import {
   AppText,
   Avatar,
   EmptyState,
+  LargeTitleHeader,
   NavBackButton,
+  NavIconButton,
   OfflineBanner,
   SkillBridgeLogo,
   SkillCardSkeleton,
@@ -393,226 +395,178 @@ export function ExploreHomeScreen({
 
   return (
     <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
-      <header
-        className="sb-header-glass sticky top-0 z-20 px-4 sm:px-6 pt-3 pb-0"
-        style={{
-          borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-        }}
-      >
-        <div className="max-w-5xl mx-auto flex flex-col gap-3">
-          {/* Compact Top Row: Brand Crest + Actions */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <SkillBridgeLogo size={30} />
-              <div className="flex items-baseline gap-1.5 min-w-0">
-                <h1
-                  className="font-wordmark font-bold tracking-tight truncate"
-                  style={{ fontSize: `${scaled(21)}px`, color: theme.inkPrimary }}
-                >
-                  Skill<span style={{ color: theme.brandPrimary }}>Bridge</span>
-                </h1>
-                {!user && (
-                  <span
-                    className="px-2 py-0.5 rounded-full text-[10px] font-semibold"
-                    style={{ backgroundColor: theme.bgSubtle, color: theme.inkSecondary }}
-                  >
-                    Guest
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
+      <LargeTitleHeader
+        title="Explore"
+        leading={<SkillBridgeLogo size={24} />}
+        titleAdornment={
+          !user ? (
+            <span
+              className="px-2 py-0.5 rounded-full font-semibold"
+              style={{ backgroundColor: theme.bgSubtle, color: theme.inkSecondary, fontSize: `${scaled(12)}px` }}
+            >
+              Guest
+            </span>
+          ) : null
+        }
+        trailing={
+          <>
+            {user ? (
+              <NavIconButton onClick={onOpenOfferSkill} ariaLabel="Offer a skill">
+                <Plus size={24} strokeWidth={2.2} aria-hidden="true" />
+              </NavIconButton>
+            ) : (
               <button
                 type="button"
                 onClick={onOpenOfferSkill}
-                className="sb-pressable inline-flex items-center gap-1 min-h-[38px] px-3.5 rounded-full font-semibold cursor-pointer"
-                style={{
-                  backgroundColor: theme.brandPrimary,
-                  color: theme.brandPrimaryInk,
-                  border: isHC ? '2px solid #000000' : 'none',
-                  fontSize: `${scaled(12.5)}px`,
-                }}
+                className="min-h-[44px] px-2 font-semibold cursor-pointer"
+                style={{ color: theme.brandPrimary, fontSize: `${Math.min(scaled(17), 21)}px` }}
               >
-                <Plus size={15} aria-hidden="true" />
-                <span>{user ? 'Offer' : 'Sign In'}</span>
+                Sign In
               </button>
-
-              <button
-                type="button"
-                onClick={onOpenNotifications}
-                aria-label={`Notifications${unreadNotifications > 0 ? ` (${unreadNotifications} unread)` : ''}`}
-                className={`sb-pressable relative w-10 h-10 rounded-full flex items-center justify-center cursor-pointer ${
-                  isHC ? '' : 'sb-glass-pill'
-                }`}
-                style={{
-                  backgroundColor: isHC ? theme.bgSurface : undefined,
-                  color: theme.inkPrimary,
-                  border: isHC ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
-                }}
-              >
-                <Bell size={18} aria-hidden="true" />
-                {unreadNotifications > 0 && (
-                  <span
-                    className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold"
-                    style={{ backgroundColor: theme.brandAccent, color: '#FFFFFF' }}
-                  >
-                    {unreadNotifications}
-                  </span>
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Airbnb-Style Unified Floating Search Pill (Liquid Glass in Light/Dark, Solid in HC) */}
-          <div
-            className={`flex items-center gap-2 pl-4 pr-1.5 py-1.5 rounded-full min-w-0 ${
-              isHC ? '' : 'sb-glass-pill'
-            }`}
-            style={{
-              backgroundColor: isHC ? theme.bgSurface : undefined,
-              border: isHC ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
-            }}
-          >
+            )}
+            <NavIconButton
+              onClick={onOpenNotifications}
+              ariaLabel={`Notifications${unreadNotifications > 0 ? ` (${unreadNotifications} unread)` : ''}`}
+              badge={unreadNotifications}
+            >
+              <Bell size={22} strokeWidth={2} aria-hidden="true" />
+            </NavIconButton>
+          </>
+        }
+        accessory={
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onOpenSearch}
               aria-label="Search skills, mentors, or topics"
-              className="flex-1 min-w-0 flex items-center gap-2.5 text-left min-h-[38px] cursor-pointer"
+              className="sb-glass-pill flex-1 min-w-0 flex items-center gap-2 px-3 min-h-[40px] rounded-[10px] text-left cursor-pointer"
+              style={{ border: isHC ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined }}
             >
-              <Search size={18} className="shrink-0" style={{ color: theme.inkPrimary }} aria-hidden="true" />
-              <div className="min-w-0 flex flex-col">
-                <span
-                  className="font-semibold truncate leading-tight"
-                  style={{ color: theme.inkPrimary, fontSize: `${scaled(13.5)}px` }}
-                >
-                  {filters.search || 'What do you want to learn?'}
-                </span>
-                <span
-                  className="truncate leading-tight"
-                  style={{ color: theme.inkSecondary, fontSize: `${scaled(11.5)}px` }}
-                >
-                  {user
-                    ? `Matched for ${user.fullName.split(' ')[0]} · Any language · Online or local`
-                    : 'Mentors · 1-on-1 Swaps · Captioned & multilingual'}
-                </span>
-              </div>
+              <Search size={18} className="shrink-0" style={{ color: theme.inkSecondary }} aria-hidden="true" />
+              <span
+                className="truncate"
+                style={{
+                  color: filters.search ? theme.inkPrimary : theme.inkSecondary,
+                  fontSize: `${Math.min(scaled(17), 21)}px`,
+                }}
+              >
+                {filters.search || 'Skills, mentors, topics'}
+              </span>
             </button>
-
             <button
               type="button"
               onClick={onOpenFilterModal}
-              aria-label={`Filter skills${activeFilterCount ? ` (${activeFilterCount} active)` : ''}`}
-              className="sb-pressable relative w-10 h-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+              aria-label={`Filters${activeFilterCount ? ` (${activeFilterCount} active)` : ''}`}
+              className="sb-pressable relative w-10 h-10 rounded-[10px] flex items-center justify-center shrink-0 cursor-pointer"
               style={{
-                backgroundColor: activeFilterCount > 0 ? theme.brandPrimary : theme.bgSubtle,
+                backgroundColor: activeFilterCount > 0 ? theme.brandPrimary : 'var(--sb-control-fill)',
                 color: activeFilterCount > 0 ? theme.brandPrimaryInk : theme.inkPrimary,
                 border: isHC ? '2px solid #000000' : 'none',
               }}
             >
-              <SlidersHorizontal size={16} aria-hidden="true" />
+              <SlidersHorizontal size={18} aria-hidden="true" />
               {activeFilterCount > 0 && (
                 <span
-                  className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full flex items-center justify-center text-[10px] font-bold"
-                  style={{ backgroundColor: theme.brandAccent, color: '#FFFFFF' }}
+                  className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[11px] font-bold"
+                  style={{ backgroundColor: theme.inkPrimary, color: theme.bgCanvas }}
                 >
                   {activeFilterCount}
                 </span>
               )}
             </button>
           </div>
-
-          {/* Airbnb-Style Icon-Over-Label Underline Category Strip (Swipe to Scroll, Tap or Hold-and-Slide to Select) */}
-          <div
-            ref={catTrackRef}
-            onPointerDown={handleCatPointerDown}
-            onPointerMove={handleCatPointerMove}
-            onPointerUp={(e) => finishCatDrag(e, true)}
-            onPointerCancel={(e) => finishCatDrag(e, false)}
-            onContextMenu={(e) => e.preventDefault()}
-            className="relative flex items-center gap-5 overflow-x-auto no-scrollbar -mx-1 px-1 pt-0.5 select-none touch-pan-x cursor-pointer"
-            style={{
-              touchAction: catDragging ? 'none' : 'pan-x',
-              userSelect: 'none',
-              WebkitUserSelect: 'none',
-              WebkitTouchCallout: 'none',
-            }}
-            role="tablist"
-            aria-label="Skill categories"
-          >
-            {CATEGORIES.map((cat) => {
-              const selected = (catHover ?? filters.category) === cat;
-              const isScrubFocused = catDragging && catHover === cat;
-              const CatIcon = CATEGORY_ICONS[cat] ?? Sparkles;
-              return (
-                <button
-                  key={cat}
-                  ref={(el) => {
-                    catBtnRefs.current[cat] = el;
-                  }}
-                  type="button"
-                  role="tab"
-                  aria-selected={filters.category === cat}
-                  onClick={() => {
-                    if (Date.now() - catLastPointerCommitRef.current < 350) return;
-                    hapticLight();
-                    onChangeFilters({ ...filters, category: cat });
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      hapticLight();
-                      onChangeFilters({ ...filters, category: cat });
-                    }
-                  }}
-                  className="sb-pressable relative flex flex-col items-center justify-center gap-1 min-h-[44px] pb-2 pt-1 whitespace-nowrap cursor-pointer shrink-0 transition-transform duration-150"
-                  style={{
-                    color: selected ? theme.inkPrimary : theme.inkSecondary,
-                    transform: isScrubFocused && !settings.reduceMotion ? 'scale(1.08)' : 'scale(1)',
-                  }}
-                >
-                  <CatIcon size={19} />
-                  <span
-                    className="leading-none tracking-tight"
-                    style={{
-                      fontSize: `${scaled(12)}px`,
-                      fontWeight: selected ? 700 : 500,
-                    }}
-                  >
-                    {cat}
-                  </span>
-                </button>
-              );
-            })}
-
-            {catIndicator.width > 0 && (
-              <motion.span
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 left-0 rounded-full"
-                style={{
-                  backgroundColor: theme.brandPrimary,
-                  height: catDragging ? '3.5px' : '2.5px',
-                  boxShadow:
-                    catDragging && !isHC
-                      ? `0 0 10px ${theme.brandPrimary}`
-                      : 'none',
-                }}
-                animate={{
-                  x: catIndicator.left,
-                  width: catIndicator.width,
-                }}
-                transition={
-                  catDragging
-                    ? { type: 'spring', stiffness: 760, damping: 44, mass: 0.35 }
-                    : settings.reduceMotion
-                      ? { duration: 0 }
-                      : { type: 'spring', stiffness: 460, damping: 32, mass: 0.65 }
+        }
+        pinnedAccessory={
+      <div
+        ref={catTrackRef}
+        onPointerDown={handleCatPointerDown}
+        onPointerMove={handleCatPointerMove}
+        onPointerUp={(e) => finishCatDrag(e, true)}
+        onPointerCancel={(e) => finishCatDrag(e, false)}
+        onContextMenu={(e) => e.preventDefault()}
+        className="relative flex items-center gap-5 overflow-x-auto no-scrollbar -mx-1 px-1 pt-0.5 select-none touch-pan-x cursor-pointer"
+        style={{
+          touchAction: catDragging ? 'none' : 'pan-x',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          WebkitTouchCallout: 'none',
+        }}
+        role="tablist"
+        aria-label="Skill categories"
+      >
+        {CATEGORIES.map((cat) => {
+          const selected = (catHover ?? filters.category) === cat;
+          const isScrubFocused = catDragging && catHover === cat;
+          const CatIcon = CATEGORY_ICONS[cat] ?? Sparkles;
+          return (
+            <button
+              key={cat}
+              ref={(el) => {
+                catBtnRefs.current[cat] = el;
+              }}
+              type="button"
+              role="tab"
+              aria-selected={filters.category === cat}
+              onClick={() => {
+                if (Date.now() - catLastPointerCommitRef.current < 350) return;
+                hapticLight();
+                onChangeFilters({ ...filters, category: cat });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  hapticLight();
+                  onChangeFilters({ ...filters, category: cat });
                 }
-              />
-            )}
-          </div>
-        </div>
-      </header>
+              }}
+              className="sb-pressable relative flex flex-col items-center justify-center gap-1 min-h-[44px] pb-2 pt-1 whitespace-nowrap cursor-pointer shrink-0 transition-transform duration-150"
+              style={{
+                color: selected ? theme.inkPrimary : theme.inkSecondary,
+                transform: isScrubFocused && !settings.reduceMotion ? 'scale(1.08)' : 'scale(1)',
+              }}
+            >
+              <CatIcon size={19} />
+              <span
+                className="leading-none tracking-tight"
+                style={{
+                  fontSize: `${scaled(12)}px`,
+                  fontWeight: selected ? 700 : 500,
+                }}
+              >
+                {cat}
+              </span>
+            </button>
+          );
+        })}
+
+        {catIndicator.width > 0 && (
+          <motion.span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-0 rounded-full"
+            style={{
+              backgroundColor: theme.brandPrimary,
+              height: catDragging ? '3.5px' : '2.5px',
+              boxShadow:
+                catDragging && !isHC
+                  ? `0 0 10px ${theme.brandPrimary}`
+                  : 'none',
+            }}
+            animate={{
+              x: catIndicator.left,
+              width: catIndicator.width,
+            }}
+            transition={
+              catDragging
+                ? { type: 'spring', stiffness: 760, damping: 44, mass: 0.35 }
+                : settings.reduceMotion
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 460, damping: 32, mass: 0.65 }
+            }
+          />
+        )}
+      </div>
+        }
+      />
 
       {offlineError && <OfflineBanner message={offlineError} onRetry={loadSkills} retrying={loading} />}
 

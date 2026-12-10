@@ -5,6 +5,7 @@ import {
   Calendar,
   CheckCheck,
   Flag,
+  NotebookPen,
   Search,
   Send,
   Star,
@@ -21,6 +22,8 @@ import {
   AppText,
   Avatar,
   EmptyState,
+  LargeTitleHeader,
+  NavIconButton,
   OfflineBanner,
   StatusBadge,
   TopBar,
@@ -82,55 +85,30 @@ export function MessagesInboxScreen({
 
   return (
     <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
-      <header
-        className="sb-header-glass sticky top-0 z-20 px-4 sm:px-6 pt-3 pb-3"
-        style={{
-          borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-        }}
-      >
-        <div className="max-w-3xl mx-auto flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <AppText variant="screenTitle" as="h1">
-              Messages
-            </AppText>
-            {user && (
-              <button
-                type="button"
-                onClick={() => onOpenThread(user.id)}
-                className={`sb-pressable inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full font-semibold cursor-pointer ${
-                  settings.highContrast ? '' : 'sb-glass-pill'
-                }`}
-                style={{
-                  backgroundColor: settings.highContrast ? '#FFFFFF' : undefined,
-                  color: theme.inkPrimary,
-                  border: settings.highContrast ? '2px solid #000000' : undefined,
-                  fontSize: `${scaled(12.5)}px`,
-                }}
-              >
-                <Bookmark size={14} style={{ color: theme.brandPrimary }} aria-hidden="true" />
-                <span>Notes (You)</span>
-              </button>
-            )}
-          </div>
-          <div className="relative">
-            <Search
-              size={18}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2"
-              style={{ color: theme.inkSecondary }}
-              aria-hidden="true"
-            />
+      <LargeTitleHeader
+        title="Messages"
+        trailing={
+          user ? (
+            <NavIconButton onClick={() => onOpenThread(user.id)} ariaLabel="Notes to self">
+              <NotebookPen size={22} strokeWidth={2} aria-hidden="true" />
+            </NavIconButton>
+          ) : null
+        }
+        accessory={
+          <label className="sb-glass-pill flex items-center gap-2 px-3 min-h-[40px] rounded-[10px] cursor-text" style={{ border: settings.highContrast ? '2px solid #000000' : undefined }}>
+            <Search size={18} className="shrink-0" style={{ color: theme.inkSecondary }} aria-hidden="true" />
             <input
               type="search"
               aria-label="Search conversations"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search people or skills…"
-              className="sb-input w-full pl-11 pr-4"
-              style={{ fontSize: `${scaled(14)}px` }}
+              placeholder="Search"
+              className="flex-1 min-w-0 bg-transparent outline-none"
+              style={{ fontSize: `${Math.min(scaled(17), 21)}px`, color: theme.inkPrimary }}
             />
-          </div>
-        </div>
-      </header>
+          </label>
+        }
+      />
 
       {error && <OfflineBanner message={error} onRetry={loadInbox} retrying={loading} />}
 

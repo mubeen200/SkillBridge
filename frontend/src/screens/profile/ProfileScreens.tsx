@@ -34,6 +34,8 @@ import {
   EmptyState,
   IOSSwitch,
   OfflineBanner,
+  LargeTitleHeader,
+  NavIconButton,
   StatusBadge,
   TopBar,
 } from '../../components/Primitives';
@@ -219,39 +221,14 @@ export function MyProfileScreen({
 
   return (
     <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
-      <header
-        className="sb-header-glass sticky top-0 z-20 px-4 sm:px-6 py-3"
-        style={{
-          borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-        }}
-      >
-        <div className="max-w-3xl mx-auto flex items-center justify-between gap-2">
-          <AppText variant="screenTitle" as="h1">
-            My Profile
-          </AppText>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void setAppearance(isDark ? 'light' : 'dark')}
-              aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className={`sb-pressable w-11 h-11 rounded-full flex items-center justify-center cursor-pointer ${
-                isHC ? '' : 'sb-glass-pill'
-              }`}
-              style={{
-                backgroundColor: isHC ? theme.bgSurface : undefined,
-                color: theme.inkPrimary,
-                border: isHC ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
-              }}
-            >
-              {isDark ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
-            <AppButton onClick={onOpenOfferSkill}>
-              <Plus size={16} aria-hidden="true" />
-              <span>Offer Skill</span>
-            </AppButton>
-          </div>
-        </div>
-      </header>
+      <LargeTitleHeader
+        title="Profile"
+        trailing={
+          <NavIconButton onClick={onOpenOfferSkill} ariaLabel="Offer a skill">
+            <Plus size={24} strokeWidth={2.2} aria-hidden="true" />
+          </NavIconButton>
+        }
+      />
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
         <section className="sb-card p-5 flex flex-col gap-4">
