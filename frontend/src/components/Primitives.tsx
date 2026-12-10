@@ -172,7 +172,7 @@ export function AppButton({
       type={type}
       disabled={disabled}
       onClick={() => {
-        hapticLight();
+        if (variant === 'primary') hapticLight();
         onClick?.();
       }}
       aria-label={ariaLabel}

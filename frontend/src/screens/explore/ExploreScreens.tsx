@@ -1012,7 +1012,6 @@ export function ExploreFilterModal({
     { value: 'BEGINNER', label: 'Beginner' },
     { value: 'INTERMEDIATE', label: 'Intermediate' },
     { value: 'ADVANCED', label: 'Advanced' },
-    { value: 'ALL_LEVELS', label: 'All Levels' },
   ];
 
   return (
@@ -1052,7 +1051,7 @@ export function ExploreFilterModal({
           style={{ borderBottom: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
         >
           <AppText id="filter-modal-title" variant="sectionHeader" as="h2">
-            Inclusive Filters
+            Filters
           </AppText>
           <button
             type="button"
@@ -1208,7 +1207,7 @@ export function ExploreFilterModal({
               onClose();
             }}
           >
-            Show Matching Skills
+            Show Results
           </AppButton>
         </div>
       </motion.div>
@@ -1570,8 +1569,8 @@ export function SkillDetailScreen({
                 <span
                   className="px-3 py-1 rounded-full font-semibold"
                   style={{
-                    backgroundColor: theme.brandAccentSoft,
-                    color: theme.brandAccentInk,
+                    backgroundColor: theme.bgSubtle,
+                    color: theme.inkPrimary,
                     fontSize: `${scaled(12)}px`,
                   }}
                 >
@@ -2302,8 +2301,8 @@ export function CommunityRequestsScreen({
                       className="px-2.5 py-1 rounded-full text-xs font-semibold shrink-0"
                       style={{
                         backgroundColor:
-                          req.status === 'MATCHED' ? theme.statusSuccessBg : theme.brandAccentSoft,
-                        color: req.status === 'MATCHED' ? theme.statusSuccess : theme.brandAccentInk,
+                          req.status === 'MATCHED' ? theme.statusSuccessBg : theme.brandPrimarySoft,
+                        color: req.status === 'MATCHED' ? theme.statusSuccess : theme.brandPrimary,
                       }}
                     >
                       {req.status === 'MATCHED' ? '✓ Matched' : 'Open'}

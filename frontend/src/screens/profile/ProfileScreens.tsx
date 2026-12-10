@@ -314,8 +314,8 @@ export function MyProfileScreen({
                     key={s}
                     className="px-3 py-1 rounded-full font-medium"
                     style={{
-                      backgroundColor: theme.brandAccentSoft,
-                      color: theme.brandAccentInk,
+                      backgroundColor: theme.bgSubtle,
+                      color: theme.inkPrimary,
                       fontSize: `${scaled(12)}px`,
                     }}
                   >
@@ -413,10 +413,15 @@ export function MyProfileScreen({
           })}
         </section>
 
-        <AppButton variant="secondary" fullWidth onClick={onSignOut}>
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="sb-card sb-pressable w-full min-h-[52px] px-4 flex items-center justify-center gap-2 font-semibold cursor-pointer"
+          style={{ color: theme.statusDanger, fontSize: `${scaled(16)}px` }}
+        >
           <LogOut size={18} aria-hidden="true" />
           <span>Sign Out</span>
-        </AppButton>
+        </button>
       </main>
     </div>
   );
