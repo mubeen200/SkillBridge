@@ -8,7 +8,7 @@ This file provides essential project context and architecture notes for working 
 - **App:** SkillBridge — Peer-to-peer Community Skill-Sharing & Learning mobile application (HCI Semester Lab Project).
 - **Repo:** `https://github.com/mubeen200/SkillBridge.git`
 - **Actual Shipped Stack:**
-  - **Frontend (`frontend/`):** Vite 8 + React 19 + TypeScript + Tailwind CSS v4 + Framer Motion (`motion/react`) + Lucide Icons + **Capacitor** (`android/` & `ios/`, `@capacitor/haptics`, `@capacitor/status-bar`).
+  - **Frontend (`frontend/`):** Vite 8 + React 19 + TypeScript + **Ionic React 9 (iOS mode) + react-router 7** + Tailwind CSS v4 + Framer Motion (`motion/react`) + Lucide Icons + **Capacitor** (`android/` & `ios/`, `@capacitor/haptics`, `@capacitor/status-bar`).
   - **Backend (`backend/`):** NestJS (TypeScript) + Prisma ORM v6 + JWT Auth + Swagger UI (`/api/docs`).
   - **Database (`docker-compose.yml`):** PostgreSQL 16 (`skillbridge-postgres`, persistent volume `skillbridge_pgdata`).
 
@@ -38,24 +38,20 @@ Custom ports are intentional to avoid clashing with other local apps:
 - **Self-Messaging (`messages`):** `MessagesService` allows `senderId === receiverId` for personal **Notes (You)** / to-dos; self-messages are marked `isRead: true` immediately and skip self-notifications & block checks.
 
 ### Frontend (`frontend/src/`)
-- **Navigation (`navigation/RootNavigator.tsx`):**
-  - Uses a **locked `100dvh` viewport shell** (`height: 100dvh; overflow: hidden`) with an internal `overflow-y-auto` scroll container so `BottomTabBar` (`position: absolute; bottom: 0`) stays pinned on **iOS Safari** without jumping or drifting to the bottom of the document.
-  - Persistent `BottomTabBar` stays visible on the 4 main tabs and browse/profile sub-pages (`renderWithTabBar`), and hides on Auth, `SkillDetail`, `ChatThread`, and focused forms.
-  - Lazy-loaded screens use **`DeferredSkeleton`** (`components/PageSkeletons.tsx`, 110ms delay) with route-matched shimmer skeletons + background idle preloading so fast transitions never flash loaders.
-- **3-Way Theme System (`theme/tokens.ts`, `context/AccessibilityContext.tsx`, `index.css`):**
-  - **Light:** Apple Porcelain (`#F5F6F8` canvas, `#FFFFFF` cards, `#0F172A` ink, `#0A6C67` deep emerald, `#E45745` coral).
-  - **Dark:** Deep Obsidian (`#0D0F0E` canvas, `#161918` cards, `#F8FAFC` ink, `#14B8A6` teal).
-  - **High-Contrast (`html.hc-mode`):** WCAG AAA `#FFFFFF` canvas, `#000000` ink, `#0B4642` primary, `2px solid #000000` borders, **zero shadows, zero blur, zero glass**.
-  - **Typography:** `Plus Jakarta Sans` for all UI & headings (`-0.025em`); `Fraunces` reserved exclusively for `.font-wordmark`.
-- **iOS 26 Crystal Liquid Glass System (`index.css`):**
-  - Applied **only** to floating chrome & overlays (never main content cards) in **Light & Dark modes only**:
-    - `.sb-liquid-glass` + `.sb-liquid-lens` (Bottom Tab Bar, `SkillDetail` floating CTA dock, `ChatThread` floating composer dock; single `backdrop-filter` layer for iOS WebKit safety; progressive SVG `<feDisplacementMap>` edge refraction guarded strictly to Chromium; scroll-reactive `--sb-glass-scroll` caustics).
-    - `.sb-glass-pill` (Explore search pill, Notifications bell, Profile theme toggle, `TopBar` & `SignIn` Back buttons, Sort pill, Chat icebreakers, Messages `Notes (You)` pill).
-    - `.sb-glass-photo` / `.sb-glass-photo-dark` (`SkillDetail` hero buttons & `SkillCard` corner badges).
-    - `.sb-glass-popover` (Community Circles Sort popover & global Toasts).
-    - `.sb-glass-segment-track` + `.sb-glass-segment-thumb` (Segmented controls).
-- **Signature Touch Gestures:**
-  - `BottomTabBar` (`Primitives.tsx`): continuous finger-drag lens tracking + haptic ticks + spring snap + tap-active-tab scroll-to-top.
-  - `DraggableSegmentedControl` (`Primitives.tsx`): used on `CommunityCirclesScreen` and `MySessionsScreen`.
-  - `ExploreHomeScreen` category strip (`ExploreScreens.tsx`): quick swipe scrolls natively, tap selects, **230ms press-and-hold** locks scroll (`touchmove` non-passive guard) and scrubs across visible categories.
-  - `CommunityCirclesScreen` Sort popover: vertical finger-drag selection with gliding pill + Framer Motion `layout` card reordering.
+- **Navigation shell: Ionic React 9 in iOS mode** (`navigation/RootNavigator.tsx`, `navigation/shell.tsx`; `setupIonicReact({ mode: 'ios' })` in `main.tsx`):
+  - `IonReactRouter` (react-router 7) + root `IonRouterOutlet` for full-screen pages (auth, `/skill/:id`, `/skill/:id/request`, `/mentor/:id`, `/chat/:userId`, `/offer`, `/request-sent/:id`, `/session/:id/reschedule|review`), and `IonTabs` at `/tabs/*` with four tabs (`explore`, `sessions`, `messages`, `profile`).
+  - Native push/pop transitions, **edge swipe-back**, a separate history per tab, and tapping the active tab pops to its root, then scrolls to top.
+  - Shared sub-pages (`search`, `requests`, `circles`, `notifications`, `session/:id`, `saved`, `edit-profile`, `accessibility`, `safety`, `credits`) are registered under every tab **and** at the root; `useNav().pushShared()` keeps them in the current tab's stack.
+  - Every route renders inside `Page` (`IonPage` + `IonContent` + `Suspense` with `DeferredSkeleton`). Objects pass between pages through `stashEntity`/`useHandedOffEntity`, which falls back to fetching by id on deep links or reloads.
+  - `ShellProvider`: tab badges, Explore filters. `useRequireAuth()` gates writes for guests; guest tabs show a sign-in prompt.
+  - Full-screen overlays (sheets, modals) must render through `<Portal>` so they sit above the tab bar. Destructive actions confirm via `useConfirm()` (`components/confirm.ts`, Ionic action sheet).
+- **iOS chrome (`components/Primitives.tsx`):** `TopBar` (chevron + "Back", centred 17pt title, material only after scrolling), `LargeTitleHeader` (34pt large title that collapses into the bar; `accessory` scrolls away, `pinnedAccessory` sticks), `useScrollEdge`, `NavBackButton`, `NavIconButton`, and a tap-only segmented control (`DraggableSegmentedControl`, name kept). Bars pad for `env(safe-area-inset-top)`.
+- **Themes (`theme/tokens.ts`, `context/AccessibilityContext.tsx`, `index.css`):**
+  - Appearance preference: **Automatic** (the default; follows system Dark Mode and switches to High Contrast when Increase Contrast is on), Light, Dark, High Contrast.
+  - **Light:** `#F5F6F8` canvas, `#FFFFFF` cards, `#0F172A` ink, `#5B6779` secondary ink, `#0A6C67` teal, `#E45745` coral (badges with white text use `#C8402F`).
+  - **Dark:** `#0D0F0E` canvas, `#161918` cards, `#F8FAFC` ink, `#14B8A6` teal.
+  - **High-Contrast (`html.hc-mode`):** `#FFFFFF` canvas, `#000000` ink, `#0B4642` primary, `2px solid #000000` borders, no shadows, blur or translucency.
+  - **Text:** `scaled()` = in-app 1.0/1.2/1.4× × iOS Dynamic Type (WebKit `-apple-system-body`). Nav and tab labels are capped so they don't grow past their bars.
+  - **Typography:** the iOS system font (SF Pro on Apple devices); `Fraunces` (bundled via `@fontsource`) is for `.font-wordmark` only.
+- **Material (`index.css`):** one calm material (`--sb-material`, 24px blur, high tint), used only on floating chrome: the tab bar, nav bars once scrolled, the CTA dock, popovers and toasts. `.sb-glass-pill` is now a plain control fill, and `.sb-glass-photo` / `.sb-photo-chip` are dark scrim chips with white text over photos. Never nest one `backdrop-filter` element inside another.
+- **Product logic surfaced in UI:** Skill Detail has a "Your swap" card (built on `utils/matching.ts`), and its main button follows the match ("Propose swap" vs "Book · 1 credit"). The request form only offers time slots from the mentor's availability. Sessions are grouped by time ("Needs wrap-up" for accepted sessions that have already started). The credits ledger shows the welcome grant. Your own listings never appear in Explore or Search.
