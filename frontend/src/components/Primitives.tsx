@@ -511,11 +511,14 @@ export function TopBar({
   title,
   onBack,
   backLabel = 'Back',
+  leftAction,
   rightAction,
 }: {
   title: string;
   onBack?: () => void;
   backLabel?: string;
+  /** Replaces the back button, e.g. a modal-style Cancel. */
+  leftAction?: React.ReactNode;
   rightAction?: React.ReactNode;
 }) {
   const { theme, scaled } = useAccessibility();
@@ -530,7 +533,7 @@ export function TopBar({
       >
         <div className="h-11 px-4 sm:px-6 grid items-center gap-2" style={{ gridTemplateColumns: '1fr auto 1fr' }}>
           <div className="flex items-center min-w-0">
-            {onBack ? <NavBackButton onBack={onBack} label={backLabel} /> : null}
+            {leftAction ?? (onBack ? <NavBackButton onBack={onBack} label={backLabel} /> : null)}
           </div>
           <h1
             className="font-editorial font-semibold truncate text-center max-w-[58vw]"

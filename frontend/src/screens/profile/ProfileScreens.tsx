@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Accessibility,
   Bell,
@@ -36,11 +36,13 @@ import {
   IOSSwitch,
   OfflineBanner,
   LargeTitleHeader,
+  NavTextButton,
   NavIconButton,
   StatusBadge,
   TopBar,
 } from '../../components/Primitives';
 import { SkillCard } from '../../components/SkillCard';
+import { useConfirm } from '../../components/confirm';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -430,6 +432,46 @@ export function MyProfileScreen({
 /* -------------------------------------------------------------------------- */
 /* Screen 23: Edit Profile & Manage My Listings                               */
 /* -------------------------------------------------------------------------- */
+/** Downscale a picked photo to a small square JPEG data URL so it fits in the profile record. */
+function photoToAvatarDataUrl(file: File, size = 256): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        reject(new Error('Canvas unavailable'));
+        return;
+      }
+      ctx.drawImage(
+        img,
+        (img.naturalWidth - side) / 2,
+        (img.naturalHeight - side) / 2,
+        side,
+        side,
+        0,
+        0,
+        size,
+        size,
+      );
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Unreadable image'));
+    };
+    img.src = url;
+  });
+}
+
+const BIO_LIMIT = 160;
+
 export function EditProfileScreen({
   onBack,
   onOpenOfferSkill,
@@ -438,17 +480,45 @@ export function EditProfileScreen({
   onOpenOfferSkill: () => void;
 }) {
   const { user, updateUserLocal } = useAuth();
-  const { theme, scaled } = useAccessibility();
-
-  const [fullName, setFullName] = useState(user?.fullName ?? '');
-  const [city, setCity] = useState(user?.city ?? '');
+  const { theme, scaled, settings } = useAccessibility();
   const { showToast } = useToast();
-  const [bio, setBio] = useState(user?.bio ?? '');
-  const [languagesText, setLanguagesText] = useState(user?.languages.join(', ') ?? 'English');
+  const confirm = useConfirm();
+  const hc = settings.highContrast;
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const initial = useMemo(
+    () => ({
+      fullName: user?.fullName ?? '',
+      city: user?.city ?? '',
+      bio: user?.bio ?? '',
+      avatarUrl: user?.avatarUrl ?? '',
+      languages: user?.languages?.length ? user.languages : ['English'],
+    }),
+    // Snapshot once: later saves update the user, not the baseline of this visit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const [fullName, setFullName] = useState(initial.fullName);
+  const [city, setCity] = useState(initial.city);
+  const [bio, setBio] = useState(initial.bio);
+  const [avatarUrl, setAvatarUrl] = useState(initial.avatarUrl);
+  const [languages, setLanguages] = useState<string[]>(initial.languages);
   const [myListings, setMyListings] = useState<SkillListing[]>([]);
   const [saving, setSaving] = useState(false);
-  const [savedNotice, setSavedNotice] = useState(false);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  // Languages from the catalog plus any custom ones already on the profile.
+  const languageOptions = useMemo(
+    () => [...APP_LANGUAGES, ...initial.languages.filter((l) => !(APP_LANGUAGES as readonly string[]).includes(l))],
+    [initial.languages],
+  );
+
+  const dirty =
+    fullName.trim() !== initial.fullName ||
+    city.trim() !== initial.city ||
+    bio.trim() !== initial.bio ||
+    avatarUrl !== initial.avatarUrl ||
+    languages.slice().sort().join('|') !== initial.languages.slice().sort().join('|');
+  const canSave = dirty && fullName.trim().length > 0 && languages.length > 0 && !saving;
 
   const loadData = useCallback(async () => {
     try {
@@ -463,155 +533,259 @@ export function EditProfileScreen({
     void loadData();
   }, [loadData]);
 
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleCancel = async () => {
+    if (dirty) {
+      const ok = await confirm({
+        header: 'Discard your changes?',
+        confirmLabel: 'Discard Changes',
+        cancelLabel: 'Keep Editing',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
+    onBack();
+  };
+
+  const handleDone = async () => {
+    if (!canSave) return;
     setSaving(true);
-    setSavedNotice(false);
     try {
-      const langs = languagesText
-        .split(',')
-        .map((l) => l.trim())
-        .filter(Boolean);
       const res = await usersApi.updateMe({
         fullName: fullName.trim(),
         city: city.trim(),
         bio: bio.trim(),
-        languages: langs.length ? langs : ['English'],
+        languages,
+        ...(avatarUrl !== initial.avatarUrl ? { avatarUrl } : {}),
       });
       updateUserLocal(res.user);
-      setSavedNotice(true);
-      showToast('Profile saved!', 'success');
+      showToast('Profile saved', 'success');
+      onBack();
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Unable to save profile.', 'error');
-    } finally {
       setSaving(false);
     }
   };
+
+  const handlePickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      setAvatarUrl(await photoToAvatarDataUrl(file));
+    } catch {
+      showToast('That photo could not be read. Try another one.', 'error');
+    }
+  };
+
+  const toggleLanguage = (lang: string) =>
+    setLanguages((prev) => (prev.includes(lang) ? prev.filter((l) => l !== lang) : [...prev, lang]));
 
   const handleToggleActive = async (listing: SkillListing) => {
     try {
       const updated = await skillsApi.update(listing.id, { isActive: !listing.isActive });
       setMyListings((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-      showToast(updated.isActive ? 'Listing resumed in Explore' : 'Listing paused', 'info');
+      showToast(updated.isActive ? 'Listing is back in Explore' : 'Listing paused', 'info');
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Unable to update listing.', 'error');
     }
   };
 
-  const handleDelete = async (listingId: string) => {
+  const handleDelete = async (listing: SkillListing) => {
+    const ok = await confirm({
+      header: `Delete “${listing.title}”?`,
+      message: 'Listings with past sessions are paused instead, to keep your history.',
+      confirmLabel: 'Delete Listing',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
-      const res = (await skillsApi.remove(listingId)) as {
+      const res = (await skillsApi.remove(listing.id)) as {
         deleted?: boolean;
         archived?: boolean;
         message?: string;
       };
-      setConfirmDeleteId(null);
       if (res?.archived) {
         setMyListings((prev) =>
-          prev.map((item) => (item.id === listingId ? { ...item, isActive: false } : item)),
+          prev.map((item) => (item.id === listing.id ? { ...item, isActive: false } : item)),
         );
         showToast(res.message ?? 'Listing paused to preserve session history.', 'info');
       } else {
-        setMyListings((prev) => prev.filter((item) => item.id !== listingId));
-        showToast('Skill listing deleted.', 'info');
+        setMyListings((prev) => prev.filter((item) => item.id !== listing.id));
+        showToast('Listing deleted', 'info');
       }
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Unable to delete listing.', 'error');
     }
   };
 
+  const separator = `${hc ? 2 : 0.5}px solid ${hc ? '#000000' : theme.borderHairline}`;
+  const group: React.CSSProperties = {
+    backgroundColor: theme.bgSurface,
+    border: hc ? '2px solid #000000' : 'none',
+  };
+  const body = `${scaled(17)}px`;
+  const sectionLabel = (text: string, trailing?: React.ReactNode) => (
+    <div className="flex items-center justify-between px-4 min-h-[28px]">
+      <h2
+        className="uppercase"
+        style={{ fontSize: `${Math.min(scaled(13), 17)}px`, color: theme.inkSecondary, letterSpacing: '0.02em' }}
+      >
+        {text}
+      </h2>
+      {trailing}
+    </div>
+  );
+  const footnote = (text: string) => (
+    <p className="px-4" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+      {text}
+    </p>
+  );
+  const fieldRow = (
+    id: string,
+    label: string,
+    value: string,
+    onChange: (v: string) => void,
+    opts: { first?: boolean; placeholder?: string; autoComplete?: string } = {},
+  ) => (
+    <div
+      className="flex items-center gap-3 pl-4"
+      style={{ borderTop: opts.first ? 'none' : undefined }}
+    >
+      <label
+        htmlFor={id}
+        className="shrink-0 w-24"
+        style={{ fontSize: body, color: theme.inkPrimary }}
+      >
+        {label}
+      </label>
+      <input
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={opts.placeholder}
+        autoComplete={opts.autoComplete}
+        className="flex-1 min-w-0 min-h-[44px] py-2.5 pr-4 bg-transparent outline-none"
+        style={{
+          fontSize: body,
+          color: theme.inkPrimary,
+          borderTop: opts.first ? 'none' : separator,
+        }}
+      />
+    </div>
+  );
+
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
-      <TopBar title="Edit Profile & Listings" onBack={onBack} />
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-6">
-        <form onSubmit={handleSaveProfile} className="sb-card p-5 flex flex-col gap-4">
-          <AppText variant="sectionHeader" as="h2">
-            Personal Details
-          </AppText>
-          {savedNotice && (
-            <div
-              role="status"
-              className="px-4 py-2.5 rounded-lg font-semibold"
-              style={{
-                backgroundColor: theme.statusSuccessBg,
-                color: theme.statusSuccess,
-                fontSize: `${scaled(13)}px`,
-              }}
-            >
-              ✓ Profile changes saved
-            </div>
-          )}
+      <TopBar
+        title="Edit Profile"
+        leftAction={<NavTextButton onClick={() => void handleCancel()}>Cancel</NavTextButton>}
+        rightAction={
+          <span style={{ opacity: canSave ? 1 : 0.4 }}>
+            <NavTextButton onClick={() => void handleDone()} emphasized ariaLabel={saving ? 'Saving' : 'Done'}>
+              {saving ? 'Saving…' : 'Done'}
+            </NavTextButton>
+          </span>
+        }
+      />
+      <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-7">
+        {/* Photo */}
+        <div className="flex flex-col items-center gap-1">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="sb-pressable rounded-full cursor-pointer"
+            aria-label="Change profile photo"
+          >
+            <Avatar src={avatarUrl || undefined} name={fullName || 'You'} size={96} />
+          </button>
+          <NavTextButton onClick={() => fileRef.current?.click()}>
+            {avatarUrl ? 'Edit Photo' : 'Add Photo'}
+          </NavTextButton>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => void handlePickPhoto(e)}
+          />
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="edit-name" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                Full Name
-              </label>
-              <input
-                id="edit-name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="sb-input w-full px-4"
-                style={{ fontSize: `${scaled(15)}px` }}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="edit-city" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                City
-              </label>
-              <input
-                id="edit-city"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="sb-input w-full px-4"
-                style={{ fontSize: `${scaled(15)}px` }}
-              />
-            </div>
+        {/* Name & city */}
+        <section className="flex flex-col gap-2">
+          <div className="rounded-2xl overflow-hidden" style={group}>
+            {fieldRow('edit-name', 'Name', fullName, setFullName, { first: true, autoComplete: 'name' })}
+            {fieldRow('edit-city', 'City', city, setCity, { placeholder: 'Optional', autoComplete: 'address-level2' })}
           </div>
+        </section>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="edit-langs" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-              Spoken Languages (comma-separated)
-            </label>
-            <input
-              id="edit-langs"
-              value={languagesText}
-              onChange={(e) => setLanguagesText(e.target.value)}
-              className="sb-input w-full px-4"
-              style={{ fontSize: `${scaled(15)}px` }}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="edit-bio" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-              Short Bio
+        {/* Bio */}
+        <section className="flex flex-col gap-2">
+          {sectionLabel('About')}
+          <div className="rounded-2xl overflow-hidden" style={group}>
+            <label htmlFor="edit-bio" className="sr-only">
+              Bio
             </label>
             <textarea
               id="edit-bio"
               rows={3}
+              maxLength={BIO_LIMIT}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              className="sb-input w-full px-4 py-3"
-              style={{ fontSize: `${scaled(14)}px` }}
+              placeholder="What you teach, what you want to learn"
+              className="w-full px-4 py-3 bg-transparent outline-none resize-none"
+              style={{ fontSize: body, color: theme.inkPrimary }}
             />
           </div>
+          {footnote(`${BIO_LIMIT - bio.length} characters left`)}
+        </section>
 
-          <AppButton type="submit" fullWidth disabled={saving}>
-            {saving ? 'Saving Changes…' : 'Save Profile'}
-          </AppButton>
-        </form>
+        {/* Languages */}
+        <section className="flex flex-col gap-2">
+          {sectionLabel('Languages you speak')}
+          <ul className="rounded-2xl overflow-hidden" style={group}>
+            {languageOptions.map((lang, i) => {
+              const on = languages.includes(lang);
+              return (
+                <li key={lang} className="pl-4">
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={on}
+                    onClick={() => toggleLanguage(lang)}
+                    className="w-full min-h-[44px] pr-4 flex items-center justify-between gap-3 text-left cursor-pointer"
+                    style={{ borderTop: i === 0 ? 'none' : separator }}
+                  >
+                    <span style={{ fontSize: body, color: theme.inkPrimary }}>{lang}</span>
+                    {on && (
+                      <Check
+                        size={20}
+                        strokeWidth={2.5}
+                        aria-hidden="true"
+                        style={{ color: hc ? '#0B4642' : theme.brandPrimary }}
+                      />
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {footnote(
+            languages.length === 0
+              ? 'Choose at least one language.'
+              : 'Learners can filter mentors by language.',
+          )}
+        </section>
 
-        <section className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <AppText variant="sectionHeader" as="h2">
-              My Skill Listings ({myListings.length})
-            </AppText>
-            <AppButton variant="secondary" onClick={onOpenOfferSkill}>
-              <Plus size={16} aria-hidden="true" />
-              <span>Add Listing</span>
-            </AppButton>
-          </div>
-
+        {/* Listings */}
+        <section className="flex flex-col gap-2">
+          {sectionLabel(
+            `My listings${myListings.length ? ` (${myListings.length})` : ''}`,
+            <NavTextButton onClick={onOpenOfferSkill} ariaLabel="Add a listing">
+              <span className="inline-flex items-center gap-1">
+                <Plus size={18} aria-hidden="true" /> Add
+              </span>
+            </NavTextButton>,
+          )}
           {myListings.length === 0 ? (
             <EmptyState
               title="You haven't offered a skill yet"
@@ -620,89 +794,42 @@ export function EditProfileScreen({
               onAction={onOpenOfferSkill}
             />
           ) : (
-            <div className="flex flex-col gap-3">
-              {myListings.map((listing) => (
-                <div
-                  key={listing.id}
-                  className="sb-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <AppText variant="cardTitle" as="h3">
-                      {listing.title}
-                    </AppText>
-                    <AppText variant="caption" muted>
-                      {listing.category} · {listing.durationMins} min ·{' '}
-                      {listing.isActive ? 'Active in Explore' : 'Paused'}
-                    </AppText>
-                  </div>
-
-                  <div className="flex items-center gap-3 shrink-0 flex-wrap">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="inline-flex items-center gap-1 font-semibold"
-                        style={{
-                          fontSize: `${scaled(12.5)}px`,
-                          color: listing.isActive ? theme.statusSuccess : theme.inkSecondary,
-                        }}
-                      >
-                        {listing.isActive ? (
-                          <Check size={14} strokeWidth={2.5} aria-hidden="true" />
-                        ) : (
-                          <span aria-hidden="true">⏸</span>
-                        )}
-                        <span>{listing.isActive ? 'Active' : 'Paused'}</span>
-                      </span>
+            <>
+              <ul className="rounded-2xl overflow-hidden" style={group}>
+                {myListings.map((listing, i) => (
+                  <li key={listing.id} className="pl-4">
+                    <div
+                      className="min-h-[60px] py-2.5 pr-2 flex items-center gap-2"
+                      style={{ borderTop: i === 0 ? 'none' : separator }}
+                    >
+                      <div className="flex-1 min-w-0">
+                        <div className="truncate" style={{ fontSize: body, color: theme.inkPrimary }}>
+                          {listing.title}
+                        </div>
+                        <div style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                          {listing.isActive ? 'Shown in Explore' : 'Paused'} · {listing.durationMins} min
+                        </div>
+                      </div>
                       <IOSSwitch
                         checked={listing.isActive}
                         onChange={() => void handleToggleActive(listing)}
-                        ariaLabel={`Toggle ${listing.title} active status`}
+                        ariaLabel={`Show ${listing.title} in Explore`}
                       />
-                    </div>
-                    {confirmDeleteId === listing.id ? (
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => void handleDelete(listing.id)}
-                          className="min-h-[44px] px-3 rounded-xl font-semibold cursor-pointer"
-                          style={{
-                            backgroundColor: theme.statusDanger,
-                            color: '#FFFFFF',
-                            fontSize: `${scaled(12.5)}px`,
-                          }}
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="min-h-[44px] px-3 rounded-xl font-semibold cursor-pointer"
-                          style={{
-                            backgroundColor: theme.bgSubtle,
-                            color: theme.inkPrimary,
-                            fontSize: `${scaled(12.5)}px`,
-                          }}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    ) : (
                       <button
                         type="button"
                         aria-label={`Delete ${listing.title}`}
-                        onClick={() => setConfirmDeleteId(listing.id)}
-                        className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl cursor-pointer"
-                        style={{
-                          color: theme.statusDanger,
-                          border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-                        }}
+                        onClick={() => void handleDelete(listing)}
+                        className="sb-pressable min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full cursor-pointer"
+                        style={{ color: theme.statusDanger }}
                       >
-                        <Trash2 size={18} />
+                        <Trash2 size={19} />
                       </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              {footnote('Paused listings stay on your profile but are hidden from Explore and Search.')}
+            </>
           )}
         </section>
       </main>
