@@ -746,6 +746,8 @@ export function MySessionsScreen({
   };
 
   const now = Date.now();
+  // Side-by-side buttons stack from larger text sizes so labels never wrap
+  const stackPairs = scaled(16) >= 19;
 
   // A swap is two halves: the session you requested, and the one where you teach back.
   // Each half is its own entry so neither is forgotten.
@@ -1019,7 +1021,7 @@ export function MySessionsScreen({
                           </button>
 
                           {(canRespond || canReview || awaitingWrapUp) && (
-                            <div className="px-4 pb-4 grid grid-cols-2 gap-2">
+                            <div className={`px-4 pb-4 grid gap-2 ${stackPairs ? 'grid-cols-1' : 'grid-cols-2'}`}>
                               {canRespond ? (
                                 <>
                                   <AppButton
@@ -1210,6 +1212,7 @@ export function SessionDetailScreen({
   const otherUserAvatar = isMentor ? session.learnerAvatar : session.mentorAvatar;
   const otherFirst = otherUserName.split(' ')[0];
   const hc = settings.highContrast;
+  const stackPairs = scaled(16) >= 19;
   const statusText = sessionStatusText(session, user?.id);
   const groupStyle: React.CSSProperties = { backgroundColor: theme.bgSurface, border: hc ? '2px solid #000000' : 'none' };
   const separator = `${hc ? 2 : 0.5}px solid ${hc ? '#000000' : theme.borderHairline}`;
@@ -1380,7 +1383,7 @@ export function SessionDetailScreen({
           let statusLine: string | null = null;
           if (session.status === 'PENDING' && isMentor) {
             primary = (
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className={`grid gap-2.5 ${stackPairs ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 <AppButton variant="secondary" size="lg" disabled={busy} onClick={() => void cancelOrDecline('decline')}>
                   Decline
                 </AppButton>
@@ -1406,7 +1409,7 @@ export function SessionDetailScreen({
                   <span>Join Video Room</span>
                 </a>
               ) : (
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className={`grid gap-2.5 ${stackPairs ? 'grid-cols-1' : 'grid-cols-2'}`}>
                   <AppButton variant="secondary" size="lg" disabled={busy} onClick={() => void cancelOrDecline('missed')}>
                     Didn&rsquo;t happen
                   </AppButton>

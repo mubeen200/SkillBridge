@@ -101,6 +101,8 @@ The owner chose: **fix everything**, starting with swap honesty, and **backend c
 
 - **Done (F3, F4, F5, F6, F20, F21, F22):** A swap now has two halves. Backend: `Session.returnScheduledAt` / `returnCompletedAt` (migration `20261211210637_swap_return_half`), `returnScheduledAt` on create, `PATCH /api/sessions/:id/return` (either participant sets the time; must be future) and `PATCH /api/sessions/:id/return/complete` (only after it starts). The request form has "When you will teach {name}: Decide later / Pick a time" (shared `DayTimePicker`). Sessions builds one entry per half (`SessionEntry`): tabs are Requests / Scheduled / Past, badges count only replies to give plus wrap-ups and halves with no time, Scheduled groups are "Needs wrap-up", "Time to agree", "Coming up". Wrap-ups have real "Didn't happen" / "It happened" buttons (no fake pill); Cancel is hidden once a session has started. Session Detail is an avatar header plus inset-grouped rows and a "Your swap" group with both halves and Set a time / Change / It happened; the time sheet is a Portal bottom sheet. One status vocabulary: `sessionStatusText()` in `utils/logic.ts` (Needs your reply / Awaiting reply / Confirmed / Needs wrap-up / Completed / Declined / Cancelled), used by Sessions, Session Detail and the chat banner; `StatusBadge` takes a `tone` override.
 
+- **Done (F7, F26, F30, F31, F32, F33, F34, F35, F36, F51, F52, F53):** Skill Detail dock: Propose swap always left, Book right, only the fill follows the match; both docks and every two-button pair (Sessions wrap-up, Session Detail) stack when `scaled(16) >= 19`; no dock outline in HC. HC tokens: every *Soft and status*Bg tint is #FFFFFF, so no pink/teal survives HC. NavIconButton has no HC border and nav trailing items have gap-2. Explore hero meta and Profile row subtitles wrap instead of truncating; Profile rows are shorter ("Edit Profile", "Display & Accessibility" matches the screen title, etc.) with teal tiles only. Tab bar unselected labels #3F4A5A light / #B4BFCD dark; `.sb-search-input::placeholder` uses secondary ink (4.6:1); photo scrim chips 0.62. Choosing Automatic appearance now also PATCHes highContrast:false. Testing tip: headless runs default to Automatic, so force HC with localStorage `skillbridge_appearance_pref_v1 = high-contrast`.
+
 Detector false positives to ignore: `text-occlusion` from the floating tab bar (confirm the last rows can scroll clear of it), `ai-color-palette` on the teal credits card and medals, and `flat-type-hierarchy` on Credits.
 
 ### Round 2 findings
@@ -112,7 +114,7 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | ~~F4~~ Done | P2 | H1 | SessionScreens.tsx:661,682 | 8-day-old session under "Upcoming", badge counts it | "Active" segment or wrap-up section; badge only actionable |
 | ~~F5~~ Done | P1 | H6/H2 | Session Detail | Swap missing from detail | "You teach / You learn" inset group plus swap marker |
 | ~~F6~~ Done | P1 | H6/H3 | Request form SessionScreens.tsx:242-317; Request Sent :436-445 | Return half of the swap never scheduled | Optional "when you'll teach" step plus linked session |
-| F7 | P2 | H4/H5 | ExploreScreens.tsx:1650-1662 | Dock buttons swap positions between listings | Fixed positions; only the fill changes |
+| ~~F7~~ Done | P2 | H4/H5 | ExploreScreens.tsx:1650-1662 | Dock buttons swap positions between listings | Fixed positions; only the fill changes |
 | F8 | P2 | H5 | /skill/:id/request deep link | Swap intent lost on reload | Default initialIsSwap to match.isMutualSwap |
 | F9 | P2 | H4 | SessionScreens.tsx:403 | Submit not docked, below the fold | Reuse the CTA dock |
 | F10 | P2 | H6 | Skill Detail (guest) | Guests can't see what the mentor wants | Show "wants to learn" to guests |
@@ -131,17 +133,17 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | F23 | P3 | H2 | MessageScreens.tsx:217 | Learner icebreakers shown to the teacher | Role-specific sets |
 | F24 | P3 | H3 | Edit Profile | Tab bar visible on a Cancel/Done form | Present modally |
 | F25 | P3 | H2 | ProfileScreens.tsx:954 | Preview card shows a fake listing | Real or own listing |
-| F26 | P3 | H4 | ProfileScreens.tsx:937 vs :202 | Title vs row name mismatch | One name |
+| ~~F26~~ Done | P3 | H4 | ProfileScreens.tsx:937 vs :202 | Title vs row name mismatch | One name |
 | F27 | P2 | H2/H5 | ProfileScreens.tsx:1142-1168 | Dev "Offline Resilience Preview" toggle | Hide behind a dev flag |
 | F28 | P3 | H2 | ProfileScreens.tsx:896,969 | "iPhone" copy | "your device" |
 | F29 | P2 | CogLoad | Accessibility screen | ~22 controls mixing display and learning preferences | Split "Learning preferences" |
-| F30 | P3 | H1 | AccessibilityContext.tsx:141-148,191-213 | Automatic leaves server highContrast:true | Patch highContrast:false |
-| F31 | P2 | A11y | Explore nav at HC + 1.4× | "+" and bell collide | Gap ≥8pt; borderless; cap size |
-| F32 | P2 | A11y | Skill Detail dock at HC + 1.4× | Labels wrap; outline overlaps | Stack from 1.2×; drop dock outline in HC |
-| F33 | P2 | A11y | HC: Mutual match, swap tile, Circles/credits tiles | Tints survive HC | HC tokens |
-| F34 | P2 | A11y | Sessions row, hero meta, Profile rows at 1.4× | Truncation of key info | Two lines; role on its own line |
-| F35 | P3 | H8 | Profile subtitles at 1.0× | Truncated subtitles | Shorter copy |
-| F36 | P3 | H4 | Profile icon tiles | Coral / off-palette blue / amber | Neutral or teal tiles |
+| ~~F30~~ Done | P3 | H1 | AccessibilityContext.tsx:141-148,191-213 | Automatic leaves server highContrast:true | Patch highContrast:false |
+| ~~F31~~ Done | P2 | A11y | Explore nav at HC + 1.4× | "+" and bell collide | Gap ≥8pt; borderless; cap size |
+| ~~F32~~ Done | P2 | A11y | Skill Detail dock at HC + 1.4× | Labels wrap; outline overlaps | Stack from 1.2×; drop dock outline in HC |
+| ~~F33~~ Done | P2 | A11y | HC: Mutual match, swap tile, Circles/credits tiles | Tints survive HC | HC tokens |
+| ~~F34~~ Done | P2 | A11y | Sessions row, hero meta, Profile rows at 1.4× | Truncation of key info | Two lines; role on its own line |
+| ~~F35~~ Done | P3 | H8 | Profile subtitles at 1.0× | Truncated subtitles | Shorter copy |
+| ~~F36~~ Done | P3 | H4 | Profile icon tiles | Coral / off-palette blue / amber | Neutral or teal tiles |
 | F37 | P2 | H8 | Filters sheet | 22 chips; defaults filled; "Online & In-Person" | Unselected default; "More…"; "Both" |
 | ~~F38~~ Done | P3 | H4/H2 | Search | Mixed suggestion types; badge differs from Explore | Grouped suggestions; one badge rule |
 | F39 | P3 | H8 | Request form dates | "DEC" repeated; clipped chip; no time zone | Month label, edge fade, time zone |
@@ -156,7 +158,7 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | F48 | P3 | H1 | Reviews / rating | "5.0 · 1 session" overstated; bare reviews | "New · 1 review" until 3+ |
 | F49 | P3 | H1 | Empty chat | Floating prompt, dead space | Anchor near icebreakers |
 | F50 | P2 | H9/H1 | api/client.ts:132; SessionScreens.tsx:592 | "Showing saved data" with no cache | Honest copy with Retry, or cache |
-| F51 | P2 | A11y | Tab bar (detector) | Unselected labels 3.6–3.7:1 over photos | Stronger tint or darker unselected ink |
-| F52 | P2 | A11y | SearchField placeholder (detector) | 3.2:1 (#7b7f8a on #e6e7ea) | Darker placeholder (~4.5:1) |
-| F53 | P3 | A11y | .sb-glass-photo-dark chips (overlay) | White on scrim 4.4:1 over bright photos | Slightly darker scrim |
+| ~~F51~~ Done | P2 | A11y | Tab bar (detector) | Unselected labels 3.6–3.7:1 over photos | Stronger tint or darker unselected ink |
+| ~~F52~~ Done | P2 | A11y | SearchField placeholder (detector) | 3.2:1 (#7b7f8a on #e6e7ea) | Darker placeholder (~4.5:1) |
+| ~~F53~~ Done | P3 | A11y | .sb-glass-photo-dark chips (overlay) | White on scrim 4.4:1 over bright photos | Slightly darker scrim |
 | F54 | P3 | Motion | Primitives.tsx:245; index.css:550 (detector) | Bounce/overshoot easing | Ease-out on the switch; keep or soften the splash |

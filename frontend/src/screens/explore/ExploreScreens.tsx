@@ -262,9 +262,9 @@ export function ExploreHomeScreen({
         trailing={
           <>
             {user ? (
-              <NavIconButton onClick={onOpenOfferSkill} ariaLabel="Offer a skill">
-                <Plus size={24} strokeWidth={2.2} aria-hidden="true" />
-              </NavIconButton>
+              <NavTextButton onClick={onOpenOfferSkill} ariaLabel="Offer a skill">
+                Offer
+              </NavTextButton>
             ) : (
               <button
                 type="button"
@@ -499,7 +499,7 @@ export function ExploreHomeScreen({
                       <div className="text-sm font-semibold truncate leading-tight">
                         {featuredEntry.skill.mentorName}
                       </div>
-                      <div className="text-xs opacity-80 truncate">
+                      <div className="text-xs opacity-80">
                         {featuredEntry.skill.durationMins} min · {formatModeLabel(featuredEntry.skill.mode)} · {featuredEntry.skill.languages.slice(0, 2).join(', ')}
                       </div>
                     </div>
@@ -1261,6 +1261,7 @@ export function SkillDetailScreen({
   const showFullBleedHero = Boolean(skill?.coverImage) && !settings.highContrast && !loading;
   const match = skill ? computeSkillMatch(skill, user, settings.defaultCommPrefs) : null;
   const swapFirst = Boolean(match?.isMutualSwap);
+  const stackDock = scaled(16) >= 19;
   // Inline nav bar fades in once the hero photo has scrolled under it (App Store / Airbnb pattern)
   const { barRef: heroBarRef, sentinelRef: heroEndRef, collapsed: heroScrolledAway } = useScrollEdge(
     showFullBleedHero && skill ? skill.id : null,
@@ -1638,38 +1639,20 @@ export function SkillDetailScreen({
           className="fixed bottom-0 left-0 right-0 z-30 pointer-events-none px-4"
           style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
         >
+          {/* Fixed positions (Swap left, Book right); only the fill follows the match.
+              From larger text sizes the buttons stack so their labels never wrap. */}
           <div
-            className={`pointer-events-auto max-w-md mx-auto rounded-full p-2 grid grid-cols-2 gap-2 ${
+            className={`pointer-events-auto max-w-md mx-auto p-2 grid gap-2 ${stackDock ? 'grid-cols-1 rounded-[28px]' : 'grid-cols-2 rounded-full'} ${
               settings.highContrast ? '' : 'sb-liquid-glass'
             }`}
-            style={
-              settings.highContrast
-                ? {
-                    backgroundColor: '#FFFFFF',
-                    border: '2px solid #000000',
-                  }
-                : undefined
-            }
+            style={settings.highContrast ? { backgroundColor: '#FFFFFF' } : undefined}
           >
-            {swapFirst ? (
-              <>
-                <AppButton variant="secondary" fullWidth onClick={() => onRequestSession(skill, false)}>
-                  Book · 1 credit
-                </AppButton>
-                <AppButton fullWidth onClick={() => onRequestSession(skill, true)}>
-                  Propose swap
-                </AppButton>
-              </>
-            ) : (
-              <>
-                <AppButton variant="secondary" fullWidth onClick={() => onRequestSession(skill, true)}>
-                  Propose swap
-                </AppButton>
-                <AppButton fullWidth onClick={() => onRequestSession(skill, false)}>
-                  Book · 1 credit
-                </AppButton>
-              </>
-            )}
+            <AppButton variant={swapFirst ? 'primary' : 'secondary'} fullWidth onClick={() => onRequestSession(skill, true)}>
+              Propose swap
+            </AppButton>
+            <AppButton variant={swapFirst ? 'secondary' : 'primary'} fullWidth onClick={() => onRequestSession(skill, false)}>
+              Book · 1 credit
+            </AppButton>
           </div>
         </div>
       )}

@@ -175,8 +175,8 @@ export function MyProfileScreen({
 
   const menuRows = [
     {
-      label: 'Edit Profile & Manage My Listings',
-      sub: 'Update bio, languages, and active skills',
+      label: 'Edit Profile',
+      sub: 'Bio, languages and your listings',
       icon: Edit3,
       bg: '#E6F5F3',
       fg: '#0A6C67',
@@ -184,39 +184,39 @@ export function MyProfileScreen({
     },
     {
       label: 'Saved Skills',
-      sub: 'Your bookmarked mentors & sessions',
+      sub: 'Skills you bookmarked',
       icon: Bookmark,
-      bg: '#FEF0EE',
-      fg: '#E45745',
+      bg: '#E6F5F3',
+      fg: '#0A6C67',
       onClick: onOpenSavedSkills,
     },
     {
-      label: 'My Community Circles',
-      sub: 'View joined groups, host or edit circles',
+      label: 'Community Circles',
+      sub: 'Groups you joined or host',
       icon: Users,
       bg: '#E6F5F3',
       fg: '#0A6C67',
       onClick: onOpenCommunityCircles,
     },
     {
-      label: 'Accessibility & Display',
-      sub: 'Light, Dark & High-Contrast · Text Size · Motion',
+      label: 'Display & Accessibility',
+      sub: 'Appearance, text size and motion',
       icon: Accessibility,
-      bg: '#E0F2FE',
-      fg: '#0369A1',
+      bg: '#E6F5F3',
+      fg: '#0A6C67',
       onClick: onOpenAccessibility,
     },
     {
       label: 'Notifications',
-      sub: 'Session alerts and community updates',
+      sub: 'Session alerts and updates',
       icon: Bell,
-      bg: '#FEF3C7',
-      fg: '#B45309',
+      bg: '#E6F5F3',
+      fg: '#0A6C67',
       onClick: onOpenNotifications,
     },
     {
-      label: 'Safety, Report & Blocked Users',
-      sub: 'Privacy controls and community guidelines',
+      label: 'Safety & Blocked Users',
+      sub: 'Reports, blocks and guidelines',
       icon: Shield,
       bg: '#ECEEF2',
       fg: '#0F172A',
@@ -229,9 +229,9 @@ export function MyProfileScreen({
       <LargeTitleHeader
         title="Profile"
         trailing={
-          <NavIconButton onClick={onOpenOfferSkill} ariaLabel="Offer a skill">
-            <Plus size={24} strokeWidth={2.2} aria-hidden="true" />
-          </NavIconButton>
+          <NavTextButton onClick={onOpenOfferSkill} ariaLabel="Offer a skill">
+            Offer
+          </NavTextButton>
         }
       />
 
@@ -300,6 +300,7 @@ export function MyProfileScreen({
                       backgroundColor: theme.brandPrimarySoft,
                       color: theme.brandPrimary,
                       fontSize: `${scaled(12)}px`,
+                      border: isHC ? '2px solid #000000' : 'none',
                     }}
                   >
                     {s}
@@ -317,9 +318,10 @@ export function MyProfileScreen({
                     key={s}
                     className="px-3 py-1 rounded-full font-medium"
                     style={{
-                      backgroundColor: theme.bgSubtle,
+                      backgroundColor: isHC ? '#FFFFFF' : theme.bgSubtle,
                       color: theme.inkPrimary,
                       fontSize: `${scaled(12)}px`,
+                      border: isHC ? '2px solid #000000' : 'none',
                     }}
                   >
                     {s}
@@ -405,7 +407,7 @@ export function MyProfileScreen({
                     <div className="font-semibold" style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>
                       {row.label}
                     </div>
-                    <div className="truncate" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                    <div style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
                       {row.sub}
                     </div>
                   </div>

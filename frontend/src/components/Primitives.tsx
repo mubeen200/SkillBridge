@@ -489,7 +489,6 @@ export function NavIconButton({
       className="sb-pressable relative w-11 h-11 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2"
       style={{
         color: settings.highContrast ? '#000000' : theme.brandPrimary,
-        border: settings.highContrast ? '2px solid #000000' : undefined,
       }}
     >
       {children}
@@ -601,7 +600,7 @@ export function LargeTitleHeader({
           >
             {compactTitle ?? title}
           </div>
-          <div className="flex items-center justify-end gap-0.5 min-w-0">{trailing}</div>
+          <div className="flex items-center justify-end gap-2 min-w-0">{trailing}</div>
         </div>
       </div>
 

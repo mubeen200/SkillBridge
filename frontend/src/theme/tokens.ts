@@ -84,16 +84,16 @@ export const HIGH_CONTRAST_THEME: ThemePalette = {
   brandPrimary: '#0B4642',
   brandPrimaryHover: '#062D2A',
   brandPrimaryInk: '#FFFFFF',
-  brandPrimarySoft: '#E6F4F1',
+  brandPrimarySoft: '#FFFFFF',
   brandAccent: '#9A3412',
-  brandAccentSoft: '#FFEDE9',
+  brandAccentSoft: '#FFFFFF',
   brandAccentInk: '#000000',
   statusSuccess: '#0F5132',
-  statusSuccessBg: '#DCFCE7',
+  statusSuccessBg: '#FFFFFF',
   statusWarning: '#78350F',
-  statusWarningBg: '#FEF3C7',
+  statusWarningBg: '#FFFFFF',
   statusDanger: '#991B1B',
-  statusDangerBg: '#FEE2E2',
+  statusDangerBg: '#FFFFFF',
 };
 
 export const TYPOGRAPHY_BASE = {

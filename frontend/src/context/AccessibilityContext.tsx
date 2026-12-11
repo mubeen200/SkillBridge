@@ -243,8 +243,11 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
       } catch {
         // ignore
       }
+      // Automatic is not an explicit High Contrast choice: clear the stored flag so the
+      // server and other devices match what the user sees.
+      await updateSettings({ highContrast: false });
     },
-    [setAppearance],
+    [setAppearance, updateSettings],
   );
 
   const theme = useMemo(() => getThemeTokens(appearance), [appearance]);
