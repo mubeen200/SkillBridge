@@ -85,3 +85,74 @@ When all of these are done, re-run `/impeccable critique` on `frontend/src` to m
 - **Tab bar in tests:** sending a touch tap and a mouse click double-fires. The second click lands on the now-active tab and resets its stack, which looks like "per-tab history broken". Use a single mouse click.
 - **Hot reload:** editing a context file while a tab is open can throw "useAuth/useAccessibility must be used inside Provider". It's a hot-reload artifact; a full reload or Vite restart clears it.
 - **Not verified on a real iPhone yet:** safe-area insets, Dynamic Type and SF Pro need a device or simulator. Use `npm run cap:sync` and Xcode, or Safari on the LAN at `http://<pc-ip>:5174`.
+
+## 7. Round 2: re-critique on 2026-12-11 (27/40, up from 17/40)
+
+The owner chose: **fix everything**, starting with swap honesty, and **backend changes are allowed** for F6 (a linked return session). Work in this order, and mark each row Done here as it lands (commit and push each change):
+
+1. Swap honesty: F1, F2, F13 (and F38 badge rule).
+2. Both halves of a swap: F5, F6 (Prisma: link the return session to the request/session; optional "When you will teach" step; show both halves in Sessions and Session Detail).
+3. Session status: F3, F4, F20, F21, F22.
+4. High Contrast and 1.4x: F31-F34, F51-F53.
+5. Remaining P2s, then all P3s.
+6. `/impeccable polish`, then re-run `/impeccable critique frontend/src`.
+
+Detector false positives to ignore: `text-occlusion` from the floating tab bar (confirm the last rows can scroll clear of it), `ai-color-palette` on the teal credits card and medals, and `flat-type-hierarchy` on Credits.
+
+### Round 2 findings
+| ID | P | H | Where | What | Fix |
+|---|---|---|---|---|---|
+| F1 | P1 | H2/H4 | utils/matching.ts:56,84; SkillCard; Skill Detail pill | "Mutual Swap" true for one-way matches | mutual = wantedByMentor && matchesLearnGoal; "Swap possible" for one-way |
+| F2 | P1 | H2 | ExploreScreens.tsx:459; matching.ts:33,80 | Fake "99%" score | Show the reason, not a percentage |
+| F3 | P2 | H1/H4 | Session Detail / chat banner (MessageScreens.tsx:52) / Sessions list | Accepted vs Confirmed vs Needs wrap-up | One status vocabulary |
+| F4 | P2 | H1 | SessionScreens.tsx:661,682 | 8-day-old session under "Upcoming", badge counts it | "Active" segment or wrap-up section; badge only actionable |
+| F5 | P1 | H6/H2 | Session Detail | Swap missing from detail | "You teach / You learn" inset group plus swap marker |
+| F6 | P1 | H6/H3 | Request form SessionScreens.tsx:242-317; Request Sent :436-445 | Return half of the swap never scheduled | Optional "when you'll teach" step plus linked session |
+| F7 | P2 | H4/H5 | ExploreScreens.tsx:1650-1662 | Dock buttons swap positions between listings | Fixed positions; only the fill changes |
+| F8 | P2 | H5 | /skill/:id/request deep link | Swap intent lost on reload | Default initialIsSwap to match.isMutualSwap |
+| F9 | P2 | H4 | SessionScreens.tsx:403 | Submit not docked, below the fold | Reuse the CTA dock |
+| F10 | P2 | H6 | Skill Detail (guest) | Guests can't see what the mentor wants | Show "wants to learn" to guests |
+| F11 | P2 | H6 | Mentor Profile ExploreScreens.tsx:1717-1808 | No "wants to learn" | Chip row plus propose-from-listing |
+| F12 | P2 | H2 | ExploreScreens.tsx:1563; SessionScreens.tsx:205 | "Usually free" reads as a price | "Usually available" |
+| F13 | P2 | H8 | SkillCard.tsx:125,175 | Every card badged with Sparkles | Badge true mutuals only, ArrowLeftRight icon |
+| F14 | P3 | H8/H7 | Explore feed | ~430pt cards, ~1.3 per screen | Shorter image or compact rows |
+| F15 | P3 | H4 | ExploreScreens.tsx:533 vs :713 | Two entry-card styles | One row style |
+| F16 | P3 | H8 | Explore circles card | Orphaned "one." | Shorter copy / text-wrap: pretty |
+| F17 | P2 | H6/H4 | ExploreScreens.tsx:265; ProfileScreens.tsx:232; Requests | Icon-only "+" with different meanings | Labelled "Offer" action |
+| F18 | P2 | H6/H4 | MessageScreens.tsx:104-106 | Notes button where Compose belongs; no new chat | Compose button; Notes as a pinned row |
+| F19 | P3 | H2 | Inbox | Self thread "Mubeen Ahmed (You)" | "Notes" with note icon |
+| F20 | P2 | H1/H4 | SessionScreens.tsx:826 | "Did it happen?" pill looks tappable | Real "Wrap up" button or plain text |
+| F21 | P2 | H3/H5 | Session Detail (past) | Cancel offered; no "It didn't happen" | Completed / didn't happen; hide Cancel |
+| F22 | P3 | H4 | Session Detail | Card layout unlike other summaries | Inset-grouped rows |
+| F23 | P3 | H2 | MessageScreens.tsx:217 | Learner icebreakers shown to the teacher | Role-specific sets |
+| F24 | P3 | H3 | Edit Profile | Tab bar visible on a Cancel/Done form | Present modally |
+| F25 | P3 | H2 | ProfileScreens.tsx:954 | Preview card shows a fake listing | Real or own listing |
+| F26 | P3 | H4 | ProfileScreens.tsx:937 vs :202 | Title vs row name mismatch | One name |
+| F27 | P2 | H2/H5 | ProfileScreens.tsx:1142-1168 | Dev "Offline Resilience Preview" toggle | Hide behind a dev flag |
+| F28 | P3 | H2 | ProfileScreens.tsx:896,969 | "iPhone" copy | "your device" |
+| F29 | P2 | CogLoad | Accessibility screen | ~22 controls mixing display and learning preferences | Split "Learning preferences" |
+| F30 | P3 | H1 | AccessibilityContext.tsx:141-148,191-213 | Automatic leaves server highContrast:true | Patch highContrast:false |
+| F31 | P2 | A11y | Explore nav at HC + 1.4× | "+" and bell collide | Gap ≥8pt; borderless; cap size |
+| F32 | P2 | A11y | Skill Detail dock at HC + 1.4× | Labels wrap; outline overlaps | Stack from 1.2×; drop dock outline in HC |
+| F33 | P2 | A11y | HC: Mutual match, swap tile, Circles/credits tiles | Tints survive HC | HC tokens |
+| F34 | P2 | A11y | Sessions row, hero meta, Profile rows at 1.4× | Truncation of key info | Two lines; role on its own line |
+| F35 | P3 | H8 | Profile subtitles at 1.0× | Truncated subtitles | Shorter copy |
+| F36 | P3 | H4 | Profile icon tiles | Coral / off-palette blue / amber | Neutral or teal tiles |
+| F37 | P2 | H8 | Filters sheet | 22 chips; defaults filled; "Online & In-Person" | Unselected default; "More…"; "Both" |
+| F38 | P3 | H4/H2 | Search | Mixed suggestion types; badge differs from Explore | Grouped suggestions; one badge rule |
+| F39 | P3 | H8 | Request form dates | "DEC" repeated; clipped chip; no time zone | Month label, edge fade, time zone |
+| F40 | P3 | H8 | SessionScreens.tsx:374-388 | "Format: Online only" card for a non-choice | Fold into the header line |
+| F41 | P2 | H9 | SessionScreens.tsx:227-240 | Error renders at top, off-screen | Inline at the field, scroll to it |
+| F42 | P3 | H5 | Offer form | Preselected "Design"; Python placeholders; double step count | Required choice; category-aware; one indicator |
+| F43 | P3 | H8 | Requests | "Open" pill on every card; no "You" marker | Status only when not open; manage own |
+| F44 | P3 | H8 | Welcome | Large empty bands; unlabelled accessibility glyph | Rebalance; label "Display" |
+| F45 | P3 | H2/H8 | Notifications | Instructions in copy; generic bells; one group | Type icons; Today/This week |
+| F46 | P3 | H4 | Mentor Profile vs Credits | Pills vs medals | Mini-medals |
+| F47 | P3 | H8 | Skill Detail | Description after outcomes, in grey | Description first |
+| F48 | P3 | H1 | Reviews / rating | "5.0 · 1 session" overstated; bare reviews | "New · 1 review" until 3+ |
+| F49 | P3 | H1 | Empty chat | Floating prompt, dead space | Anchor near icebreakers |
+| F50 | P2 | H9/H1 | api/client.ts:132; SessionScreens.tsx:592 | "Showing saved data" with no cache | Honest copy with Retry, or cache |
+| F51 | P2 | A11y | Tab bar (detector) | Unselected labels 3.6–3.7:1 over photos | Stronger tint or darker unselected ink |
+| F52 | P2 | A11y | SearchField placeholder (detector) | 3.2:1 (#7b7f8a on #e6e7ea) | Darker placeholder (~4.5:1) |
+| F53 | P3 | A11y | .sb-glass-photo-dark chips (overlay) | White on scrim 4.4:1 over bright photos | Slightly darker scrim |
+| F54 | P3 | Motion | Primitives.tsx:245; index.css:550 (detector) | Bounce/overshoot easing | Ease-out on the switch; keep or soften the splash |
