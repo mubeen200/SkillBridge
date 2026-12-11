@@ -242,7 +242,7 @@ export function IOSSwitch({
             border: isHC ? `2px solid ${theme.borderHairline}` : 'none',
             boxShadow: isHC ? 'none' : '0 2px 5px rgba(0,0,0,0.22)',
             transform: checked ? 'translateX(22px)' : 'translateX(0px)',
-            transitionTimingFunction: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+            transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         />
       </span>

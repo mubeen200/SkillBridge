@@ -204,10 +204,11 @@ export function WelcomeShowcaseScreen({
           type="button"
           onClick={onOpenAccessibility}
           aria-label="Display and text size"
-          className="sb-pressable min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full cursor-pointer"
-          style={{ color: settings.highContrast ? '#0B4642' : theme.brandPrimary }}
+          className="sb-pressable min-h-[44px] px-2 flex items-center justify-center gap-1.5 rounded-full cursor-pointer font-medium"
+          style={{ color: settings.highContrast ? '#0B4642' : theme.brandPrimary, fontSize: `${Math.min(scaled(17), 21)}px` }}
         >
-          <Accessibility size={24} aria-hidden="true" />
+          <Accessibility size={20} aria-hidden="true" />
+          <span>Display</span>
         </button>
       </div>
 
@@ -235,8 +236,9 @@ export function WelcomeShowcaseScreen({
                 <div className="flex flex-col gap-5">
                   {!settings.highContrast && (
                     <div
-                      className="relative h-60 w-full overflow-hidden rounded-3xl"
-                      style={{ backgroundColor: theme.bgSubtle }}
+                      className="relative w-full overflow-hidden rounded-3xl"
+                      // The art fills the screen height instead of floating between empty bands
+                      style={{ backgroundColor: theme.bgSubtle, height: 'min(48dvh, 420px)' }}
                     >
                       <img
                         src={s.cover}

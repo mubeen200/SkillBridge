@@ -552,7 +552,7 @@ html.hc-mode ion-action-sheet.sb-action-sheet .action-sheet-group {
 
 .sb-keystone-pop {
   transform-origin: 32px 12px;
-  animation: sb-spark-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 520ms both;
+  animation: sb-spark-pop 520ms cubic-bezier(0.16, 1, 0.3, 1) 520ms both;
 }
 
 .sb-splash-ring {

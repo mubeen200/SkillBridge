@@ -350,7 +350,7 @@ function ProfileRoute() {
     <Page skeleton="profile">
       <MyProfileScreen
         onOpenOfferSkill={() => nav.push('/offer')}
-        onOpenEditProfile={() => nav.pushShared('edit-profile')}
+        onOpenEditProfile={() => nav.push('/edit-profile')}
         onOpenSavedSkills={() => nav.pushShared('saved')}
         onOpenCommunityCircles={() => nav.pushShared('circles?tab=joined')}
         onOpenCredits={() => nav.pushShared('credits')}

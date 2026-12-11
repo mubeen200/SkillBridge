@@ -2184,6 +2184,15 @@ export function CommunityRequestsScreen({
 /* -------------------------------------------------------------------------- */
 /* Screens 12 & 13: Offer a Skill (Step 1 of 2 & Step 2 of 2)                 */
 /* -------------------------------------------------------------------------- */
+const OUTCOME_EXAMPLES: Record<string, string[]> = {
+  Design: ['Lay out a simple screen', 'Pick colours with enough contrast', 'Share a clickable prototype'],
+  Coding: ['Write and run a first script', 'Fix a common beginner error', 'Finish a small project'],
+  Music: ['Play three basic chords', 'Keep a steady rhythm', 'Play one short song'],
+  Languages: ['Greet someone and introduce yourself', 'Order food politely', 'Read a short menu'],
+  Cooking: ['Mix and knead a simple dough', 'Shape and bake one loaf', 'Store it so it stays fresh'],
+  default: ['Finish one small piece on their own', 'Use one new technique', 'Know what to practise next'],
+};
+
 export function OfferSkillScreen({
   onBack,
   onCreated,
@@ -2194,7 +2203,7 @@ export function OfferSkillScreen({
   const { theme, scaled } = useAccessibility();
   const [step, setStep] = useState<1 | 2>(1);
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('Design');
+  const [category, setCategory] = useState('');
   const [level, setLevel] = useState<SkillLevel>('BEGINNER');
   const [description, setDescription] = useState('');
   const [outcomes, setOutcomes] = useState<string[]>(['', '', '']);
@@ -2214,7 +2223,11 @@ export function OfferSkillScreen({
   const handleNext = () => {
     setError(null);
     if (!title.trim() || !description.trim()) {
-      setError('Please provide both a skill title and a brief description.');
+      setError('Add a skill title and a short description.');
+      return;
+    }
+    if (!category) {
+      setError('Choose a category so learners can find your skill.');
       return;
     }
     setStep(2);
@@ -2249,15 +2262,28 @@ export function OfferSkillScreen({
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar
-        title={`Offer a Skill (${step} of 2)`}
+        title="Offer a Skill"
         onBack={step === 2 ? () => setStep(1) : onBack}
       />
       <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
-        <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: theme.borderHairline }}>
+        <div className="flex flex-col gap-1.5">
+          <span style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+            Step {step} of 2 · {step === 1 ? 'What you teach' : 'When and how'}
+          </span>
           <div
-            className="h-full transition-all"
-            style={{ width: step === 1 ? '50%' : '100%', backgroundColor: theme.brandPrimary }}
-          />
+            className="w-full h-1.5 rounded-full overflow-hidden"
+            style={{ backgroundColor: theme.borderHairline }}
+            role="progressbar"
+            aria-valuemin={1}
+            aria-valuemax={2}
+            aria-valuenow={step}
+            aria-label="Offer a skill progress"
+          >
+            <div
+              className="h-full transition-all"
+              style={{ width: step === 1 ? '50%' : '100%', backgroundColor: theme.brandPrimary }}
+            />
+          </div>
         </div>
 
         {error && (
@@ -2312,6 +2338,7 @@ export function OfferSkillScreen({
                   className="sb-input w-full px-3"
                   style={{ fontSize: `${scaled(14)}px` }}
                 >
+                  <option value="">Choose a category</option>
                   {CATEGORIES.filter((c) => c !== 'All').map((c) => (
                     <option key={c} value={c}>
                       {c}
@@ -2364,7 +2391,7 @@ export function OfferSkillScreen({
                   maxLength={80}
                   onChange={(e) => setOutcomes((prev) => prev.map((o, j) => (j === i ? e.target.value : o)))}
                   aria-label={`Outcome ${i + 1}`}
-                  placeholder={['Write and run a first script', 'Fix a common beginner mistake', 'Finish a small project'][i]}
+                  placeholder={(OUTCOME_EXAMPLES[category] ?? OUTCOME_EXAMPLES.default)[i]}
                   className="sb-input w-full px-4"
                   style={{ fontSize: `${scaled(14)}px` }}
                 />

@@ -113,6 +113,8 @@ The owner chose: **fix everything**, starting with swap honesty, and **backend c
 
 - **Done (F17, F43):** Requests: the nav action is a labelled "Ask" (no bare "+"); the status pill only appears when it is news (Matched / Closed) or on your own request ("Yours"), and your own open request has "Close Request" (confirm sheet, sets CLOSED).
 
+- **Done (F24, F42, F44, F54):** Edit Profile opens as a full-screen root page (`nav.push("/edit-profile")`), so the tab bar is hidden while you edit. Offer form: category starts on "Choose a category" and is required; outcome placeholders follow the category (`OUTCOME_EXAMPLES`); the title no longer repeats the step count (one labelled progress bar). Welcome: the art fills `min(48dvh, 420px)` instead of floating between empty bands, and the top-right control is a labelled "Display" button. Easing: the switch thumb and splash pop use ease-out curves, no overshoot.
+
 Detector false positives to ignore: `text-occlusion` from the floating tab bar (confirm the last rows can scroll clear of it), `ai-color-palette` on the teal credits card and medals, and `flat-type-hierarchy` on Credits.
 
 ### Round 2 findings
@@ -141,7 +143,7 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | ~~F21~~ Done | P2 | H3/H5 | Session Detail (past) | Cancel offered; no "It didn't happen" | Completed / didn't happen; hide Cancel |
 | ~~F22~~ Done | P3 | H4 | Session Detail | Card layout unlike other summaries | Inset-grouped rows |
 | ~~F23~~ Done | P3 | H2 | MessageScreens.tsx:217 | Learner icebreakers shown to the teacher | Role-specific sets |
-| F24 | P3 | H3 | Edit Profile | Tab bar visible on a Cancel/Done form | Present modally |
+| ~~F24~~ Done | P3 | H3 | Edit Profile | Tab bar visible on a Cancel/Done form | Present modally |
 | ~~F25~~ Done | P3 | H2 | ProfileScreens.tsx:954 | Preview card shows a fake listing | Real or own listing |
 | ~~F26~~ Done | P3 | H4 | ProfileScreens.tsx:937 vs :202 | Title vs row name mismatch | One name |
 | ~~F27~~ Done | P2 | H2/H5 | ProfileScreens.tsx:1142-1168 | Dev "Offline Resilience Preview" toggle | Hide behind a dev flag |
@@ -159,9 +161,9 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | ~~F39~~ Done | P3 | H8 | Request form dates | "DEC" repeated; clipped chip; no time zone | Month label, edge fade, time zone |
 | ~~F40~~ Done | P3 | H8 | SessionScreens.tsx:374-388 | "Format: Online only" card for a non-choice | Fold into the header line |
 | ~~F41~~ Done | P2 | H9 | SessionScreens.tsx:227-240 | Error renders at top, off-screen | Inline at the field, scroll to it |
-| F42 | P3 | H5 | Offer form | Preselected "Design"; Python placeholders; double step count | Required choice; category-aware; one indicator |
+| ~~F42~~ Done | P3 | H5 | Offer form | Preselected "Design"; Python placeholders; double step count | Required choice; category-aware; one indicator |
 | ~~F43~~ Done | P3 | H8 | Requests | "Open" pill on every card; no "You" marker | Status only when not open; manage own |
-| F44 | P3 | H8 | Welcome | Large empty bands; unlabelled accessibility glyph | Rebalance; label "Display" |
+| ~~F44~~ Done | P3 | H8 | Welcome | Large empty bands; unlabelled accessibility glyph | Rebalance; label "Display" |
 | ~~F45~~ Done | P3 | H2/H8 | Notifications | Instructions in copy; generic bells; one group | Type icons; Today/This week |
 | ~~F46~~ Done | P3 | H4 | Mentor Profile vs Credits | Pills vs medals | Mini-medals |
 | ~~F47~~ Done | P3 | H8 | Skill Detail | Description after outcomes, in grey | Description first |
@@ -171,4 +173,4 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | ~~F51~~ Done | P2 | A11y | Tab bar (detector) | Unselected labels 3.6–3.7:1 over photos | Stronger tint or darker unselected ink |
 | ~~F52~~ Done | P2 | A11y | SearchField placeholder (detector) | 3.2:1 (#7b7f8a on #e6e7ea) | Darker placeholder (~4.5:1) |
 | ~~F53~~ Done | P3 | A11y | .sb-glass-photo-dark chips (overlay) | White on scrim 4.4:1 over bright photos | Slightly darker scrim |
-| F54 | P3 | Motion | Primitives.tsx:245; index.css:550 (detector) | Bounce/overshoot easing | Ease-out on the switch; keep or soften the splash |
+| ~~F54~~ Done | P3 | Motion | Primitives.tsx:245; index.css:550 (detector) | Bounce/overshoot easing | Ease-out on the switch; keep or soften the splash |
