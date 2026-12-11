@@ -97,13 +97,15 @@ The owner chose: **fix everything**, starting with swap honesty, and **backend c
 5. Remaining P2s, then all P3s.
 6. `/impeccable polish`, then re-run `/impeccable critique frontend/src`.
 
+- **Done (F1, F2, F13, F38):** `utils/matching.ts` now sets `isMutualSwap` only when the mentor wants something you teach AND the listing serves one of your goals; `canSwap` covers one-way. `score` is a sort weight only and never shown. Each card shows one quiet `hint` line ("Swap possible · wants Python", "Matches your Figma goal"); only true mutuals get the coral "Mutual swap" pill (ArrowLeftRight icon, no Sparkles). `SkillCard` computes the match itself when no `match` prop is passed, so Search, Saved and Mentor Profile follow the same rule. The Explore hero says "Mutual swap" / "Best match for you", never a percentage.
+
 Detector false positives to ignore: `text-occlusion` from the floating tab bar (confirm the last rows can scroll clear of it), `ai-color-palette` on the teal credits card and medals, and `flat-type-hierarchy` on Credits.
 
 ### Round 2 findings
 | ID | P | H | Where | What | Fix |
 |---|---|---|---|---|---|
-| F1 | P1 | H2/H4 | utils/matching.ts:56,84; SkillCard; Skill Detail pill | "Mutual Swap" true for one-way matches | mutual = wantedByMentor && matchesLearnGoal; "Swap possible" for one-way |
-| F2 | P1 | H2 | ExploreScreens.tsx:459; matching.ts:33,80 | Fake "99%" score | Show the reason, not a percentage |
+| ~~F1~~ Done | P1 | H2/H4 | utils/matching.ts:56,84; SkillCard; Skill Detail pill | "Mutual Swap" true for one-way matches | mutual = wantedByMentor && matchesLearnGoal; "Swap possible" for one-way |
+| ~~F2~~ Done | P1 | H2 | ExploreScreens.tsx:459; matching.ts:33,80 | Fake "99%" score | Show the reason, not a percentage |
 | F3 | P2 | H1/H4 | Session Detail / chat banner (MessageScreens.tsx:52) / Sessions list | Accepted vs Confirmed vs Needs wrap-up | One status vocabulary |
 | F4 | P2 | H1 | SessionScreens.tsx:661,682 | 8-day-old session under "Upcoming", badge counts it | "Active" segment or wrap-up section; badge only actionable |
 | F5 | P1 | H6/H2 | Session Detail | Swap missing from detail | "You teach / You learn" inset group plus swap marker |
@@ -114,7 +116,7 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | F10 | P2 | H6 | Skill Detail (guest) | Guests can't see what the mentor wants | Show "wants to learn" to guests |
 | F11 | P2 | H6 | Mentor Profile ExploreScreens.tsx:1717-1808 | No "wants to learn" | Chip row plus propose-from-listing |
 | F12 | P2 | H2 | ExploreScreens.tsx:1563; SessionScreens.tsx:205 | "Usually free" reads as a price | "Usually available" |
-| F13 | P2 | H8 | SkillCard.tsx:125,175 | Every card badged with Sparkles | Badge true mutuals only, ArrowLeftRight icon |
+| ~~F13~~ Done | P2 | H8 | SkillCard.tsx:125,175 | Every card badged with Sparkles | Badge true mutuals only, ArrowLeftRight icon |
 | F14 | P3 | H8/H7 | Explore feed | ~430pt cards, ~1.3 per screen | Shorter image or compact rows |
 | F15 | P3 | H4 | ExploreScreens.tsx:533 vs :713 | Two entry-card styles | One row style |
 | F16 | P3 | H8 | Explore circles card | Orphaned "one." | Shorter copy / text-wrap: pretty |
@@ -139,7 +141,7 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | F35 | P3 | H8 | Profile subtitles at 1.0× | Truncated subtitles | Shorter copy |
 | F36 | P3 | H4 | Profile icon tiles | Coral / off-palette blue / amber | Neutral or teal tiles |
 | F37 | P2 | H8 | Filters sheet | 22 chips; defaults filled; "Online & In-Person" | Unselected default; "More…"; "Both" |
-| F38 | P3 | H4/H2 | Search | Mixed suggestion types; badge differs from Explore | Grouped suggestions; one badge rule |
+| ~~F38~~ Done | P3 | H4/H2 | Search | Mixed suggestion types; badge differs from Explore | Grouped suggestions; one badge rule |
 | F39 | P3 | H8 | Request form dates | "DEC" repeated; clipped chip; no time zone | Month label, edge fade, time zone |
 | F40 | P3 | H8 | SessionScreens.tsx:374-388 | "Format: Online only" card for a non-choice | Fold into the header line |
 | F41 | P2 | H9 | SessionScreens.tsx:227-240 | Error renders at top, off-screen | Inline at the field, scroll to it |

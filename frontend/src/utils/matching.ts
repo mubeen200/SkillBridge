@@ -1,10 +1,21 @@
 import type { SkillListing, User } from '../types/api';
 
+export type SkillMatchKind = 'mutual' | 'swap' | 'goal' | 'none';
+
 export interface SkillMatchInfo {
+  /** Ranking weight for sorting only. Never shown: it is not a probability. */
   score: number;
+  kind: SkillMatchKind;
+  /** Both sides want what the other teaches. */
   isMutualSwap: boolean;
+  /** The mentor wants something you teach, so a swap can be proposed (one-way or mutual). */
+  canSwap: boolean;
+  /** Your skill the mentor wants to learn. */
   wantedByMentor?: string;
-  badgeLabel?: string;
+  /** Your learning goal this listing serves. */
+  matchesGoal?: string;
+  /** One quiet line explaining the match, e.g. "Swap possible · wants Python". */
+  hint?: string;
   reasons: string[];
 }
 
@@ -20,8 +31,9 @@ function fuzzyIncludes(a: string, b: string): boolean {
 }
 
 /**
- * Computes transparent HCI match compatibility between the signed-in user
- * and a mentor's skill listing using real PostgreSQL profile data.
+ * Explains how a listing relates to the signed-in user. "Mutual" only when the
+ * mentor wants something you teach AND the listing serves one of your goals;
+ * when only the first holds, a swap is still possible but one-way.
  */
 export function computeSkillMatch(
   skill: SkillListing,
@@ -30,34 +42,34 @@ export function computeSkillMatch(
 ): SkillMatchInfo | null {
   if (!user || skill.mentorId === user.id) return null;
 
-  let score = 62;
+  let score = 0;
   const reasons: string[] = [];
 
-  // 1. Does this listing match a skill the user wants to learn?
-  const matchesLearnGoal = user.learnSkills.find(
+  // 1. Does this listing serve a skill the user wants to learn?
+  const matchesGoal = user.learnSkills.find(
     (goal) => fuzzyIncludes(skill.title, goal) || fuzzyIncludes(skill.category, goal),
   );
-  if (matchesLearnGoal) {
+  if (matchesGoal) {
     score += 18;
-    reasons.push(`Matches your ${matchesLearnGoal} goal`);
+    reasons.push(`Matches your ${matchesGoal} goal`);
   }
 
-  // 2. Mutual Swap Check: does this mentor want to learn a skill the user can teach?
+  // 2. Does the mentor want to learn a skill the user can teach?
   const mentorWants = skill.mentorLearnSkills ?? [];
   let wantedByMentor: string | undefined;
   for (const myTeach of user.teachSkills) {
-    const hit = mentorWants.find((w) => fuzzyIncludes(w, myTeach));
-    if (hit) {
+    if (mentorWants.some((w) => fuzzyIncludes(w, myTeach))) {
       wantedByMentor = myTeach;
       break;
     }
   }
-
-  const isMutualSwap = Boolean(wantedByMentor);
+  const canSwap = Boolean(wantedByMentor);
+  const isMutualSwap = canSwap && Boolean(matchesGoal);
   if (wantedByMentor) {
     score += 16;
     reasons.unshift(`Wants to learn ${wantedByMentor}`);
   }
+  if (isMutualSwap) score += 20;
 
   // 3. Language match
   const sharedLang = skill.languages.find((l) =>
@@ -77,22 +89,11 @@ export function computeSkillMatch(
     reasons.push(sharedA11y);
   }
 
-  const cappedScore = Math.min(99, score);
+  const kind: SkillMatchKind = isMutualSwap ? 'mutual' : canSwap ? 'swap' : matchesGoal ? 'goal' : 'none';
+  let hint: string | undefined;
+  if (kind === 'mutual') hint = `Wants ${wantedByMentor} · teaches your ${matchesGoal} goal`;
+  else if (kind === 'swap') hint = `Swap possible · wants ${wantedByMentor}`;
+  else if (kind === 'goal') hint = `Matches your ${matchesGoal} goal`;
 
-  let badgeLabel: string | undefined;
-  if (isMutualSwap && wantedByMentor) {
-    badgeLabel = `Mutual Swap · Wants ${wantedByMentor}`;
-  } else if (matchesLearnGoal) {
-    badgeLabel = `${cappedScore}% Match · ${matchesLearnGoal}`;
-  } else if (sharedA11y) {
-    badgeLabel = `Inclusive Match · ${sharedA11y}`;
-  }
-
-  return {
-    score: cappedScore,
-    isMutualSwap,
-    wantedByMentor,
-    badgeLabel,
-    reasons,
-  };
+  return { score, kind, isMutualSwap, canSwap, wantedByMentor, matchesGoal, hint, reasons };
 }

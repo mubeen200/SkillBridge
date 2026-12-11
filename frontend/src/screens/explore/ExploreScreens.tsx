@@ -445,23 +445,28 @@ export function ExploreHomeScreen({
               className="relative z-10 h-full min-h-[236px] p-5 flex flex-col justify-between gap-4"
               style={{ color: isHC ? '#000000' : '#FFFFFF' }}
             >
-              {/* Top Row: Frosted Match Pill */}
+              {/* Top Row: what kind of match this is, and why (no invented percentages) */}
               <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-tight backdrop-blur-md"
-                  style={{
-                    backgroundColor: isHC ? '#000000' : '#C8402F',
-                    color: '#FFFFFF',
-                  }}
-                >
-                  <Sparkles size={12} aria-hidden="true" />
-                  {featuredEntry.match?.isMutualSwap
-                    ? `${featuredEntry.match.score}% Mutual Swap`
-                    : featuredEntry.match
-                      ? `${featuredEntry.match.score}% Top Match`
-                      : 'Editor Pick'}
-                </span>
-                {featuredEntry.match?.wantedByMentor && (
+                {featuredEntry.match?.isMutualSwap ? (
+                  <span
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-tight"
+                    style={{ backgroundColor: isHC ? '#000000' : '#C8402F', color: '#FFFFFF' }}
+                  >
+                    <ArrowLeftRight size={12} aria-hidden="true" />
+                    Mutual swap
+                  </span>
+                ) : (
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-bold tracking-tight ${isHC ? '' : 'sb-glass-photo-dark'}`}
+                    style={{
+                      backgroundColor: isHC ? '#000000' : undefined,
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    {featuredEntry.match && featuredEntry.match.kind !== 'none' ? 'Best match for you' : featuredEntry.skill.category}
+                  </span>
+                )}
+                {featuredEntry.match?.hint && (
                   <span
                     className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
                       isHC ? '' : 'sb-glass-photo-dark'
@@ -472,7 +477,9 @@ export function ExploreHomeScreen({
                       border: isHC ? '2px solid #000000' : undefined,
                     }}
                   >
-                    Wants {featuredEntry.match.wantedByMentor}
+                    {featuredEntry.match.isMutualSwap
+                      ? `Wants ${featuredEntry.match.wantedByMentor}`
+                      : featuredEntry.match.hint}
                   </span>
                 )}
               </div>

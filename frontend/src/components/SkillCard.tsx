@@ -1,21 +1,23 @@
 import React, { useState } from 'react';
 import {
+  ArrowLeftRight,
   Bookmark,
   Captions,
   MessageCircle,
   ShieldCheck,
-  Sparkles,
   Star,
+  Target,
 } from 'lucide-react';
 import { useAccessibility } from '../context/AccessibilityContext';
+import { useAuth } from '../context/AuthContext';
 import type { SkillListing } from '../types/api';
-import type { SkillMatchInfo } from '../utils/matching';
+import { computeSkillMatch, type SkillMatchInfo } from '../utils/matching';
 import { formatModeLabel } from '../utils/logic';
 import { AppText, Avatar } from './Primitives';
 
 export function SkillCard({
   skill,
-  match,
+  match: matchProp,
   onSelect,
   onToggleBookmark,
   showBookmark = false,
@@ -29,6 +31,9 @@ export function SkillCard({
   compact?: boolean;
 }) {
   const { theme, settings, scaled } = useAccessibility();
+  const { user } = useAuth();
+  // Every screen shows the same match rule: compute it here unless the caller already did.
+  const match = matchProp !== undefined ? matchProp : computeSkillMatch(skill, user, settings.defaultCommPrefs);
   const [imgError, setImgError] = useState(false);
   const isHC = settings.highContrast;
   const isDark = theme.mode === 'dark';
@@ -105,25 +110,15 @@ export function SkillCard({
               }}
             />
 
-            {/* Top-left Single Clean Tag (Mutual Swap if matched, else Liquid Glass Category) */}
+            {/* Top-left tag: coral only for a true mutual swap, otherwise the category */}
             <div className="absolute top-3 left-3">
-              {match?.badgeLabel ? (
+              {match?.isMutualSwap ? (
                 <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold ${
-                    match.isMutualSwap ? 'backdrop-blur-md' : 'sb-glass-photo'
-                  }`}
-                  style={{
-                    backgroundColor: match.isMutualSwap ? '#C8402F' : undefined,
-                    color: match.isMutualSwap
-                      ? '#FFFFFF'
-                      : isDark
-                        ? '#F8FAFC'
-                        : '#0F172A',
-                    fontSize: `${scaled(12)}px`,
-                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold"
+                  style={{ backgroundColor: '#C8402F', color: '#FFFFFF', fontSize: `${scaled(12)}px` }}
                 >
-                  <Sparkles size={12} aria-hidden="true" />
-                  <span>{match.badgeLabel}</span>
+                  <ArrowLeftRight size={12} aria-hidden="true" />
+                  <span>Mutual swap</span>
                 </span>
               ) : (
                 <span
@@ -162,7 +157,7 @@ export function SkillCard({
           }`}
         >
           {/* High-Contrast / Compact Match Tag fallback */}
-          {!showCover && match?.badgeLabel && (
+          {!showCover && match?.isMutualSwap && (
             <span
               className="self-start inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-semibold"
               style={{
@@ -172,8 +167,8 @@ export function SkillCard({
                 fontSize: `${scaled(12)}px`,
               }}
             >
-              <Sparkles size={12} aria-hidden="true" />
-              <span>{match.badgeLabel}</span>
+              <ArrowLeftRight size={12} aria-hidden="true" />
+              <span>Mutual swap</span>
             </span>
           )}
 
@@ -229,6 +224,24 @@ export function SkillCard({
               </span>
             </div>
           </div>
+
+          {/* Why this card is here, in one quiet line (never a score) */}
+          {match?.hint && (
+            <p
+              className="flex items-start gap-1.5 leading-snug"
+              style={{
+                color: match.isMutualSwap && !isHC ? theme.brandAccentInk : theme.inkSecondary,
+                fontSize: `${scaled(13)}px`,
+              }}
+            >
+              {match.canSwap ? (
+                <ArrowLeftRight size={13} className="shrink-0 mt-[0.2em]" aria-hidden="true" />
+              ) : (
+                <Target size={13} className="shrink-0 mt-[0.2em]" aria-hidden="true" />
+              )}
+              <span>{match.hint}</span>
+            </p>
+          )}
 
           {/* Row 3: Single Subtle Inclusive Support Tag */}
           {skill.accessibilityTags.length > 0 && (
