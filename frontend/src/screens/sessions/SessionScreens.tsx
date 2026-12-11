@@ -1282,7 +1282,7 @@ export function SessionDetailScreen({
           <StatusBadge status={session.status} customLabel={statusText.label} tone={statusText.tone} />
         </header>
 
-        <dl className="rounded-2xl overflow-hidden" style={groupStyle}>
+        <dl className="order-2 rounded-2xl overflow-hidden" style={groupStyle}>
           {detailRows.map((r, i) => (
             <div
               key={r.label}
@@ -1296,7 +1296,7 @@ export function SessionDetailScreen({
         </dl>
 
         {session.isSwap && session.offeredSwapTitle && (
-          <section className="flex flex-col gap-2" aria-labelledby="swap-halves-title">
+          <section className="order-3 flex flex-col gap-2" aria-labelledby="swap-halves-title">
             <h3
               id="swap-halves-title"
               className="px-1 inline-flex items-center gap-1.5 font-semibold uppercase"
@@ -1500,7 +1500,7 @@ export function SessionDetailScreen({
           return (
             <>
               {(statusLine || primary) && (
-                <section className="flex flex-col gap-3">
+                <section className="order-1 flex flex-col gap-3">
                   {statusLine && (
                     <p className="px-1" style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}>
                       {statusLine}
@@ -1511,7 +1511,7 @@ export function SessionDetailScreen({
               )}
 
               {rows.length > 0 && (
-                <section className="sb-card overflow-hidden" aria-label="Session actions">
+                <section className="order-4 sb-card overflow-hidden" aria-label="Session actions">
                   {rows.map((row, idx) => (
                     <button
                       key={row.key}
@@ -1538,7 +1538,7 @@ export function SessionDetailScreen({
                   type="button"
                   disabled={busy}
                   onClick={() => void cancelOrDecline('cancel')}
-                  className="self-center min-h-[48px] px-4 font-semibold cursor-pointer disabled:opacity-50"
+                  className="order-5 self-center min-h-[48px] px-4 font-semibold cursor-pointer disabled:opacity-50"
                   style={{ color: theme.statusDanger, fontSize: `${scaled(16)}px` }}
                 >
                   {session.status === 'PENDING' ? 'Withdraw request' : 'Cancel session'}

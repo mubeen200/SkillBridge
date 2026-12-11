@@ -1233,7 +1233,6 @@ export function SkillDetailScreen({
   const showFullBleedHero = Boolean(skill?.coverImage) && !settings.highContrast && !loading;
   const match = skill ? computeSkillMatch(skill, user, settings.defaultCommPrefs) : null;
   const swapFirst = Boolean(match?.isMutualSwap);
-  const stackDock = scaled(16) >= 19;
   // Inline nav bar fades in once the hero photo has scrolled under it (App Store / Airbnb pattern)
   const { barRef: heroBarRef, sentinelRef: heroEndRef, collapsed: heroScrolledAway } = useScrollEdge(
     showFullBleedHero && skill ? skill.id : null,
@@ -1609,20 +1608,22 @@ export function SkillDetailScreen({
           className="fixed bottom-0 left-0 right-0 z-30 pointer-events-none px-4"
           style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
         >
-          {/* Fixed positions (Swap left, Book right); only the fill follows the match.
-              From larger text sizes the buttons stack so their labels never wrap. */}
+          {/* One primary that follows the match; the other way to learn is a quiet link under it */}
           <div
-            className={`pointer-events-auto max-w-md mx-auto p-2 grid gap-2 ${stackDock ? 'grid-cols-1 rounded-[28px]' : 'grid-cols-2 rounded-full'} ${
-              settings.highContrast ? '' : 'sb-liquid-glass'
-            }`}
+            className={`pointer-events-auto max-w-md mx-auto p-2 rounded-[28px] flex flex-col items-stretch gap-0.5 ${settings.highContrast ? '' : 'sb-liquid-glass'}`}
             style={settings.highContrast ? { backgroundColor: '#FFFFFF' } : undefined}
           >
-            <AppButton variant={swapFirst ? 'primary' : 'secondary'} fullWidth onClick={() => onRequestSession(skill, true)}>
-              Propose swap
+            <AppButton fullWidth onClick={() => onRequestSession(skill, swapFirst)}>
+              {swapFirst ? 'Propose swap' : 'Book · 1 credit'}
             </AppButton>
-            <AppButton variant={swapFirst ? 'secondary' : 'primary'} fullWidth onClick={() => onRequestSession(skill, false)}>
-              Book · 1 credit
-            </AppButton>
+            <button
+              type="button"
+              onClick={() => onRequestSession(skill, !swapFirst)}
+              className="min-h-[40px] px-3 font-semibold cursor-pointer"
+              style={{ color: settings.highContrast ? '#0B4642' : theme.brandPrimary, fontSize: `${scaled(14)}px` }}
+            >
+              {swapFirst ? 'or book for 1 credit' : 'or propose a swap'}
+            </button>
           </div>
         </div>
       )}

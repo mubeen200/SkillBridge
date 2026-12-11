@@ -188,19 +188,19 @@ Fresh isolated reviewer: the score stayed 27/40 because it judged a new, differe
 | ~~F2~~ Done | P2 | H4 | ExploreScreens.tsx:1448 | "Mutual match" vs "Mutual swap" | "Mutual swap" everywhere |
 | ~~F3~~ Done | P1 | H2 | SessionScreens.tsx:925 | "Swap: the other half of …" | "In return, X teaches you Y" |
 | ~~F4~~ Done | P2 | H2 | SessionScreens.tsx:824 | "Time to agree" + no visible action | "Pick a time" + inline action |
-| F5 | P1 | H1/H8 | SessionScreens.tsx:1410-1424 | Wrap-up below the fold | Bottom action dock / under header |
+| ~~F5~~ Done | P1 | H1/H8 | SessionScreens.tsx:1410-1424 | Wrap-up below the fold | Bottom action dock / under header |
 | F6 | P2 | H4 | Sessions list | "Needs wrap-up" header + same badge | Drop badge inside that section |
 | ~~F7~~ Done | P2 | H4 | Many buttons | Title Case vs sentence case | Sentence case throughout |
 | ~~F8~~ Done | P2 | H4 | Credits ledger, notifications | One skill, three names | Render listing/session title |
 | F9 | P3 | H1 | SessionScreens.tsx:843 | Badge 2 over 3 items | Clarify as to-do count |
-| F10 | P1 | H8/H5 | Skill Detail dock | Two equal CTAs | Full-width primary + text link |
+| ~~F10~~ Done | P1 | H8/H5 | Skill Detail dock | Two equal CTAs | Full-width primary + text link |
 | ~~F11~~ Done | P2 | H6 | SessionScreens.tsx:410, :439 | Two "when" questions | "When Amina teaches you"; learn first |
 | ~~F12~~ Done | P3 | H2 | ProfileScreens.tsx:1116 | "1.0x / 1.2x / 1.4x" | Default / Large / Larger |
 | ~~F13~~ Done | P3 | H4 | SkillCard.tsx:196 | "New" reads as new listing | "New mentor" or omit |
 | F14 | P3 | H1 | ExploreScreens.tsx:1021 | "Show Results" without count | "Show 6 skills"; disable at 0 |
 | F15 | P2 | H6/H7 | Search | No recent searches | Recent section with clear |
 | F16 | P2 | H5 | Filters → Format | "Both" ambiguous | Segmented Any/Online/In person |
-| F17 | P2 | H3 | Sessions list wrap-up | No confirm/undo for "Didn't happen" | Confirm or undo toast |
+| ~~F17~~ Done | P2 | H3 | Sessions list wrap-up | No confirm/undo for "Didn't happen" | Confirm or undo toast |
 | F18 | P3 | H3 | Circles empty | Segments over empty state | Hide when total is 0 |
 | F19 | P2 | H6 | Messages | Active swap partners missing from list | Show them with a session prompt |
 | F20 | P2 | H4/H5 | AccessibilityContext.tsx:141-148 | Explicit HC pref overridden by server flag | Explicit pref wins |
