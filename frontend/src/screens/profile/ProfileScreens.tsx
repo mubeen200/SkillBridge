@@ -547,6 +547,25 @@ export function EditProfileScreen({
     onBack();
   };
 
+  // While there are unsaved edits, an edge swipe or the Android back button must
+  // not leave silently: disable the outlet swipe and route back through Cancel.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<() => void>(() => {});
+  cancelRef.current = () => void handleCancel();
+  useEffect(() => {
+    if (!dirty) return;
+    const outlet = rootRef.current?.closest('ion-router-outlet') as (HTMLElement & { swipeGesture?: boolean }) | null;
+    const prevSwipe = outlet?.swipeGesture;
+    if (outlet) outlet.swipeGesture = false;
+    const onBackButton = (ev: Event) =>
+      (ev as CustomEvent<{ register: (priority: number, handler: () => void) => void }>).detail.register(100, () => cancelRef.current());
+    document.addEventListener('ionBackButton', onBackButton);
+    return () => {
+      if (outlet) outlet.swipeGesture = prevSwipe ?? true;
+      document.removeEventListener('ionBackButton', onBackButton);
+    };
+  }, [dirty]);
+
   const handleDone = async () => {
     if (!canSave) return;
     setSaving(true);
@@ -676,7 +695,7 @@ export function EditProfileScreen({
   );
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+    <div ref={rootRef} className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar
         title="Edit Profile"
         leftAction={<NavTextButton onClick={() => void handleCancel()}>Cancel</NavTextButton>}
