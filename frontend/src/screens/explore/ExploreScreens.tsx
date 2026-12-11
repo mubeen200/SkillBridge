@@ -1458,7 +1458,7 @@ export function SkillDetailScreen({
               <ChevronRight size={18} className="shrink-0" style={{ color: theme.inkSecondary }} aria-hidden="true" />
             </button>
 
-            {user && !isOwnListing && (match?.isMutualSwap || (skill.mentorLearnSkills?.length ?? 0) > 0) && (
+            {!isOwnListing && (match?.isMutualSwap || (skill.mentorLearnSkills?.length ?? 0) > 0) && (
               <section className="rounded-2xl p-4 flex flex-col gap-4" style={{ backgroundColor: theme.bgSurface, border: settings.highContrast ? '2px solid #000000' : 'none' }} aria-labelledby="your-swap-title">
                 <div className="flex items-center justify-between gap-2">
                   <AppText variant="sectionHeader" as="h3" id="your-swap-title">
@@ -1481,7 +1481,7 @@ export function SkillDetailScreen({
                 {match?.isMutualSwap ? (
                   <div className="grid items-start gap-2" style={{ gridTemplateColumns: '1fr auto 1fr' }}>
                     <div className="flex flex-col items-center text-center gap-1.5 min-w-0">
-                      <Avatar src={user.avatarUrl} name={user.fullName} size={52} />
+                      <Avatar src={user?.avatarUrl} name={user?.fullName ?? "You"} size={52} />
                       <span style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>You teach</span>
                       <span className="font-semibold leading-tight" style={{ fontSize: `${scaled(15)}px` }}>
                         {match.wantedByMentor}
@@ -1541,6 +1541,7 @@ export function SkillDetailScreen({
               <AppText variant="sectionHeader" as="h3">
                 What you&rsquo;ll learn
               </AppText>
+              <AppText variant="body">{skill.description}</AppText>
               {skill.highlights?.length > 0 ? (
                 <ul className="flex flex-col gap-2">
                   {skill.highlights.slice(0, 3).map((item) => (
@@ -1551,9 +1552,6 @@ export function SkillDetailScreen({
                   ))}
                 </ul>
               ) : null}
-              <AppText variant="body" muted>
-                {skill.description}
-              </AppText>
             </section>
 
             <section className="flex flex-col gap-2">
@@ -1568,7 +1566,7 @@ export function SkillDetailScreen({
                   { icon: Captions, label: 'Accessibility', value: skill.accessibilityTags.join(', ') || 'Ask the mentor' },
                   {
                     icon: Calendar,
-                    label: 'Usually free',
+                    label: 'Usually available',
                     value: `${skill.availabilityDays.join(', ')}${skill.availabilityTime.length ? ` · ${skill.availabilityTime.join(', ')}` : ''}`,
                   },
                 ].map((row, i) => (

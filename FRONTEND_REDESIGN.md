@@ -103,6 +103,8 @@ The owner chose: **fix everything**, starting with swap honesty, and **backend c
 
 - **Done (F7, F26, F30, F31, F32, F33, F34, F35, F36, F51, F52, F53):** Skill Detail dock: Propose swap always left, Book right, only the fill follows the match; both docks and every two-button pair (Sessions wrap-up, Session Detail) stack when `scaled(16) >= 19`; no dock outline in HC. HC tokens: every *Soft and status*Bg tint is #FFFFFF, so no pink/teal survives HC. NavIconButton has no HC border and nav trailing items have gap-2. Explore hero meta and Profile row subtitles wrap instead of truncating; Profile rows are shorter ("Edit Profile", "Display & Accessibility" matches the screen title, etc.) with teal tiles only. Tab bar unselected labels #3F4A5A light / #B4BFCD dark; `.sb-search-input::placeholder` uses secondary ink (4.6:1); photo scrim chips 0.62. Choosing Automatic appearance now also PATCHes highContrast:false. Testing tip: headless runs default to Automatic, so force HC with localStorage `skillbridge_appearance_pref_v1 = high-contrast`.
 
+- **Done (F8, F9, F10, F12, F39, F40, F41, F47):** Request form: a deep link or reload without `?swap=` follows `match.isMutualSwap`; the submit is a docked CTA (like Skill Detail) with errors shown right above the button and a specific fallback message; a single format folds into the header line ("with Amina · 45 min · Online") and only a real choice shows the Format control; `DayTimePicker` shows the month once plus the time zone, with an edge fade. Skill Detail: description leads "What you will learn", outcomes follow; guests see the mentor wants-to-learn card; "Usually free" is now "Usually available".
+
 Detector false positives to ignore: `text-occlusion` from the floating tab bar (confirm the last rows can scroll clear of it), `ai-color-palette` on the teal credits card and medals, and `flat-type-hierarchy` on Credits.
 
 ### Round 2 findings
@@ -115,11 +117,11 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | ~~F5~~ Done | P1 | H6/H2 | Session Detail | Swap missing from detail | "You teach / You learn" inset group plus swap marker |
 | ~~F6~~ Done | P1 | H6/H3 | Request form SessionScreens.tsx:242-317; Request Sent :436-445 | Return half of the swap never scheduled | Optional "when you'll teach" step plus linked session |
 | ~~F7~~ Done | P2 | H4/H5 | ExploreScreens.tsx:1650-1662 | Dock buttons swap positions between listings | Fixed positions; only the fill changes |
-| F8 | P2 | H5 | /skill/:id/request deep link | Swap intent lost on reload | Default initialIsSwap to match.isMutualSwap |
-| F9 | P2 | H4 | SessionScreens.tsx:403 | Submit not docked, below the fold | Reuse the CTA dock |
-| F10 | P2 | H6 | Skill Detail (guest) | Guests can't see what the mentor wants | Show "wants to learn" to guests |
+| ~~F8~~ Done | P2 | H5 | /skill/:id/request deep link | Swap intent lost on reload | Default initialIsSwap to match.isMutualSwap |
+| ~~F9~~ Done | P2 | H4 | SessionScreens.tsx:403 | Submit not docked, below the fold | Reuse the CTA dock |
+| ~~F10~~ Done | P2 | H6 | Skill Detail (guest) | Guests can't see what the mentor wants | Show "wants to learn" to guests |
 | F11 | P2 | H6 | Mentor Profile ExploreScreens.tsx:1717-1808 | No "wants to learn" | Chip row plus propose-from-listing |
-| F12 | P2 | H2 | ExploreScreens.tsx:1563; SessionScreens.tsx:205 | "Usually free" reads as a price | "Usually available" |
+| ~~F12~~ Done | P2 | H2 | ExploreScreens.tsx:1563; SessionScreens.tsx:205 | "Usually free" reads as a price | "Usually available" |
 | ~~F13~~ Done | P2 | H8 | SkillCard.tsx:125,175 | Every card badged with Sparkles | Badge true mutuals only, ArrowLeftRight icon |
 | F14 | P3 | H8/H7 | Explore feed | ~430pt cards, ~1.3 per screen | Shorter image or compact rows |
 | F15 | P3 | H4 | ExploreScreens.tsx:533 vs :713 | Two entry-card styles | One row style |
@@ -146,15 +148,15 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | ~~F36~~ Done | P3 | H4 | Profile icon tiles | Coral / off-palette blue / amber | Neutral or teal tiles |
 | F37 | P2 | H8 | Filters sheet | 22 chips; defaults filled; "Online & In-Person" | Unselected default; "More…"; "Both" |
 | ~~F38~~ Done | P3 | H4/H2 | Search | Mixed suggestion types; badge differs from Explore | Grouped suggestions; one badge rule |
-| F39 | P3 | H8 | Request form dates | "DEC" repeated; clipped chip; no time zone | Month label, edge fade, time zone |
-| F40 | P3 | H8 | SessionScreens.tsx:374-388 | "Format: Online only" card for a non-choice | Fold into the header line |
-| F41 | P2 | H9 | SessionScreens.tsx:227-240 | Error renders at top, off-screen | Inline at the field, scroll to it |
+| ~~F39~~ Done | P3 | H8 | Request form dates | "DEC" repeated; clipped chip; no time zone | Month label, edge fade, time zone |
+| ~~F40~~ Done | P3 | H8 | SessionScreens.tsx:374-388 | "Format: Online only" card for a non-choice | Fold into the header line |
+| ~~F41~~ Done | P2 | H9 | SessionScreens.tsx:227-240 | Error renders at top, off-screen | Inline at the field, scroll to it |
 | F42 | P3 | H5 | Offer form | Preselected "Design"; Python placeholders; double step count | Required choice; category-aware; one indicator |
 | F43 | P3 | H8 | Requests | "Open" pill on every card; no "You" marker | Status only when not open; manage own |
 | F44 | P3 | H8 | Welcome | Large empty bands; unlabelled accessibility glyph | Rebalance; label "Display" |
 | F45 | P3 | H2/H8 | Notifications | Instructions in copy; generic bells; one group | Type icons; Today/This week |
 | F46 | P3 | H4 | Mentor Profile vs Credits | Pills vs medals | Mini-medals |
-| F47 | P3 | H8 | Skill Detail | Description after outcomes, in grey | Description first |
+| ~~F47~~ Done | P3 | H8 | Skill Detail | Description after outcomes, in grey | Description first |
 | F48 | P3 | H1 | Reviews / rating | "5.0 · 1 session" overstated; bare reviews | "New · 1 review" until 3+ |
 | F49 | P3 | H1 | Empty chat | Floating prompt, dead space | Anchor near icebreakers |
 | F50 | P2 | H9/H1 | api/client.ts:132; SessionScreens.tsx:592 | "Showing saved data" with no cache | Honest copy with Retry, or cache |

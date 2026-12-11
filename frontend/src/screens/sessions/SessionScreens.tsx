@@ -136,9 +136,25 @@ function DayTimePicker({
   labelPrefix?: string;
 }) {
   const { theme, scaled } = useAccessibility();
+  const months = [...new Set(days.map((d) => d.date.toLocaleDateString(undefined, { month: 'long' })))].join(' – ');
+  const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' })
+    .formatToParts(new Date())
+    .find((part) => part.type === 'timeZoneName')?.value;
   return (
     <>
-      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 pb-0.5" role="radiogroup" aria-label={`${labelPrefix}Day`}>
+      <p style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+        {months}
+        {zone ? ` · times in ${zone}` : ''}
+      </p>
+      <div
+        className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 pb-0.5"
+        role="radiogroup"
+        aria-label={`${labelPrefix}Day`}
+        style={{
+          maskImage: 'linear-gradient(to right, #000 85%, transparent)',
+          WebkitMaskImage: 'linear-gradient(to right, #000 85%, transparent)',
+        }}
+      >
         {days.map((day) => {
           const selected = dayKey === day.key;
           return (
@@ -157,9 +173,6 @@ function DayTimePicker({
               </span>
               <span className="font-editorial font-bold leading-tight tabular-nums" style={{ fontSize: `${Math.min(scaled(20), 26)}px` }}>
                 {day.dayNum}
-              </span>
-              <span className="font-medium opacity-75" style={{ fontSize: `${Math.min(scaled(10), 13)}px` }}>
-                {day.monthShort}
               </span>
             </button>
           );
@@ -207,7 +220,8 @@ export function RequestSessionScreen({
   onSubmitted,
 }: {
   skill: SkillListing;
-  initialIsSwap: boolean;
+  /** Undefined (deep link or reload without intent): follow the match. */
+  initialIsSwap?: boolean;
   onBack: () => void;
   onSubmitted: (session: SessionItem) => void;
 }) {
@@ -227,7 +241,7 @@ export function RequestSessionScreen({
 
   // Swap offer: pick from your own teach skills, pre-selecting one the mentor wants
   const mySkills = user?.teachSkills ?? [];
-  const [isSwap, setIsSwap] = useState(initialIsSwap);
+  const [isSwap, setIsSwap] = useState(initialIsSwap ?? Boolean(match?.isMutualSwap));
   const [offeredSwapTitle, setOfferedSwapTitle] = useState(match?.wantedByMentor ?? mySkills[0] ?? '');
   const [customOffer, setCustomOffer] = useState(mySkills.length === 0);
   const [selectedDayKey, setSelectedDayKey] = useState(upcomingDays[0]?.key ?? '');
@@ -279,7 +293,7 @@ export function RequestSessionScreen({
       });
       onSubmitted(created);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Unable to send session request.');
+      setError(err instanceof ApiError ? err.message : "Couldn't send your request. Check your connection and try again.");
     } finally {
       setSubmitting(false);
     }
@@ -293,7 +307,7 @@ export function RequestSessionScreen({
 
   const availabilityLine =
     (skill.availabilityDays?.length ?? 0) > 0
-      ? `${mentorFirst} is usually free ${skill.availabilityDays.join(', ')}${
+      ? `${mentorFirst} is usually available ${skill.availabilityDays.join(', ')}${
           skill.availabilityTime?.length ? ` · ${skill.availabilityTime.join(' / ').toLowerCase()}` : ''
         }`
       : null;
@@ -301,7 +315,7 @@ export function RequestSessionScreen({
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar title={isSwap ? 'Propose Swap' : 'Book Session'} onBack={onBack} />
-      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
+      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 pt-4 pb-44 flex flex-col gap-4">
         <div className="sb-card p-4 flex items-center gap-3">
           <Avatar src={skill.mentorAvatar} name={skill.mentorName} size={48} />
           <div className="min-w-0">
@@ -310,26 +324,12 @@ export function RequestSessionScreen({
             </AppText>
             <AppText variant="caption" muted>
               with {skill.mentorName} · {skill.durationMins} min
+              {supportedModes.length === 1 ? ` · ${formatModeLabel(supportedModes[0])}` : ''}
             </AppText>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
-          {error && (
-            <div
-              role="alert"
-              className="px-4 py-3 rounded-xl"
-              style={{
-                backgroundColor: theme.statusDangerBg,
-                color: theme.statusDanger,
-                border: `${theme.borderWidth}px solid ${theme.statusDanger}`,
-                fontSize: `${scaled(14)}px`,
-              }}
-            >
-              {error}
-            </div>
-          )}
-
           <section className="sb-card p-4 flex flex-col gap-3" aria-labelledby="exchange-title">
             {sectionTitle('How do you want to learn?', 'exchange-title')}
             <DraggableSegmentedControl
@@ -452,22 +452,20 @@ export function RequestSessionScreen({
             />
           </section>
 
-          <section className="sb-card p-4 flex flex-col gap-3" aria-labelledby="format-title">
-            {sectionTitle('Format', 'format-title')}
-            {supportedModes.length > 1 ? (
-              <DraggableSegmentedControl
-                ariaLabel="Session format"
-                value={mode}
-                onChange={setMode}
-                options={supportedModes.map((m) => ({ id: m, label: formatModeLabel(m) }))}
-              />
-            ) : (
-              <p className="inline-flex items-center gap-2" style={{ fontSize: `${scaled(15)}px` }}>
-                <Video size={17} aria-hidden="true" style={{ color: theme.brandPrimary }} />
-                {formatModeLabel(supportedModes[0])} only
-              </p>
+          <section className="sb-card p-4 flex flex-col gap-3">
+            {/* Format is only a question when there is a choice; otherwise it lives in the header line */}
+            {supportedModes.length > 1 && (
+              <>
+                {sectionTitle('Format', 'format-title')}
+                <DraggableSegmentedControl
+                  ariaLabel="Session format"
+                  value={mode}
+                  onChange={setMode}
+                  options={supportedModes.map((m) => ({ id: m, label: formatModeLabel(m) }))}
+                />
+              </>
             )}
-            <label htmlFor="session-note" className="font-medium pt-1" style={{ fontSize: `${scaled(15)}px` }}>
+            <label htmlFor="session-note" className={`font-medium ${supportedModes.length > 1 ? 'pt-1' : ''}`} style={{ fontSize: `${scaled(15)}px` }}>
               Note to {mentorFirst} <span style={{ color: theme.inkSecondary, fontWeight: 400 }}>(optional)</span>
             </label>
             <textarea
@@ -481,12 +479,28 @@ export function RequestSessionScreen({
             />
           </section>
 
-          <AppButton type="submit" fullWidth size="lg" disabled={submitting}>
-            {submitting ? 'Sending…' : isSwap ? `Send Swap Proposal` : 'Send Booking Request'}
-          </AppButton>
-          <p className="text-center pb-4" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
-            {mentorFirst} confirms before anything is scheduled.
-          </p>
+          {/* Docked in thumb reach, like Skill Detail; errors show right above the button */}
+          <div
+            className="fixed bottom-0 left-0 right-0 z-30 px-4 pointer-events-none"
+            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
+          >
+            <div
+              className={`pointer-events-auto max-w-xl mx-auto rounded-[28px] p-2 flex flex-col gap-1.5 ${settings.highContrast ? '' : 'sb-liquid-glass'}`}
+              style={settings.highContrast ? { backgroundColor: '#FFFFFF', border: '2px solid #000000' } : undefined}
+            >
+              {error && (
+                <p role="alert" className="px-3 pt-1 font-medium" style={{ color: theme.statusDanger, fontSize: `${scaled(14)}px` }}>
+                  {error}
+                </p>
+              )}
+              <AppButton type="submit" fullWidth size="lg" disabled={submitting}>
+                {submitting ? 'Sending…' : isSwap ? 'Send Swap Proposal' : 'Send Booking Request'}
+              </AppButton>
+              <p className="text-center pb-1" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                {mentorFirst} confirms before anything is scheduled.
+              </p>
+            </div>
+          </div>
         </form>
       </main>
     </div>

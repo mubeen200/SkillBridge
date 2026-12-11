@@ -568,7 +568,7 @@ function RequestSessionRoute() {
       {skill ? (
         <RequestSessionScreen
           skill={skill}
-          initialIsSwap={params.get('swap') === '1'}
+          initialIsSwap={params.has('swap') ? params.get('swap') === '1' : undefined}
           onBack={() => nav.back(`/skill/${skillId}`)}
           onSubmitted={(session) => {
             void refreshBadges();
