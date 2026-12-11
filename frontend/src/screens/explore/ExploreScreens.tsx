@@ -540,7 +540,7 @@ export function ExploreHomeScreen({
                 Community Circles
               </span>
               <span className="block" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
-                Small-group sessions. Host the first one.
+                Host the first small group
               </span>
             </span>
             <ChevronRight size={20} aria-hidden="true" style={{ color: theme.inkSecondary }} />
@@ -696,44 +696,32 @@ export function ExploreHomeScreen({
         )}
 
         {/* Compact Community Requests Strip */}
+        {/* Same row style as the Circles entry: one pattern for "go to another section" */}
         <button
           type="button"
           onClick={onOpenCommunityRequests}
-          className="sb-card sb-card-interactive p-3.5 flex items-center justify-between gap-3 text-left cursor-pointer"
-          style={{
-            backgroundColor: isHC ? '#FFFFFF' : theme.brandPrimarySoft,
-            border: `${theme.borderWidth}px solid ${isHC ? theme.borderHairline : 'rgba(10, 108, 103, 0.2)'}`,
-          }}
+          className="sb-card sb-pressable w-full p-4 flex items-center gap-3 text-left cursor-pointer"
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-              style={{
-                backgroundColor: isHC ? theme.borderHairline : theme.brandPrimary,
-                color: isHC ? '#FFFFFF' : theme.brandPrimaryInk,
-              }}
-            >
-              <HandHeart size={19} aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <AppText variant="cardTitle" as="h2">
-                Community Skill Requests
-              </AppText>
-              <AppText variant="caption" muted className="line-clamp-2">
-                See what neighbors want to learn &amp; offer to teach
-              </AppText>
-            </div>
-          </div>
           <span
-            className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+            className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
             style={{
-              backgroundColor: theme.bgSurface,
+              backgroundColor: theme.brandPrimarySoft,
               color: theme.brandPrimary,
-              border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+              border: isHC ? `2px solid ${theme.borderHairline}` : 'none',
             }}
+            aria-hidden="true"
           >
-            <ArrowRight size={16} aria-hidden="true" />
+            <HandHeart size={20} />
           </span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-semibold" style={{ fontSize: `${scaled(16)}px` }}>
+              Skill Requests
+            </span>
+            <span className="block" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
+              What neighbours want to learn
+            </span>
+          </span>
+          <ChevronRight size={20} aria-hidden="true" style={{ color: theme.inkSecondary }} />
         </button>
 
         {activeFilterCount > 0 && (
@@ -862,19 +850,75 @@ export function ExploreFilterModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const modes: { value: SessionMode | ''; label: string }[] = [
-    { value: '', label: 'Any Mode' },
+  // No "Any" chips: nothing selected means any; tap a selected chip again to clear it
+  const modes: { value: SessionMode; label: string }[] = [
     { value: 'ONLINE', label: 'Online' },
     { value: 'IN_PERSON', label: 'In-Person' },
-    { value: 'BOTH', label: 'Online & In-Person' },
+    { value: 'BOTH', label: 'Both' },
   ];
 
-  const levels: { value: SkillLevel | ''; label: string }[] = [
-    { value: '', label: 'Any Level' },
+  const levels: { value: SkillLevel; label: string }[] = [
     { value: 'BEGINNER', label: 'Beginner' },
     { value: 'INTERMEDIATE', label: 'Intermediate' },
     { value: 'ADVANCED', label: 'Advanced' },
   ];
+
+  const [expanded, setExpanded] = React.useState<Record<string, boolean>>({});
+
+  const chipGroup = <T extends string>(
+    key: string,
+    title: string,
+    options: { value: T; label: string }[],
+    value: T | '',
+    onPick: (next: T | '') => void,
+    collapseAfter = 0,
+  ) => {
+    const isOpen = expanded[key] || collapseAfter === 0 || options.length <= collapseAfter;
+    // Keep a selection visible even when the group is collapsed
+    const shown = isOpen
+      ? options
+      : options.filter((o, i) => i < collapseAfter || o.value === value);
+    return (
+      <div className="flex flex-col gap-2" role="group" aria-label={title}>
+        <AppText variant="cardTitle" as="h3">
+          {title}
+        </AppText>
+        <div className="flex flex-wrap gap-2">
+          {shown.map((o) => {
+            const selected = value === o.value;
+            return (
+              <button
+                key={o.value}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onPick(selected ? '' : o.value)}
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
+                style={{
+                  backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
+                  color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
+                  border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                  fontSize: `${scaled(13)}px`,
+                }}
+              >
+                {selected && <Check size={14} aria-hidden="true" />}
+                <span>{o.label}</span>
+              </button>
+            );
+          })}
+          {!isOpen && (
+            <button
+              type="button"
+              onClick={() => setExpanded((prev) => ({ ...prev, [key]: true }))}
+              className="min-h-[44px] px-3 font-semibold cursor-pointer"
+              style={{ color: theme.brandPrimary, fontSize: `${scaled(13)}px` }}
+            >
+              More…
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <motion.div
@@ -927,118 +971,24 @@ export function ExploreFilterModal({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-5">
-          <div className="flex flex-col gap-2">
-            <AppText variant="cardTitle" as="h3">
-              Session Mode
-            </AppText>
-            <div className="flex flex-wrap gap-2">
-              {modes.map((m) => {
-                const selected = draft.mode === m.value;
-                return (
-                  <button
-                    key={m.label}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setDraft({ ...draft, mode: m.value })}
-                    className="min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
-                    style={{
-                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
-                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                      fontSize: `${scaled(13)}px`,
-                    }}
-                  >
-                    {m.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <AppText variant="cardTitle" as="h3">
-              Skill Level
-            </AppText>
-            <div className="flex flex-wrap gap-2">
-              {levels.map((l) => {
-                const selected = draft.level === l.value;
-                return (
-                  <button
-                    key={l.label}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setDraft({ ...draft, level: l.value })}
-                    className="min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
-                    style={{
-                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
-                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                      fontSize: `${scaled(13)}px`,
-                    }}
-                  >
-                    {l.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <AppText variant="cardTitle" as="h3">
-              Spoken Language
-            </AppText>
-            <div className="flex flex-wrap gap-2">
-              {['', ...LANGUAGES].map((lang) => {
-                const selected = draft.language === lang;
-                return (
-                  <button
-                    key={lang || 'any'}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setDraft({ ...draft, language: lang })}
-                    className="min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
-                    style={{
-                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
-                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                      fontSize: `${scaled(13)}px`,
-                    }}
-                  >
-                    {lang || 'Any Language'}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <AppText variant="cardTitle" as="h3">
-              Accessibility &amp; Communication Support
-            </AppText>
-            <div className="flex flex-wrap gap-2">
-              {['', ...ACCESSIBILITY_OPTIONS].map((tag) => {
-                const selected = draft.accessibilityTag === tag;
-                return (
-                  <button
-                    key={tag || 'any-a11y'}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setDraft({ ...draft, accessibilityTag: tag })}
-                    className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full font-semibold cursor-pointer"
-                    style={{
-                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
-                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                      fontSize: `${scaled(13)}px`,
-                    }}
-                  >
-                    {selected && <Check size={14} aria-hidden="true" />}
-                    <span>{tag || 'Any Support'}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          {chipGroup('mode', 'Format', modes, draft.mode, (v) => setDraft({ ...draft, mode: v }))}
+          {chipGroup('level', 'Level', levels, draft.level, (v) => setDraft({ ...draft, level: v }))}
+          {chipGroup(
+            'language',
+            'Language',
+            LANGUAGES.map((l) => ({ value: l, label: l })),
+            draft.language,
+            (v) => setDraft({ ...draft, language: v }),
+            3,
+          )}
+          {chipGroup(
+            'support',
+            'Accessibility and communication',
+            ACCESSIBILITY_OPTIONS.map((t) => ({ value: t, label: t })),
+            draft.accessibilityTag,
+            (v) => setDraft({ ...draft, accessibilityTag: v }),
+            3,
+          )}
         </div>
 
         <div
@@ -1098,7 +1048,19 @@ export function ActiveSearchScreen({
   const [searchError, setSearchError] = useState(false);
   const { user } = useAuth();
 
-  const quickChips = ['Figma', 'Arabic', 'Python', 'Guitar', 'Captioned Video', 'Urdu'];
+  // Labelled suggestion groups instead of one mixed row
+  const suggestionGroups = [
+    ...(user?.learnSkills?.length ? [{ title: 'Your learning goals', items: user.learnSkills.slice(0, 4) }] : []),
+    {
+      title: 'Popular skills',
+      items: ['Python', 'Figma', 'Guitar', 'Photography', 'Cooking'].filter(
+        (p) => !(user?.learnSkills ?? []).some((g) => g.toLowerCase().includes(p.toLowerCase()) || p.toLowerCase().includes(g.toLowerCase())),
+      ),
+    },
+    { title: 'Languages', items: ['Urdu', 'Arabic', 'English'] },
+    { title: 'Accessibility', items: ['Captioned Video', 'Text-Chat Friendly'] },
+  ];
+  const hasQuery = query.trim().length > 0;
 
   useEffect(() => {
     let active = true;
@@ -1133,30 +1095,41 @@ export function ActiveSearchScreen({
           value={query}
           onChange={setQuery}
           autoFocus
-          placeholder="Python, Figma, Urdu, Guitar"
+          placeholder="Skills, mentors or languages"
           ariaLabel="Search skills, mentors, or accessibility options"
         />
 
-        <div className="flex flex-wrap gap-2">
-          {quickChips.map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              onClick={() => setQuery(chip)}
-              className="min-h-[40px] px-3.5 rounded-full font-medium cursor-pointer"
-              style={{
-                backgroundColor: theme.bgSurface,
-                color: theme.inkPrimary,
-                border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
-                fontSize: `${scaled(13)}px`,
-              }}
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
+        {!hasQuery && (
+          <div className="flex flex-col gap-4">
+            {suggestionGroups.map((group) => (
+              <section key={group.title} className="flex flex-col gap-2" aria-label={group.title}>
+                <h2 className="px-1 font-semibold uppercase" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary, letterSpacing: '0.02em' }}>
+                  {group.title}
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {group.items.map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => setQuery(chip)}
+                      className="min-h-[40px] px-3.5 rounded-full font-medium cursor-pointer"
+                      style={{
+                        backgroundColor: theme.bgSurface,
+                        color: theme.inkPrimary,
+                        border: `${theme.borderWidth}px solid ${theme.borderHairline}`,
+                        fontSize: `${scaled(14)}px`,
+                      }}
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
 
-        {loading ? (
+        {!hasQuery ? null : loading ? (
           <AppText variant="body" muted>
             Searching community listings…
           </AppText>
@@ -1451,7 +1424,7 @@ export function SkillDetailScreen({
                     <Star size={13} fill="currentColor" aria-hidden="true" />
                   )}
                   <span>
-                    {skill.mentorRating > 0 ? skill.mentorRating.toFixed(1) : 'New mentor'} · {skill.mentorSessionsCount} session{skill.mentorSessionsCount === 1 ? '' : 's'}
+                    {skill.mentorRating > 0 && skill.mentorSessionsCount >= 3 ? skill.mentorRating.toFixed(1) : 'New mentor'} · {skill.mentorSessionsCount} session{skill.mentorSessionsCount === 1 ? '' : 's'}
                   </span>
                 </div>
               </div>
@@ -1675,7 +1648,7 @@ export function MentorProfileScreen({
   onReportMentor: (mentorId: string, mentorName: string) => void;
 }) {
   const { user: currentUser } = useAuth();
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
   const [profile, setProfile] = useState<MentorPublicProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -1771,14 +1744,44 @@ export function MentorProfileScreen({
                 </div>
                 <div>
                   <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px` }}>
-                    {profile.user.stats.rating.toFixed(1)}★
+                    {profile.user.stats.rating > 0 ? `${profile.user.stats.rating.toFixed(1)}★` : '–'}
                   </div>
                   <AppText variant="caption" muted>
-                    Rating
+                    {profile.user.stats.rating > 0 ? 'Rating' : 'No rating'}
                   </AppText>
                 </div>
               </div>
 
+              {(profile.user.learnSkills?.length ?? 0) > 0 && (
+                <div className="flex flex-col gap-2">
+                  <AppText variant="caption" muted>
+                    {profile.user.fullName.split(' ')[0]} wants to learn
+                  </AppText>
+                  <ul className="flex flex-wrap gap-2">
+                    {profile.user.learnSkills.map((wanted) => {
+                      const youTeach = (currentUser?.teachSkills ?? []).some(
+                        (t) => t.toLowerCase().includes(wanted.toLowerCase()) || wanted.toLowerCase().includes(t.toLowerCase()),
+                      );
+                      return (
+                        <li
+                          key={wanted}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-medium"
+                          style={{
+                            backgroundColor: settings.highContrast ? '#FFFFFF' : youTeach ? theme.brandAccentSoft : theme.bgSubtle,
+                            color: settings.highContrast ? '#000000' : youTeach ? theme.brandAccentInk : theme.inkPrimary,
+                            border: settings.highContrast ? '2px solid #000000' : 'none',
+                            fontSize: `${scaled(13)}px`,
+                          }}
+                        >
+                          {youTeach && <ArrowLeftRight size={13} aria-hidden="true" />}
+                          <span>{wanted}</span>
+                          {youTeach && <span className="sr-only">(you teach this)</span>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
               {!isOwnProfile && (
                 <AppButton
                   fullWidth
@@ -1795,22 +1798,30 @@ export function MentorProfileScreen({
                 <AppText variant="sectionHeader" as="h3">
                   Community Badges
                 </AppText>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-4">
                   {profile.badges
                     .filter((b) => b.earned)
                     .map((b) => (
-                      <span
-                        key={b.id}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold"
-                        style={{
-                          backgroundColor: theme.brandPrimarySoft,
-                          color: theme.brandPrimary,
-                          fontSize: `${scaled(13)}px`,
-                        }}
-                      >
-                        <Award size={15} aria-hidden="true" />
-                        <span>{b.title}</span>
-                      </span>
+                      <div key={b.id} className="w-[76px] flex flex-col items-center gap-1.5 text-center">
+                        <span
+                          className="w-12 h-12 rounded-full flex items-center justify-center"
+                          style={
+                            settings.highContrast
+                              ? { backgroundColor: '#FFFFFF', color: '#000000', border: '2px solid #000000' }
+                              : {
+                                  background: 'linear-gradient(160deg, #17A89B 0%, #0A6C67 60%, #075551 100%)',
+                                  color: '#FFFFFF',
+                                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35), 0 2px 6px rgba(7,85,81,0.25)',
+                                }
+                          }
+                          aria-hidden="true"
+                        >
+                          <Award size={22} />
+                        </span>
+                        <span className="font-medium leading-tight" style={{ fontSize: `${scaled(12)}px` }}>
+                          {b.title}
+                        </span>
+                      </div>
                     ))}
                 </div>
               </section>

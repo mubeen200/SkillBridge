@@ -91,7 +91,7 @@ export function SkillCard({
         {/* Photo-First Editorial Cover */}
         {showCover && (
           <div
-            className="relative w-full h-44 overflow-hidden"
+            className="relative w-full h-36 overflow-hidden"
             style={{ backgroundColor: theme.bgSubtle }}
           >
             <img
@@ -185,7 +185,7 @@ export function SkillCard({
               className="inline-flex items-center gap-1 font-semibold shrink-0 tabular-nums pt-0.5"
               style={{ color: theme.inkPrimary, fontSize: `${scaled(13.5)}px` }}
             >
-              {skill.mentorRating > 0 && (
+              {skill.mentorRating > 0 && skill.mentorSessionsCount >= 3 && (
                 <Star
                   size={13}
                   fill={isHC ? '#000000' : theme.inkPrimary}
@@ -193,7 +193,7 @@ export function SkillCard({
                   aria-hidden="true"
                 />
               )}
-              {skill.mentorRating > 0 ? skill.mentorRating.toFixed(1) : 'New'}
+              {skill.mentorRating > 0 && skill.mentorSessionsCount >= 3 ? skill.mentorRating.toFixed(1) : 'New'}
             </span>
           </div>
 

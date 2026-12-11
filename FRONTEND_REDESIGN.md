@@ -109,6 +109,8 @@ The owner chose: **fix everything**, starting with swap honesty, and **backend c
 
 - **Done (F18, F19, F23, F45, F49, F50):** Messages: the nav button is Compose (SquarePen) opening a "New Message" sheet with Notes first, then everyone you have had a session with; the self thread is pinned first and shown as "Notes" with a note icon (the chat title is "Notes" too). Chat icebreakers follow your role in the session (teacher vs learner sets); the empty-thread prompt sits just above the suggestions. Notifications: an icon per type (swap request, confirmed, review, reminder, message, credits), unread dot on the icon (no empty indent), groups Today / This Week / Earlier, "Tap to..." instructions stripped from old rows and removed from backend copy, no exclamation marks. Offline errors now say "You are offline. Reconnect, then try again." instead of promising saved data.
 
+- **Done (F11, F14, F15, F16, F37, F46, F48):** Mentor Profile shows "{name} wants to learn" with your teachable matches marked (coral + swap icon), earned badges as the same teal medals as Skill Credits, and "–/No rating" instead of 0.0. Ratings read "New mentor"/"New" until 3 sessions (Skill Detail and cards). Cards have a shorter cover (h-36). The Requests and Circles entries on Explore share one row style; copy shortened. Filters: no "Any" chips (none selected = any, tap again to clear), check on every selection, "Both" instead of "Online & In-Person", languages and support collapse after 3 behind "More…". Search shows labelled suggestion groups (your goals, popular, languages, accessibility) and only lists results once you type.
+
 Detector false positives to ignore: `text-occlusion` from the floating tab bar (confirm the last rows can scroll clear of it), `ai-color-palette` on the teal credits card and medals, and `flat-type-hierarchy` on Credits.
 
 ### Round 2 findings
@@ -124,12 +126,12 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | ~~F8~~ Done | P2 | H5 | /skill/:id/request deep link | Swap intent lost on reload | Default initialIsSwap to match.isMutualSwap |
 | ~~F9~~ Done | P2 | H4 | SessionScreens.tsx:403 | Submit not docked, below the fold | Reuse the CTA dock |
 | ~~F10~~ Done | P2 | H6 | Skill Detail (guest) | Guests can't see what the mentor wants | Show "wants to learn" to guests |
-| F11 | P2 | H6 | Mentor Profile ExploreScreens.tsx:1717-1808 | No "wants to learn" | Chip row plus propose-from-listing |
+| ~~F11~~ Done | P2 | H6 | Mentor Profile ExploreScreens.tsx:1717-1808 | No "wants to learn" | Chip row plus propose-from-listing |
 | ~~F12~~ Done | P2 | H2 | ExploreScreens.tsx:1563; SessionScreens.tsx:205 | "Usually free" reads as a price | "Usually available" |
 | ~~F13~~ Done | P2 | H8 | SkillCard.tsx:125,175 | Every card badged with Sparkles | Badge true mutuals only, ArrowLeftRight icon |
-| F14 | P3 | H8/H7 | Explore feed | ~430pt cards, ~1.3 per screen | Shorter image or compact rows |
-| F15 | P3 | H4 | ExploreScreens.tsx:533 vs :713 | Two entry-card styles | One row style |
-| F16 | P3 | H8 | Explore circles card | Orphaned "one." | Shorter copy / text-wrap: pretty |
+| ~~F14~~ Done | P3 | H8/H7 | Explore feed | ~430pt cards, ~1.3 per screen | Shorter image or compact rows |
+| ~~F15~~ Done | P3 | H4 | ExploreScreens.tsx:533 vs :713 | Two entry-card styles | One row style |
+| ~~F16~~ Done | P3 | H8 | Explore circles card | Orphaned "one." | Shorter copy / text-wrap: pretty |
 | F17 | P2 | H6/H4 | ExploreScreens.tsx:265; ProfileScreens.tsx:232; Requests | Icon-only "+" with different meanings | Labelled "Offer" action |
 | ~~F18~~ Done | P2 | H6/H4 | MessageScreens.tsx:104-106 | Notes button where Compose belongs; no new chat | Compose button; Notes as a pinned row |
 | ~~F19~~ Done | P3 | H2 | Inbox | Self thread "Mubeen Ahmed (You)" | "Notes" with note icon |
@@ -150,8 +152,8 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | ~~F34~~ Done | P2 | A11y | Sessions row, hero meta, Profile rows at 1.4× | Truncation of key info | Two lines; role on its own line |
 | ~~F35~~ Done | P3 | H8 | Profile subtitles at 1.0× | Truncated subtitles | Shorter copy |
 | ~~F36~~ Done | P3 | H4 | Profile icon tiles | Coral / off-palette blue / amber | Neutral or teal tiles |
-| F37 | P2 | H8 | Filters sheet | 22 chips; defaults filled; "Online & In-Person" | Unselected default; "More…"; "Both" |
-| ~~F38~~ Done | P3 | H4/H2 | Search | Mixed suggestion types; badge differs from Explore | Grouped suggestions; one badge rule |
+| ~~F37~~ Done | P2 | H8 | Filters sheet | 22 chips; defaults filled; "Online & In-Person" | Unselected default; "More…"; "Both" |
+| ~~F38~~ Done (suggestions grouped in a later commit) | P3 | H4/H2 | Search | Mixed suggestion types; badge differs from Explore | Grouped suggestions; one badge rule |
 | ~~F39~~ Done | P3 | H8 | Request form dates | "DEC" repeated; clipped chip; no time zone | Month label, edge fade, time zone |
 | ~~F40~~ Done | P3 | H8 | SessionScreens.tsx:374-388 | "Format: Online only" card for a non-choice | Fold into the header line |
 | ~~F41~~ Done | P2 | H9 | SessionScreens.tsx:227-240 | Error renders at top, off-screen | Inline at the field, scroll to it |
@@ -159,9 +161,9 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | F43 | P3 | H8 | Requests | "Open" pill on every card; no "You" marker | Status only when not open; manage own |
 | F44 | P3 | H8 | Welcome | Large empty bands; unlabelled accessibility glyph | Rebalance; label "Display" |
 | ~~F45~~ Done | P3 | H2/H8 | Notifications | Instructions in copy; generic bells; one group | Type icons; Today/This week |
-| F46 | P3 | H4 | Mentor Profile vs Credits | Pills vs medals | Mini-medals |
+| ~~F46~~ Done | P3 | H4 | Mentor Profile vs Credits | Pills vs medals | Mini-medals |
 | ~~F47~~ Done | P3 | H8 | Skill Detail | Description after outcomes, in grey | Description first |
-| F48 | P3 | H1 | Reviews / rating | "5.0 · 1 session" overstated; bare reviews | "New · 1 review" until 3+ |
+| ~~F48~~ Done | P3 | H1 | Reviews / rating | "5.0 · 1 session" overstated; bare reviews | "New · 1 review" until 3+ |
 | ~~F49~~ Done | P3 | H1 | Empty chat | Floating prompt, dead space | Anchor near icebreakers |
 | ~~F50~~ Done | P2 | H9/H1 | api/client.ts:132; SessionScreens.tsx:592 | "Showing saved data" with no cache | Honest copy with Retry, or cache |
 | ~~F51~~ Done | P2 | A11y | Tab bar (detector) | Unselected labels 3.6–3.7:1 over photos | Stronger tint or darker unselected ink |
