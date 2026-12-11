@@ -139,13 +139,7 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
   }, []);
 
   const appearance: AppearanceMode =
-    appearancePref === 'system'
-      ? systemAppearance
-      : settings.highContrast
-        ? 'high-contrast'
-        : settings.appearance === 'dark'
-          ? 'dark'
-          : 'light';
+    appearancePref === 'system' ? systemAppearance : appearancePref;
 
   useEffect(() => {
     const root = document.documentElement;

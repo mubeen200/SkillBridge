@@ -1020,7 +1020,7 @@ export function MySessionsScreen({
                                   <span>{swapLine}</span>
                                 </span>
                               )}
-                              {entry.at && (
+                              {entry.at && !awaitingWrapUp && (
                                 <div className="pt-1">
                                   <StatusBadge status={session.status} customLabel={status.label} tone={status.tone} />
                                 </div>

@@ -8,7 +8,7 @@ import {
   CalendarCheck,
   Clock,
   ChevronRight,
-  Flag,
+  MoreHorizontal,
   MessageCircle,
   NotebookPen,
   SquarePen,
@@ -438,7 +438,7 @@ export function ChatThreadScreen({
               className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-lg cursor-pointer"
               style={{ color: theme.inkSecondary }}
             >
-              <Flag size={20} />
+              <MoreHorizontal size={22} aria-hidden="true" />
             </button>
           ) : undefined
         }
@@ -542,7 +542,7 @@ export function ChatThreadScreen({
       >
         {/* 1-Tap Friendly Icebreaker / Personal Note Chips */}
         {!draft.trim() && (isSelfChat || messages.length === 0) && (
-          <div className="pointer-events-auto max-w-3xl w-full mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="pointer-events-auto max-w-3xl w-full mx-auto flex flex-wrap justify-center gap-1.5">
             {chipSuggestions.map((chip) => (
               <button
                 key={chip}

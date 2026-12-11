@@ -190,6 +190,7 @@ ion-tab-bar.sb-tabbar {
 
 html.dark-mode ion-tab-bar.sb-tabbar ion-tab-button {
   --color: #B4BFCD;
+  --color-selected: var(--sb-brand-primary);
 }
 
 html.dark-mode ion-tab-bar.sb-tabbar {
@@ -199,7 +200,8 @@ html.dark-mode ion-tab-bar.sb-tabbar {
 ion-tab-bar.sb-tabbar ion-tab-button {
   /* Darker than secondary ink: labels sit on translucent material over photos */
   --color: #3F4A5A;
-  --color-selected: var(--sb-brand-primary);
+  /* Darker than the brand teal: the label sits on translucent material over photos */
+  --color-selected: #075551;
   --background: transparent;
   --background-focused: transparent;
   --ripple-color: transparent;

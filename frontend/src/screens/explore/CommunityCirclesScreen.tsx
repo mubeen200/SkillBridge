@@ -411,6 +411,7 @@ export function CommunityCirclesScreen({
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
         {/* 3-Tab View Switcher: All / My Joined / Hosting (Tap or Finger-Drag) */}
+        {circles.length > 0 && (
         <DraggableSegmentedControl
           ariaLabel="Community Circles view"
           value={activeTab}
@@ -421,6 +422,7 @@ export function CommunityCirclesScreen({
             { id: 'hosting', label: 'Hosting', badge: hostingCount },
           ]}
         />
+        )}
 
         {/* Search, sort and categories only make sense once circles exist */}
         {(loading || circles.length > 0) && (<>
