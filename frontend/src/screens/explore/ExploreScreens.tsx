@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
-  ArrowLeft,
   ArrowLeftRight,
   ArrowRight,
   Award,
@@ -24,7 +23,6 @@ import {
   MessageSquare,
   Music,
   Palette,
-  Plus,
   Scissors,
   Search,
   SearchX,

@@ -39,8 +39,6 @@ import {
   OfflineBanner,
   LargeTitleHeader,
   NavTextButton,
-  NavIconButton,
-  StatusBadge,
   TopBar,
 } from '../../components/Primitives';
 import { SkillCard } from '../../components/SkillCard';
@@ -54,7 +52,6 @@ import {
 } from '../../constants/catalog';
 import type { AppearancePreference } from '../../context/AccessibilityContext';
 import type {
-  AppearanceMode,
   BlockedUser,
   CreditSummary,
   SkillListing,
@@ -166,7 +163,7 @@ export function MyProfileScreen({
   onSignOut: () => void;
 }) {
   const { user, refreshMe } = useAuth();
-  const { theme, scaled, settings, appearance, setAppearance } = useAccessibility();
+  const { theme, scaled, settings, appearance } = useAccessibility();
   const isHC = settings.highContrast;
   const isDark = appearance === 'dark';
 
@@ -382,7 +379,7 @@ export function MyProfileScreen({
                 {user.availableCredits} Credits Available
               </div>
               <div className="opacity-85 truncate mt-0.5" style={{ fontSize: `${scaled(12.5)}px` }}>
-                View community impact &amp; earned badges
+                Badges and credit history
               </div>
             </div>
           </div>
@@ -967,18 +964,10 @@ export function LearningPreferencesScreen({ onBack }: { onBack: () => void }) {
 }
 
 export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) {
-  const { settings, appearance, appearancePref, setAppearancePreference, theme, scaled, updateSettings } =
+  const { settings, appearancePref, setAppearancePreference, theme, scaled, updateSettings } =
     useAccessibility();
   const { showToast } = useToast();
   const [offlineSim, setOfflineSim] = useState(isSimulatedOffline());
-
-  const togglePref = (pref: string) => {
-    const exists = settings.defaultCommPrefs.includes(pref);
-    const next = exists
-      ? settings.defaultCommPrefs.filter((p) => p !== pref)
-      : [...settings.defaultCommPrefs, pref];
-    void updateSettings({ defaultCommPrefs: next });
-  };
 
   const appearanceOptions: {
     mode: AppearancePreference;

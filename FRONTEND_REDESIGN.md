@@ -115,6 +115,8 @@ The owner chose: **fix everything**, starting with swap honesty, and **backend c
 
 - **Done (F24, F42, F44, F54):** Edit Profile opens as a full-screen root page (`nav.push("/edit-profile")`), so the tab bar is hidden while you edit. Offer form: category starts on "Choose a category" and is required; outcome placeholders follow the category (`OUTCOME_EXAMPLES`); the title no longer repeats the step count (one labelled progress bar). Welcome: the art fills `min(48dvh, 420px)` instead of floating between empty bands, and the top-right control is a labelled "Display" button. Easing: the switch thumb and splash pop use ease-out curves, no overshoot.
 
+- **Polish pass (2026-12-12):** removed dead imports and locals (`tsc --noUnusedLocals` is clean apart from unused `React` default imports); bottom sheets use the elevated surface in Dark mode (canvas in Light); the credits card subtitle no longer truncates. Checked Light, Dark, and High Contrast at 1.4x on Explore, Skill Detail, Sessions, Session Detail, Profile, Messages and Notifications. Next: re-run `/impeccable critique frontend/src`.
+
 Detector false positives to ignore: `text-occlusion` from the floating tab bar (confirm the last rows can scroll clear of it), `ai-color-palette` on the teal credits card and medals, and `flat-type-hierarchy` on Credits.
 
 ### Round 2 findings

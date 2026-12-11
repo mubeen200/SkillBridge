@@ -3,7 +3,6 @@ import { motion } from 'motion/react';
 import {
   ArrowLeftRight,
   Award,
-  Calendar,
   CalendarDays,
   CalendarPlus,
   Check,
@@ -1557,7 +1556,7 @@ export function SessionDetailScreen({
               aria-labelledby="return-sheet-title"
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-lg rounded-t-3xl px-4 pt-2 pb-safe flex flex-col gap-4"
-              style={{ backgroundColor: theme.bgCanvas, border: hc ? '2px solid #000000' : 'none' }}
+              style={{ backgroundColor: theme.mode === 'dark' ? theme.bgSurface : theme.bgCanvas, border: hc ? '2px solid #000000' : 'none' }}
             >
               <div className="flex items-center justify-between gap-2 min-h-[44px]">
                 <NavTextButton onClick={() => setReturnSheet(false)}>Cancel</NavTextButton>

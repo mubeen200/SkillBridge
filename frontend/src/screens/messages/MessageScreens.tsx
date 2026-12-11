@@ -4,10 +4,8 @@ import {
   Award,
   Bell,
   BellRing,
-  Bookmark,
   Calendar,
   CalendarCheck,
-  CheckCheck,
   Clock,
   ChevronRight,
   Flag,
@@ -27,7 +25,6 @@ import {
   NotificationsRowsSkeleton,
 } from '../../components/PageSkeletons';
 import {
-  AppButton,
   AppText,
   Avatar,
   EmptyState,
@@ -247,7 +244,7 @@ export function MessagesInboxScreen({
               aria-labelledby="compose-title"
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-t-3xl px-4 pt-2 pb-safe flex flex-col gap-3"
-              style={{ backgroundColor: theme.bgCanvas, border: settings.highContrast ? '2px solid #000000' : 'none' }}
+              style={{ backgroundColor: theme.mode === 'dark' ? theme.bgSurface : theme.bgCanvas, border: settings.highContrast ? '2px solid #000000' : 'none' }}
             >
               <div className="relative flex items-center justify-center min-h-[44px]">
                 <span className="absolute left-0">
@@ -257,7 +254,7 @@ export function MessagesInboxScreen({
                   New Message
                 </h2>
               </div>
-              <ul className="rounded-2xl overflow-hidden mb-4" style={{ backgroundColor: theme.bgSurface, border: settings.highContrast ? '2px solid #000000' : 'none' }}>
+              <ul className="rounded-2xl overflow-hidden mb-4" style={{ backgroundColor: theme.mode === 'dark' ? theme.bgSubtle : theme.bgSurface, border: settings.highContrast ? '2px solid #000000' : 'none' }}>
                 {user && (
                   <li>
                     <button
