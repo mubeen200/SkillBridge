@@ -841,7 +841,32 @@ export function ExploreFilterModal({
   onClose: () => void;
 }) {
   const { theme, scaled, settings } = useAccessibility();
+  const { user } = useAuth();
   const [draft, setDraft] = useState<ExploreFiltersState>(filters);
+  const [matchCount, setMatchCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      try {
+        const data = await skillsApi.list({
+          search: draft.search || undefined,
+          category: draft.category === 'All' ? undefined : draft.category,
+          mode: draft.mode || undefined,
+          level: draft.level || undefined,
+          language: draft.language || undefined,
+          accessibilityTag: draft.accessibilityTag || undefined,
+        });
+        if (active) setMatchCount(data.filter((sk) => sk.mentorId !== user?.id).length);
+      } catch {
+        if (active) setMatchCount(null);
+      }
+    }, 200);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [draft, user?.id]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -855,7 +880,7 @@ export function ExploreFilterModal({
   const modes: { value: SessionMode; label: string }[] = [
     { value: 'ONLINE', label: 'Online' },
     { value: 'IN_PERSON', label: 'In-Person' },
-    { value: 'BOTH', label: 'Both' },
+    { value: 'BOTH', label: 'Online or in person' },
   ];
 
   const levels: { value: SkillLevel; label: string }[] = [
@@ -1015,12 +1040,13 @@ export function ExploreFilterModal({
           </AppButton>
           <AppButton
             fullWidth
+            disabled={matchCount === 0}
             onClick={() => {
               onApply(draft);
               onClose();
             }}
           >
-            Show results
+            {matchCount === null ? 'Show results' : matchCount === 0 ? 'No matching skills' : `Show ${matchCount} skill${matchCount === 1 ? '' : 's'}`}
           </AppButton>
         </div>
       </motion.div>
