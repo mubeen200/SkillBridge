@@ -778,7 +778,7 @@ export function ExploreHomeScreen({
           <EmptyState icon={WifiOff}
             title="Couldn't load skills"
             description="Check your connection, then try again."
-            actionLabel="Try Again"
+            actionLabel="Try again"
             onAction={() => void loadSkills()}
           />
         ) : rankedSkills.length === 0 ? (
@@ -1018,7 +1018,7 @@ export function ExploreFilterModal({
               onClose();
             }}
           >
-            Show Results
+            Show results
           </AppButton>
         </div>
       </motion.div>
@@ -1141,7 +1141,7 @@ export function ActiveSearchScreen({
           <EmptyState icon={SearchX}
             title={`No results for "${query}"`}
             description="Can't find what you're hoping to learn? Post a request so community mentors can reach out."
-            actionLabel="Request This Skill"
+            actionLabel="Request this skill"
             onAction={onOpenCommunityRequests}
           />
         ) : (
@@ -1423,7 +1423,7 @@ export function SkillDetailScreen({
                     <Star size={13} fill="currentColor" aria-hidden="true" />
                   )}
                   <span>
-                    {skill.mentorRating > 0 && skill.mentorSessionsCount >= 3 ? skill.mentorRating.toFixed(1) : 'New mentor'} · {skill.mentorSessionsCount} session{skill.mentorSessionsCount === 1 ? '' : 's'}
+                    {skill.mentorRating > 0 ? skill.mentorRating.toFixed(1) : 'New mentor'} · {skill.mentorSessionsCount} session{skill.mentorSessionsCount === 1 ? '' : 's'}
                   </span>
                 </div>
               </div>
@@ -1445,7 +1445,7 @@ export function SkillDetailScreen({
                         fontSize: `${scaled(12)}px`,
                       }}
                     >
-                      Mutual match
+                      Mutual swap
                     </span>
                   )}
                 </div>
@@ -2162,12 +2162,12 @@ export function CommunityRequestsScreen({
 
                 {req.status === 'OPEN' && req.requesterId !== user?.id && (
                   <AppButton variant="secondary" fullWidth onClick={() => handleOfferToTeach(req)}>
-                    I Can Teach This
+                    I can teach this
                   </AppButton>
                 )}
                 {req.status === 'OPEN' && req.requesterId === user?.id && (
                   <AppButton variant="secondary" fullWidth onClick={() => void handleCloseRequest(req)}>
-                    Close Request
+                    Close request
                   </AppButton>
                 )}
               </article>

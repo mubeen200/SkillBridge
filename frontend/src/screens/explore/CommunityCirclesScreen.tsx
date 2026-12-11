@@ -683,11 +683,11 @@ export function CommunityCirclesScreen({
             }
             actionLabel={
               activeTab === 'hosting'
-                ? 'Host a Circle'
+                ? 'Host a circle'
                 : activeTab === 'joined'
                   ? 'Discover Circles'
                   : circles.length === 0
-                    ? 'Host a Circle'
+                    ? 'Host a circle'
                     : 'Reset Filters'
             }
             onAction={() => {

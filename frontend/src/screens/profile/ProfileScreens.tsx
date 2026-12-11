@@ -286,10 +286,10 @@ export function MyProfileScreen({
             </div>
             <div>
               <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px` }}>
-                {user.stats.reviewCount > 0 ? `${user.stats.rating.toFixed(1)}★` : '–'}
+                {user.stats.rating > 0 ? `${user.stats.rating.toFixed(1)}★` : '–'}
               </div>
               <AppText variant="caption" muted>
-                {user.stats.reviewCount > 0 ? 'Rating' : 'No rating'}
+                {user.stats.rating > 0 ? 'Rating' : 'No rating'}
               </AppText>
             </div>
           </div>
@@ -871,9 +871,9 @@ export function EditProfileScreen({
 /* Screen 24: Accessibility & Display Settings (Live Preview Card)            */
 /* -------------------------------------------------------------------------- */
 const TEXT_SCALES: { value: TextScale; label: string; sample: string }[] = [
-  { value: 1.0, label: 'Standard (1.0x)', sample: 'Aa' },
-  { value: 1.2, label: 'Large (1.2x)', sample: 'Aa' },
-  { value: 1.4, label: 'Extra Large (1.4x)', sample: 'Aa' },
+  { value: 1.0, label: 'Default', sample: 'Aa' },
+  { value: 1.2, label: 'Large', sample: 'Aa' },
+  { value: 1.4, label: 'Larger', sample: 'Aa' },
 ];
 
 export function LearningPreferencesScreen({ onBack }: { onBack: () => void }) {
@@ -897,7 +897,7 @@ export function LearningPreferencesScreen({ onBack }: { onBack: () => void }) {
         <section className="sb-card p-5 flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <AppText variant="cardTitle" as="h2">
-              Preferred Learning &amp; Mentor Language
+              Languages you learn in
             </AppText>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Preferred learning language">
               {APP_LANGUAGES.map((lang) => {
@@ -930,7 +930,7 @@ export function LearningPreferencesScreen({ onBack }: { onBack: () => void }) {
             style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
           >
             <AppText variant="cardTitle" as="h3">
-              Default Session Communication Support
+              How you like sessions to run
             </AppText>
             <div className="flex flex-wrap gap-2">
               {DEFAULT_A11Y_PREFS.map((pref) => {

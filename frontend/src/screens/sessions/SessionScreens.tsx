@@ -436,7 +436,7 @@ export function RequestSessionScreen({
 
           <section className="sb-card p-4 flex flex-col gap-3" aria-labelledby="when-title">
             <div className="flex flex-col gap-0.5">
-              {sectionTitle('When?', 'when-title')}
+              {sectionTitle(`When ${mentorFirst} teaches you`, 'when-title')}
               {availabilityLine && (
                 <p style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>{availabilityLine}</p>
               )}
@@ -493,7 +493,7 @@ export function RequestSessionScreen({
                 </p>
               )}
               <AppButton type="submit" fullWidth size="lg" disabled={submitting}>
-                {submitting ? 'Sending…' : isSwap ? 'Send Swap Proposal' : 'Send Booking Request'}
+                {submitting ? 'Sending…' : isSwap ? 'Send swap proposal' : 'Send booking request'}
               </AppButton>
               <p className="text-center pb-1" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
                 {mentorFirst} confirms before anything is scheduled.
@@ -821,7 +821,7 @@ export function MySessionsScreen({
       : tab === 'UPCOMING'
         ? [
             { title: 'Needs wrap-up', items: needsWrapUp },
-            { title: 'Time to agree', items: toSchedule },
+            { title: 'Pick a time', items: toSchedule },
             { title: needsWrapUp.length || toSchedule.length ? 'Coming up' : undefined, items: comingUp },
           ]
         : [{ items: pastList }];
@@ -869,7 +869,7 @@ export function MySessionsScreen({
             <EmptyState icon={WifiOff}
               title="Couldn't load your sessions"
               description="Check your connection, then try again."
-              actionLabel="Try Again"
+              actionLabel="Try again"
               onAction={() => void loadSessions()}
             />
           ) : (
@@ -886,7 +886,7 @@ export function MySessionsScreen({
                   ? 'Requests you send, and requests from learners who want your skills, show up here.'
                   : 'Find someone who wants what you can teach and propose a swap.'
               }
-              actionLabel="Explore Skills"
+              actionLabel="Explore skills"
               onAction={onOpenExplore}
             />
           )
@@ -922,11 +922,13 @@ export function MySessionsScreen({
                       const firstName = entry.partnerName.split(' ')[0];
                       const swapLine =
                         entry.half === 'return'
-                          ? `Swap: the other half of ${session.skillTitle}`
+                          ? entry.viewerTeaches
+                            ? `In return, ${firstName} teaches you ${session.skillTitle}`
+                            : `In return, you teach ${firstName} ${session.skillTitle}`
                           : session.isSwap && session.offeredSwapTitle
                             ? entry.viewerTeaches
-                              ? `Swap: ${firstName} teaches you ${session.offeredSwapTitle}`
-                              : `Swap: you teach ${session.offeredSwapTitle} back`
+                              ? `In return, ${firstName} teaches you ${session.offeredSwapTitle}`
+                              : `In return, you teach ${firstName} ${session.offeredSwapTitle}`
                             : null;
 
                       return (
@@ -1003,7 +1005,7 @@ export function MySessionsScreen({
                                     <span style={{ color: theme.inkSecondary }}>{formatModeLabel(session.mode)}</span>
                                   </>
                                 ) : (
-                                  <span>Time not set yet</span>
+                                  <span>No time yet · tap to pick one</span>
                                 )}
                               </span>
                               {swapLine && (
@@ -1419,7 +1421,7 @@ export function SessionDetailScreen({
                   style={{ backgroundColor: theme.brandPrimary, color: theme.brandPrimaryInk, fontSize: `${scaled(15)}px` }}
                 >
                   <Video size={18} aria-hidden="true" />
-                  <span>Join Video Room</span>
+                  <span>Join video room</span>
                 </a>
               ) : (
                 <div className={`grid gap-2.5 ${stackPairs ? 'grid-cols-1' : 'grid-cols-2'}`}>
@@ -1444,7 +1446,7 @@ export function SessionDetailScreen({
             primary = (
               <AppButton size="lg" fullWidth onClick={() => onLeaveReview(session)}>
                 <Star size={18} aria-hidden="true" />
-                <span>Leave a Review</span>
+                <span>Leave a review</span>
               </AppButton>
             );
           }
@@ -1539,7 +1541,7 @@ export function SessionDetailScreen({
                   className="self-center min-h-[48px] px-4 font-semibold cursor-pointer disabled:opacity-50"
                   style={{ color: theme.statusDanger, fontSize: `${scaled(16)}px` }}
                 >
-                  {session.status === 'PENDING' ? 'Withdraw Request' : 'Cancel Session'}
+                  {session.status === 'PENDING' ? 'Withdraw request' : 'Cancel session'}
                 </button>
               )}
             </>
@@ -1661,7 +1663,7 @@ export function SessionDetailScreen({
                   }}
                 >
                   <Star size={17} aria-hidden="true" />
-                  <span>Leave a Review</span>
+                  <span>Leave a review</span>
                 </AppButton>
               )}
 
@@ -1677,7 +1679,7 @@ export function SessionDetailScreen({
                 }}
               >
                 <Share2 size={16} aria-hidden="true" />
-                <span>Share Milestone</span>
+                <span>Share milestone</span>
               </AppButton>
 
               <AppButton variant="ghost" fullWidth onClick={() => setShowMilestone(false)}>

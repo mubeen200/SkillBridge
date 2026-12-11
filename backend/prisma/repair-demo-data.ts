@@ -55,7 +55,7 @@ async function main() {
   });
   if (mubeen && bilal && python) {
     const orphan = await prisma.creditTransaction.findFirst({
-      where: { userId: mubeen.id, reason: 'Taught Beginner Python Basics', sessionId: null },
+      where: { userId: mubeen.id, reason: { in: ['Taught Beginner Python Basics', 'Taught Beginner Python for Everyday Automation'] }, sessionId: null },
     });
     if (orphan) {
       const session = await prisma.session.create({
@@ -78,6 +78,21 @@ async function main() {
   } else {
     console.log('demo users or Python listing not found; skipped taught session');
   }
+
+  // Round 3 F8: one skill, one name. Seeded rows used short nicknames; use the listing titles.
+  const renames: Array<[string, string]> = [
+    ['Taught Beginner Python Basics', 'Taught Beginner Python for Everyday Automation'],
+    ['Learned Urdu Calligraphy Basics', 'Learned Urdu Calligraphy for Complete Beginners'],
+  ];
+  for (const [from, to] of renames) {
+    const res = await prisma.creditTransaction.updateMany({ where: { reason: from }, data: { reason: to } });
+    if (res.count) console.log(`credit reason renamed: ${from} -> ${to} (${res.count})`);
+  }
+  const notif = await prisma.notification.updateMany({
+    where: { body: 'Python Basics ↔ Acoustic Guitar' },
+    data: { body: 'Beginner Python for Everyday Automation ↔ Acoustic Guitar Basics' },
+  });
+  if (notif.count) console.log(`swap notification renamed (${notif.count})`);
 }
 
 main()
