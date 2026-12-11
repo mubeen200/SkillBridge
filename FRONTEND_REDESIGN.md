@@ -179,7 +179,7 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 
 ## 8. Round 3: re-critique on 2026-12-12 (27/40, 31 findings)
 
-Fresh isolated reviewer: the score stayed 27/40 because it judged a new, different finding set (all 54 round-2 rows were fixed). Not started yet; waiting for the owner to pick priorities. Tab-bar text-occlusion detector hits are false positives (tab content has 96px + safe-area bottom padding).
+Fresh isolated reviewer: the score stayed 27/40 because it judged a new, different finding set (all 54 round-2 rows were fixed). Owner decisions (2026-12-12): fix **everything**; start with wording and consistency (F1, F2, F3, F4, F7, F8, F11, F12, F13, F30); then actions (F5 bottom action dock on Session Detail, F10 **demote Book to an "or book for 1 credit" text link** under one full-width primary that follows the match, F17 confirm/undo); then help (F27 How swaps work sheet, F21 what verified means); then the rest; then `/impeccable polish` and a fresh critique. Mark rows `~~Fxx~~ Done` as they land. Tab-bar text-occlusion detector hits are false positives (tab content has 96px + safe-area bottom padding).
 
 ### Round 3 findings
 | ID | P | H | Where | What | Fix |
