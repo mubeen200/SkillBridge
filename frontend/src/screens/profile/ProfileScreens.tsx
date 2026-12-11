@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Accessibility,
+  HelpCircle,
   Languages,
   Bell,
   Bookmark,
@@ -42,6 +43,7 @@ import {
   TopBar,
 } from '../../components/Primitives';
 import { SkillCard } from '../../components/SkillCard';
+import { HowSwapsWorkSheet } from '../../components/HowSwapsWorkSheet';
 import { useConfirm } from '../../components/confirm';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
@@ -166,6 +168,7 @@ export function MyProfileScreen({
   const { theme, scaled, settings, appearance } = useAccessibility();
   const isHC = settings.highContrast;
   const isDark = appearance === 'dark';
+  const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => {
     void refreshMe();
@@ -213,6 +216,14 @@ export function MyProfileScreen({
       bg: '#E6F5F3',
       fg: '#0A6C67',
       onClick: onOpenLearningPreferences,
+    },
+    {
+      label: 'How Swaps Work',
+      sub: 'Swaps, credits and verified members',
+      icon: HelpCircle,
+      bg: '#E6F5F3',
+      fg: '#0A6C67',
+      onClick: () => setHelpOpen(true),
     },
     {
       label: 'Notifications',
@@ -425,6 +436,8 @@ export function MyProfileScreen({
             );
           })}
         </section>
+
+        <HowSwapsWorkSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
 
         <button
           type="button"

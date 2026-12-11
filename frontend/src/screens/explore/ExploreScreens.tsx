@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowLeftRight,
+  Info,
   ArrowRight,
   Award,
   Bell,
@@ -56,6 +57,7 @@ import {
   useScrollEdge,
 } from '../../components/Primitives';
 import { SkillCard } from '../../components/SkillCard';
+import { HowSwapsWorkSheet } from '../../components/HowSwapsWorkSheet';
 import { useConfirm } from '../../components/confirm';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
@@ -1233,6 +1235,7 @@ export function SkillDetailScreen({
   const showFullBleedHero = Boolean(skill?.coverImage) && !settings.highContrast && !loading;
   const match = skill ? computeSkillMatch(skill, user, settings.defaultCommPrefs) : null;
   const swapFirst = Boolean(match?.isMutualSwap);
+  const [helpOpen, setHelpOpen] = useState(false);
   // Inline nav bar fades in once the hero photo has scrolled under it (App Store / Airbnb pattern)
   const { barRef: heroBarRef, sentinelRef: heroEndRef, collapsed: heroScrolledAway } = useScrollEdge(
     showFullBleedHero && skill ? skill.id : null,
@@ -1432,7 +1435,16 @@ export function SkillDetailScreen({
             {!isOwnListing && (match?.isMutualSwap || (skill.mentorLearnSkills?.length ?? 0) > 0) && (
               <section className="rounded-2xl p-4 flex flex-col gap-4" style={{ backgroundColor: theme.bgSurface, border: settings.highContrast ? '2px solid #000000' : 'none' }} aria-labelledby="your-swap-title">
                 <div className="flex items-center justify-between gap-2">
-                  <AppText variant="sectionHeader" as="h3" id="your-swap-title">
+                  <button
+                    type="button"
+                    onClick={() => setHelpOpen(true)}
+                    aria-label="How swaps work"
+                    className="order-last w-9 h-9 -mr-1 rounded-full flex items-center justify-center cursor-pointer"
+                    style={{ color: settings.highContrast ? '#000000' : theme.brandPrimary }}
+                  >
+                    <Info size={19} aria-hidden="true" />
+                  </button>
+                  <AppText variant="sectionHeader" as="h3" id="your-swap-title" className="flex-1">
                     {match?.isMutualSwap ? 'Your swap' : `${skill.mentorName.split(' ')[0]} wants to learn`}
                   </AppText>
                   {match?.isMutualSwap && (
@@ -1602,6 +1614,8 @@ export function SkillDetailScreen({
           </>
         )}
       </main>
+
+      <HowSwapsWorkSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
 
       {skill && !isOwnListing && (
         <div
