@@ -21,6 +21,7 @@ export const SHARED_SUBROUTES = [
   'saved',
   'edit-profile',
   'accessibility',
+  'learning',
   'safety',
   'credits',
 ] as const;

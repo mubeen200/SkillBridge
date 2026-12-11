@@ -63,6 +63,9 @@ const MessagesInboxScreen = lazy(() =>
 const NotificationsScreen = lazy(() =>
   import('../screens/messages/MessageScreens').then((m) => ({ default: m.NotificationsScreen })),
 );
+const LearningPreferencesScreen = lazy(() =>
+  import('../screens/profile/ProfileScreens').then((m) => ({ default: m.LearningPreferencesScreen })),
+);
 const AccessibilitySettingsScreen = lazy(() =>
   import('../screens/profile/ProfileScreens').then((m) => ({ default: m.AccessibilitySettingsScreen })),
 );
@@ -352,6 +355,7 @@ function ProfileRoute() {
         onOpenCommunityCircles={() => nav.pushShared('circles?tab=joined')}
         onOpenCredits={() => nav.pushShared('credits')}
         onOpenAccessibility={() => nav.pushShared('accessibility')}
+        onOpenLearningPreferences={() => nav.pushShared('learning')}
         onOpenNotifications={() => nav.pushShared('notifications')}
         onOpenSafety={() => nav.pushShared('safety')}
         onSignOut={async () => {
@@ -482,6 +486,15 @@ function EditProfileRoute() {
   return (
     <Page skeleton="profile">
       <EditProfileScreen onBack={() => nav.back()} onOpenOfferSkill={() => nav.push('/offer')} />
+    </Page>
+  );
+}
+
+function LearningPreferencesRoute() {
+  const { nav } = useActions();
+  return (
+    <Page skeleton="profile">
+      <LearningPreferencesScreen onBack={() => nav.back()} />
     </Page>
   );
 }
@@ -687,6 +700,7 @@ const SHARED_ELEMENTS: Record<(typeof SHARED_SUBROUTES)[number], React.ReactElem
   saved: <SavedRoute />,
   'edit-profile': <EditProfileRoute />,
   accessibility: <AccessibilityRoute />,
+  learning: <LearningPreferencesRoute />,
   safety: <SafetyRoute />,
   credits: <CreditsRoute />,
 };

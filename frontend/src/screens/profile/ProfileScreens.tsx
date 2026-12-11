@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Accessibility,
+  Languages,
   Bell,
   Bookmark,
   Captions,
@@ -148,6 +149,7 @@ export function MyProfileScreen({
   onOpenCommunityCircles,
   onOpenCredits,
   onOpenAccessibility,
+  onOpenLearningPreferences,
   onOpenNotifications,
   onOpenSafety,
   onSignOut,
@@ -158,6 +160,7 @@ export function MyProfileScreen({
   onOpenCommunityCircles: () => void;
   onOpenCredits: () => void;
   onOpenAccessibility: () => void;
+  onOpenLearningPreferences: () => void;
   onOpenNotifications: () => void;
   onOpenSafety: () => void;
   onSignOut: () => void;
@@ -205,6 +208,14 @@ export function MyProfileScreen({
       bg: '#E6F5F3',
       fg: '#0A6C67',
       onClick: onOpenAccessibility,
+    },
+    {
+      label: 'Learning Preferences',
+      sub: 'Language and communication support',
+      icon: Languages,
+      bg: '#E6F5F3',
+      fg: '#0A6C67',
+      onClick: onOpenLearningPreferences,
     },
     {
       label: 'Notifications',
@@ -868,6 +879,93 @@ const TEXT_SCALES: { value: TextScale; label: string; sample: string }[] = [
   { value: 1.4, label: 'Extra Large (1.4x)', sample: 'Aa' },
 ];
 
+export function LearningPreferencesScreen({ onBack }: { onBack: () => void }) {
+  const { settings, theme, scaled, updateSettings } = useAccessibility();
+  const togglePref = (pref: string) => {
+    const exists = settings.defaultCommPrefs.includes(pref);
+    const next = exists
+      ? settings.defaultCommPrefs.filter((p) => p !== pref)
+      : [...settings.defaultCommPrefs, pref];
+    void updateSettings({ defaultCommPrefs: next });
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
+      <TopBar title="Learning Preferences" onBack={onBack} />
+      <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-5 pb-12 flex flex-col gap-5">
+        <p className="px-1" style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}>
+          Used to suggest mentors and to tell them how you like to learn.
+        </p>
+        {/* Language & Communication Support (Native Pills, No Browser <select>) */}
+        <section className="sb-card p-5 flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <AppText variant="cardTitle" as="h2">
+              Preferred Learning &amp; Mentor Language
+            </AppText>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Preferred learning language">
+              {APP_LANGUAGES.map((lang) => {
+                const selected = settings.appLanguage === lang;
+                return (
+                  <button
+                    key={lang}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => void updateSettings({ appLanguage: lang })}
+                    className="sb-pressable inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgCanvas,
+                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                      fontSize: `${scaled(13)}px`,
+                    }}
+                  >
+                    {selected && <Check size={14} aria-hidden="true" />}
+                    <span>{lang}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            className="pt-4 flex flex-col gap-2"
+            style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
+          >
+            <AppText variant="cardTitle" as="h3">
+              Default Session Communication Support
+            </AppText>
+            <div className="flex flex-wrap gap-2">
+              {DEFAULT_A11Y_PREFS.map((pref) => {
+                const selected = settings.defaultCommPrefs.includes(pref);
+                return (
+                  <button
+                    key={pref}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => togglePref(pref)}
+                    className="sb-pressable inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full font-medium cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? theme.brandPrimary : theme.bgCanvas,
+                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
+                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
+                      fontSize: `${scaled(13)}px`,
+                    }}
+                  >
+                    {selected && <Check size={14} aria-hidden="true" />}
+                    <span>{pref}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  );
+}
+
 export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) {
   const { settings, appearance, appearancePref, setAppearancePreference, theme, scaled, updateSettings } =
     useAccessibility();
@@ -895,7 +993,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
     {
       mode: 'system',
       label: 'Automatic',
-      desc: 'Matches your iPhone',
+      desc: 'Matches your device',
       icon: Smartphone,
       previewBg: 'linear-gradient(90deg, #F5F6F8 50%, #0D0F0E 50%)',
       previewCard: '#FFFFFF',
@@ -938,29 +1036,6 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar title="Display & Accessibility" onBack={onBack} />
       <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-5 pb-12 flex flex-col gap-5">
-        {/* Live Preview Card */}
-        <section className="sb-card p-5 flex flex-col gap-3" aria-label="Live display preview">
-          <div className="hidden">
-            <StatusBadge
-              status="ACCEPTED"
-              customLabel={
-                appearance === 'high-contrast'
-                  ? 'WCAG AAA'
-                  : appearance === 'dark'
-                    ? 'Warm Obsidian'
-                    : 'iOS Porcelain'
-              }
-            />
-          </div>
-          <AppText variant="sectionHeader" as="h2">
-            Conversational Arabic for Beginners
-          </AppText>
-          <AppText variant="body" muted>
-            See how SkillBridge typography, surfaces, borders, and contrast adapt live across all screens.
-          </AppText>
-
-        </section>
-
         {/* iOS-Style Visual Appearance Picker */}
         <section className="sb-card p-5 flex flex-col gap-3.5">
           <div>
@@ -968,7 +1043,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
               Appearance
             </AppText>
             <AppText variant="caption" muted>
-              Automatic follows your iPhone's Dark Mode and Increase Contrast settings.
+              Automatic follows your device's dark mode and contrast settings.
             </AppText>
           </div>
           <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="App appearance">
@@ -1076,73 +1151,9 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
           </div>
         </section>
 
-        {/* Language & Communication Support (Native Pills, No Browser <select>) */}
-        <section className="sb-card p-5 flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <AppText variant="cardTitle" as="h2">
-              Preferred Learning &amp; Mentor Language
-            </AppText>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Preferred learning language">
-              {APP_LANGUAGES.map((lang) => {
-                const selected = settings.appLanguage === lang;
-                return (
-                  <button
-                    key={lang}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => void updateSettings({ appLanguage: lang })}
-                    className="sb-pressable inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full font-semibold cursor-pointer"
-                    style={{
-                      backgroundColor: selected ? theme.brandPrimary : theme.bgCanvas,
-                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
-                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                      fontSize: `${scaled(13)}px`,
-                    }}
-                  >
-                    {selected && <Check size={14} aria-hidden="true" />}
-                    <span>{lang}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div
-            className="pt-4 flex flex-col gap-2"
-            style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
-          >
-            <AppText variant="cardTitle" as="h3">
-              Default Session Communication Support
-            </AppText>
-            <div className="flex flex-wrap gap-2">
-              {DEFAULT_A11Y_PREFS.map((pref) => {
-                const selected = settings.defaultCommPrefs.includes(pref);
-                return (
-                  <button
-                    key={pref}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => togglePref(pref)}
-                    className="sb-pressable inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full font-medium cursor-pointer"
-                    style={{
-                      backgroundColor: selected ? theme.brandPrimary : theme.bgCanvas,
-                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
-                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                      fontSize: `${scaled(13)}px`,
-                    }}
-                  >
-                    {selected && <Check size={14} aria-hidden="true" />}
-                    <span>{pref}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* Tucked-in Offline Resilience Demo Toggle (moved out of Sessions navbar) */}
-        {import.meta.env.DEV && (
+        {/* Developer-only: simulate offline to check the recovery banners */}
+        {/* Enable with localStorage.setItem('skillbridge_dev_tools', '1') */}
+        {window.localStorage.getItem('skillbridge_dev_tools') === '1' && (
         <section className="sb-card p-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <div

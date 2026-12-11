@@ -105,6 +105,8 @@ The owner chose: **fix everything**, starting with swap honesty, and **backend c
 
 - **Done (F8, F9, F10, F12, F39, F40, F41, F47):** Request form: a deep link or reload without `?swap=` follows `match.isMutualSwap`; the submit is a docked CTA (like Skill Detail) with errors shown right above the button and a specific fallback message; a single format folds into the header line ("with Amina · 45 min · Online") and only a real choice shows the Format control; `DayTimePicker` shows the month once plus the time zone, with an edge fade. Skill Detail: description leads "What you will learn", outcomes follow; guests see the mentor wants-to-learn card; "Usually free" is now "Usually available".
 
+- **Done (F25, F27, F28, F29):** Display & Accessibility now holds only display settings. Preferred language and default communication support moved to a new shared sub-page `learning` (`LearningPreferencesScreen`, Profile row "Learning Preferences"). The offline simulator only shows when `localStorage.skillbridge_dev_tools === "1"`. The fake "Conversational Arabic" preview card is gone (the appearance tiles preview each look). Copy says "device", not "iPhone".
+
 Detector false positives to ignore: `text-occlusion` from the floating tab bar (confirm the last rows can scroll clear of it), `ai-color-palette` on the teal credits card and medals, and `flat-type-hierarchy` on Credits.
 
 ### Round 2 findings
@@ -134,11 +136,11 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | ~~F22~~ Done | P3 | H4 | Session Detail | Card layout unlike other summaries | Inset-grouped rows |
 | F23 | P3 | H2 | MessageScreens.tsx:217 | Learner icebreakers shown to the teacher | Role-specific sets |
 | F24 | P3 | H3 | Edit Profile | Tab bar visible on a Cancel/Done form | Present modally |
-| F25 | P3 | H2 | ProfileScreens.tsx:954 | Preview card shows a fake listing | Real or own listing |
+| ~~F25~~ Done | P3 | H2 | ProfileScreens.tsx:954 | Preview card shows a fake listing | Real or own listing |
 | ~~F26~~ Done | P3 | H4 | ProfileScreens.tsx:937 vs :202 | Title vs row name mismatch | One name |
-| F27 | P2 | H2/H5 | ProfileScreens.tsx:1142-1168 | Dev "Offline Resilience Preview" toggle | Hide behind a dev flag |
-| F28 | P3 | H2 | ProfileScreens.tsx:896,969 | "iPhone" copy | "your device" |
-| F29 | P2 | CogLoad | Accessibility screen | ~22 controls mixing display and learning preferences | Split "Learning preferences" |
+| ~~F27~~ Done | P2 | H2/H5 | ProfileScreens.tsx:1142-1168 | Dev "Offline Resilience Preview" toggle | Hide behind a dev flag |
+| ~~F28~~ Done | P3 | H2 | ProfileScreens.tsx:896,969 | "iPhone" copy | "your device" |
+| ~~F29~~ Done | P2 | CogLoad | Accessibility screen | ~22 controls mixing display and learning preferences | Split "Learning preferences" |
 | ~~F30~~ Done | P3 | H1 | AccessibilityContext.tsx:141-148,191-213 | Automatic leaves server highContrast:true | Patch highContrast:false |
 | ~~F31~~ Done | P2 | A11y | Explore nav at HC + 1.4× | "+" and bell collide | Gap ≥8pt; borderless; cap size |
 | ~~F32~~ Done | P2 | A11y | Skill Detail dock at HC + 1.4× | Labels wrap; outline overlaps | Stack from 1.2×; drop dock outline in HC |
