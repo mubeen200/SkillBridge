@@ -111,6 +111,8 @@ The owner chose: **fix everything**, starting with swap honesty, and **backend c
 
 - **Done (F11, F14, F15, F16, F37, F46, F48):** Mentor Profile shows "{name} wants to learn" with your teachable matches marked (coral + swap icon), earned badges as the same teal medals as Skill Credits, and "–/No rating" instead of 0.0. Ratings read "New mentor"/"New" until 3 sessions (Skill Detail and cards). Cards have a shorter cover (h-36). The Requests and Circles entries on Explore share one row style; copy shortened. Filters: no "Any" chips (none selected = any, tap again to clear), check on every selection, "Both" instead of "Online & In-Person", languages and support collapse after 3 behind "More…". Search shows labelled suggestion groups (your goals, popular, languages, accessibility) and only lists results once you type.
 
+- **Done (F17, F43):** Requests: the nav action is a labelled "Ask" (no bare "+"); the status pill only appears when it is news (Matched / Closed) or on your own request ("Yours"), and your own open request has "Close Request" (confirm sheet, sets CLOSED).
+
 Detector false positives to ignore: `text-occlusion` from the floating tab bar (confirm the last rows can scroll clear of it), `ai-color-palette` on the teal credits card and medals, and `flat-type-hierarchy` on Credits.
 
 ### Round 2 findings
@@ -132,7 +134,7 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | ~~F14~~ Done | P3 | H8/H7 | Explore feed | ~430pt cards, ~1.3 per screen | Shorter image or compact rows |
 | ~~F15~~ Done | P3 | H4 | ExploreScreens.tsx:533 vs :713 | Two entry-card styles | One row style |
 | ~~F16~~ Done | P3 | H8 | Explore circles card | Orphaned "one." | Shorter copy / text-wrap: pretty |
-| F17 | P2 | H6/H4 | ExploreScreens.tsx:265; ProfileScreens.tsx:232; Requests | Icon-only "+" with different meanings | Labelled "Offer" action |
+| ~~F17~~ Done | P2 | H6/H4 | ExploreScreens.tsx:265; ProfileScreens.tsx:232; Requests | Icon-only "+" with different meanings | Labelled "Offer" action |
 | ~~F18~~ Done | P2 | H6/H4 | MessageScreens.tsx:104-106 | Notes button where Compose belongs; no new chat | Compose button; Notes as a pinned row |
 | ~~F19~~ Done | P3 | H2 | Inbox | Self thread "Mubeen Ahmed (You)" | "Notes" with note icon |
 | ~~F20~~ Done | P2 | H1/H4 | SessionScreens.tsx:826 | "Did it happen?" pill looks tappable | Real "Wrap up" button or plain text |
@@ -158,7 +160,7 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | ~~F40~~ Done | P3 | H8 | SessionScreens.tsx:374-388 | "Format: Online only" card for a non-choice | Fold into the header line |
 | ~~F41~~ Done | P2 | H9 | SessionScreens.tsx:227-240 | Error renders at top, off-screen | Inline at the field, scroll to it |
 | F42 | P3 | H5 | Offer form | Preselected "Design"; Python placeholders; double step count | Required choice; category-aware; one indicator |
-| F43 | P3 | H8 | Requests | "Open" pill on every card; no "You" marker | Status only when not open; manage own |
+| ~~F43~~ Done | P3 | H8 | Requests | "Open" pill on every card; no "You" marker | Status only when not open; manage own |
 | F44 | P3 | H8 | Welcome | Large empty bands; unlabelled accessibility glyph | Rebalance; label "Display" |
 | ~~F45~~ Done | P3 | H2/H8 | Notifications | Instructions in copy; generic bells; one group | Type icons; Today/This week |
 | ~~F46~~ Done | P3 | H4 | Mentor Profile vs Credits | Pills vs medals | Mini-medals |

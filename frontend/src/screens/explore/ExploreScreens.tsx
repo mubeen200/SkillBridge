@@ -58,6 +58,7 @@ import {
   useScrollEdge,
 } from '../../components/Primitives';
 import { SkillCard } from '../../components/SkillCard';
+import { useConfirm } from '../../components/confirm';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -1888,6 +1889,7 @@ export function CommunityRequestsScreen({
 }) {
   const { user, isAuthenticated } = useAuth();
   const { theme, scaled } = useAccessibility();
+  const confirm = useConfirm();
   const { showToast } = useToast();
   const [requests, setRequests] = useState<CommunityRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1965,6 +1967,23 @@ export function CommunityRequestsScreen({
     }
   };
 
+  const handleCloseRequest = async (req: CommunityRequest) => {
+    const ok = await confirm({
+      header: `Close your request for ${req.wantedSkill}?`,
+      message: 'It stops showing to mentors. You can post a new one any time.',
+      confirmLabel: 'Close Request',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await requestsApi.updateStatus(req.id, 'CLOSED');
+      showToast('Request closed', 'info');
+      await loadRequests();
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to close request.', 'error');
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar
@@ -1974,7 +1993,7 @@ export function CommunityRequestsScreen({
           showPostForm ? (
             <NavTextButton onClick={() => setShowPostForm(false)}>Cancel</NavTextButton>
           ) : (
-            <NavIconButton
+            <NavTextButton
               ariaLabel="Post a skill request"
               onClick={() => {
                 if (!isAuthenticated) {
@@ -1984,8 +2003,8 @@ export function CommunityRequestsScreen({
                 setShowPostForm(true);
               }}
             >
-              <Plus size={24} strokeWidth={2.2} aria-hidden="true" />
-            </NavIconButton>
+              Ask
+            </NavTextButton>
           )
         }
       />
@@ -2116,16 +2135,18 @@ export function CommunityRequestsScreen({
                         </AppText>
                       </div>
                     </div>
-                    <span
-                      className="px-2.5 py-1 rounded-full text-xs font-semibold shrink-0"
-                      style={{
-                        backgroundColor:
-                          req.status === 'MATCHED' ? theme.statusSuccessBg : theme.brandPrimarySoft,
-                        color: req.status === 'MATCHED' ? theme.statusSuccess : theme.brandPrimary,
-                      }}
-                    >
-                      {req.status === 'MATCHED' ? '✓ Matched' : 'Open'}
-                    </span>
+                    {(req.requesterId === user?.id || req.status !== 'OPEN') && (
+                      <span
+                        className="px-2.5 py-1 rounded-full text-xs font-semibold shrink-0"
+                        style={{
+                          backgroundColor: req.status === 'MATCHED' ? theme.statusSuccessBg : theme.bgSubtle,
+                          color: req.status === 'MATCHED' ? theme.statusSuccess : theme.inkSecondary,
+                          border: theme.borderWidth > 1 ? `2px solid ${theme.borderHairline}` : 'none',
+                        }}
+                      >
+                        {req.status === 'MATCHED' ? 'Matched' : req.status === 'CLOSED' ? 'Closed' : 'Yours'}
+                      </span>
+                    )}
                   </div>
 
                   <AppText variant="sectionHeader" as="h3">
@@ -2144,6 +2165,11 @@ export function CommunityRequestsScreen({
                 {req.status === 'OPEN' && req.requesterId !== user?.id && (
                   <AppButton variant="secondary" fullWidth onClick={() => handleOfferToTeach(req)}>
                     I Can Teach This
+                  </AppButton>
+                )}
+                {req.status === 'OPEN' && req.requesterId === user?.id && (
+                  <AppButton variant="secondary" fullWidth onClick={() => void handleCloseRequest(req)}>
+                    Close Request
                   </AppButton>
                 )}
               </article>
