@@ -70,6 +70,14 @@ export class SessionsService {
       throw new BadRequestException('Please enter the skill you are offering to swap');
     }
 
+    let returnScheduledAt: Date | null = null;
+    if (isSwap && dto.returnScheduledAt) {
+      returnScheduledAt = new Date(dto.returnScheduledAt);
+      if (Number.isNaN(returnScheduledAt.getTime()) || returnScheduledAt <= new Date()) {
+        throw new BadRequestException('The time you teach back must be in the future');
+      }
+    }
+
     const resolvedMode =
       dto.mode ?? (listing.mode === SessionMode.BOTH ? SessionMode.ONLINE : listing.mode);
     if (
@@ -101,6 +109,7 @@ export class SessionsService {
           learnerId,
           isSwap,
           offeredSwapTitle: isSwap ? offeredSwapTitle : null,
+          returnScheduledAt,
           scheduledAt,
           mode: resolvedMode,
           note: dto.note?.trim(),
@@ -444,6 +453,81 @@ export class SessionsService {
       });
     });
 
+    return serializeSession(updated);
+  }
+
+  /** Set or change when the requester of a swap teaches back (either participant). */
+  async scheduleReturn(id: string, userId: string, scheduledAtIso: string) {
+    const session = await this.getOwnedSession(id, userId, 'either');
+    if (!session.isSwap) {
+      throw new BadRequestException('Only swaps have a second half to schedule');
+    }
+    if (session.status !== SessionStatus.PENDING && session.status !== SessionStatus.ACCEPTED && session.status !== SessionStatus.COMPLETED) {
+      throw new BadRequestException('This swap is no longer active');
+    }
+    if (session.returnCompletedAt) {
+      throw new BadRequestException('This half of the swap is already done');
+    }
+    const scheduledAt = new Date(scheduledAtIso);
+    if (Number.isNaN(scheduledAt.getTime()) || scheduledAt <= new Date()) {
+      throw new BadRequestException('Pick a time in the future');
+    }
+
+    const otherUserId = session.mentorId === userId ? session.learnerId : session.mentorId;
+    const actorName = session.mentorId === userId ? session.mentor.fullName : session.learner.fullName;
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.session.update({
+        where: { id },
+        data: { returnScheduledAt: scheduledAt },
+        include: SESSION_INCLUDE,
+      });
+      await tx.notification.create({
+        data: {
+          userId: otherUserId,
+          type: NotificationType.SESSION_RESCHEDULED,
+          title: `${actorName} set a time for ${session.offeredSwapTitle ?? 'the other half of your swap'}`,
+          body: `The second half of your swap for ${session.skillListing.title}`,
+          referenceId: session.id,
+        },
+      });
+      return saved;
+    });
+    return serializeSession(updated);
+  }
+
+  /** Mark the teach-back half of a swap as done (either participant, once its time has started). */
+  async completeReturn(id: string, userId: string) {
+    const session = await this.getOwnedSession(id, userId, 'either');
+    if (!session.isSwap || !session.returnScheduledAt) {
+      throw new BadRequestException('There is no scheduled second half to complete');
+    }
+    if (session.status !== SessionStatus.ACCEPTED && session.status !== SessionStatus.COMPLETED) {
+      throw new BadRequestException('Only accepted swaps can be wrapped up');
+    }
+    if (session.returnScheduledAt > new Date()) {
+      throw new BadRequestException('This half has not started yet');
+    }
+    if (session.returnCompletedAt) return serializeSession(session);
+
+    const otherUserId = session.mentorId === userId ? session.learnerId : session.mentorId;
+    const actorName = session.mentorId === userId ? session.mentor.fullName : session.learner.fullName;
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.session.update({
+        where: { id },
+        data: { returnCompletedAt: new Date() },
+        include: SESSION_INCLUDE,
+      });
+      await tx.notification.create({
+        data: {
+          userId: otherUserId,
+          type: NotificationType.SESSION_COMPLETED,
+          title: `${actorName} marked the other half of your swap as done`,
+          body: session.offeredSwapTitle ?? session.skillListing.title,
+          referenceId: session.id,
+        },
+      });
+      return saved;
+    });
     return serializeSession(updated);
   }
 

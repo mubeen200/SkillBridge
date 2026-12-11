@@ -196,6 +196,8 @@ export function serializeSession(session: any) {
     learnerAvatar: session.learner?.avatarUrl ?? '',
     isSwap: Boolean(session.isSwap),
     offeredSwapTitle: session.offeredSwapTitle ?? undefined,
+    returnScheduledAt: session.returnScheduledAt ?? undefined,
+    returnCompletedAt: session.returnCompletedAt ?? undefined,
     scheduledAt: session.scheduledAt,
     durationMins: session.skillListing?.durationMins ?? 45,
     mode: session.mode,

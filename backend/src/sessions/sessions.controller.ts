@@ -6,6 +6,7 @@ import {
   CreateSessionDto,
   FilterSessionsQueryDto,
   RescheduleSessionDto,
+  ScheduleReturnDto,
 } from './dto/sessions.dto';
 import { SessionsService } from './sessions.service';
 
@@ -66,5 +67,17 @@ export class SessionsController {
   @ApiOperation({ summary: 'Cancel a session (Screen 16)' })
   cancel(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     return this.sessionsService.cancel(id, user.id);
+  }
+
+  @Patch(':id/return')
+  @ApiOperation({ summary: 'Set when the requester of a swap teaches back (the second half)' })
+  scheduleReturn(@Param('id') id: string, @CurrentUser() user: AuthUser, @Body() dto: ScheduleReturnDto) {
+    return this.sessionsService.scheduleReturn(id, user.id, dto.scheduledAt);
+  }
+
+  @Patch(':id/return/complete')
+  @ApiOperation({ summary: 'Mark the second half of a swap as done' })
+  completeReturn(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.sessionsService.completeReturn(id, user.id);
   }
 }

@@ -99,6 +99,8 @@ The owner chose: **fix everything**, starting with swap honesty, and **backend c
 
 - **Done (F1, F2, F13, F38):** `utils/matching.ts` now sets `isMutualSwap` only when the mentor wants something you teach AND the listing serves one of your goals; `canSwap` covers one-way. `score` is a sort weight only and never shown. Each card shows one quiet `hint` line ("Swap possible · wants Python", "Matches your Figma goal"); only true mutuals get the coral "Mutual swap" pill (ArrowLeftRight icon, no Sparkles). `SkillCard` computes the match itself when no `match` prop is passed, so Search, Saved and Mentor Profile follow the same rule. The Explore hero says "Mutual swap" / "Best match for you", never a percentage.
 
+- **Done (F3, F4, F5, F6, F20, F21, F22):** A swap now has two halves. Backend: `Session.returnScheduledAt` / `returnCompletedAt` (migration `20261211210637_swap_return_half`), `returnScheduledAt` on create, `PATCH /api/sessions/:id/return` (either participant sets the time; must be future) and `PATCH /api/sessions/:id/return/complete` (only after it starts). The request form has "When you will teach {name}: Decide later / Pick a time" (shared `DayTimePicker`). Sessions builds one entry per half (`SessionEntry`): tabs are Requests / Scheduled / Past, badges count only replies to give plus wrap-ups and halves with no time, Scheduled groups are "Needs wrap-up", "Time to agree", "Coming up". Wrap-ups have real "Didn't happen" / "It happened" buttons (no fake pill); Cancel is hidden once a session has started. Session Detail is an avatar header plus inset-grouped rows and a "Your swap" group with both halves and Set a time / Change / It happened; the time sheet is a Portal bottom sheet. One status vocabulary: `sessionStatusText()` in `utils/logic.ts` (Needs your reply / Awaiting reply / Confirmed / Needs wrap-up / Completed / Declined / Cancelled), used by Sessions, Session Detail and the chat banner; `StatusBadge` takes a `tone` override.
+
 Detector false positives to ignore: `text-occlusion` from the floating tab bar (confirm the last rows can scroll clear of it), `ai-color-palette` on the teal credits card and medals, and `flat-type-hierarchy` on Credits.
 
 ### Round 2 findings
@@ -106,10 +108,10 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 |---|---|---|---|---|---|
 | ~~F1~~ Done | P1 | H2/H4 | utils/matching.ts:56,84; SkillCard; Skill Detail pill | "Mutual Swap" true for one-way matches | mutual = wantedByMentor && matchesLearnGoal; "Swap possible" for one-way |
 | ~~F2~~ Done | P1 | H2 | ExploreScreens.tsx:459; matching.ts:33,80 | Fake "99%" score | Show the reason, not a percentage |
-| F3 | P2 | H1/H4 | Session Detail / chat banner (MessageScreens.tsx:52) / Sessions list | Accepted vs Confirmed vs Needs wrap-up | One status vocabulary |
-| F4 | P2 | H1 | SessionScreens.tsx:661,682 | 8-day-old session under "Upcoming", badge counts it | "Active" segment or wrap-up section; badge only actionable |
-| F5 | P1 | H6/H2 | Session Detail | Swap missing from detail | "You teach / You learn" inset group plus swap marker |
-| F6 | P1 | H6/H3 | Request form SessionScreens.tsx:242-317; Request Sent :436-445 | Return half of the swap never scheduled | Optional "when you'll teach" step plus linked session |
+| ~~F3~~ Done | P2 | H1/H4 | Session Detail / chat banner (MessageScreens.tsx:52) / Sessions list | Accepted vs Confirmed vs Needs wrap-up | One status vocabulary |
+| ~~F4~~ Done | P2 | H1 | SessionScreens.tsx:661,682 | 8-day-old session under "Upcoming", badge counts it | "Active" segment or wrap-up section; badge only actionable |
+| ~~F5~~ Done | P1 | H6/H2 | Session Detail | Swap missing from detail | "You teach / You learn" inset group plus swap marker |
+| ~~F6~~ Done | P1 | H6/H3 | Request form SessionScreens.tsx:242-317; Request Sent :436-445 | Return half of the swap never scheduled | Optional "when you'll teach" step plus linked session |
 | F7 | P2 | H4/H5 | ExploreScreens.tsx:1650-1662 | Dock buttons swap positions between listings | Fixed positions; only the fill changes |
 | F8 | P2 | H5 | /skill/:id/request deep link | Swap intent lost on reload | Default initialIsSwap to match.isMutualSwap |
 | F9 | P2 | H4 | SessionScreens.tsx:403 | Submit not docked, below the fold | Reuse the CTA dock |
@@ -123,9 +125,9 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | F17 | P2 | H6/H4 | ExploreScreens.tsx:265; ProfileScreens.tsx:232; Requests | Icon-only "+" with different meanings | Labelled "Offer" action |
 | F18 | P2 | H6/H4 | MessageScreens.tsx:104-106 | Notes button where Compose belongs; no new chat | Compose button; Notes as a pinned row |
 | F19 | P3 | H2 | Inbox | Self thread "Mubeen Ahmed (You)" | "Notes" with note icon |
-| F20 | P2 | H1/H4 | SessionScreens.tsx:826 | "Did it happen?" pill looks tappable | Real "Wrap up" button or plain text |
-| F21 | P2 | H3/H5 | Session Detail (past) | Cancel offered; no "It didn't happen" | Completed / didn't happen; hide Cancel |
-| F22 | P3 | H4 | Session Detail | Card layout unlike other summaries | Inset-grouped rows |
+| ~~F20~~ Done | P2 | H1/H4 | SessionScreens.tsx:826 | "Did it happen?" pill looks tappable | Real "Wrap up" button or plain text |
+| ~~F21~~ Done | P2 | H3/H5 | Session Detail (past) | Cancel offered; no "It didn't happen" | Completed / didn't happen; hide Cancel |
+| ~~F22~~ Done | P3 | H4 | Session Detail | Card layout unlike other summaries | Inset-grouped rows |
 | F23 | P3 | H2 | MessageScreens.tsx:217 | Learner icebreakers shown to the teacher | Role-specific sets |
 | F24 | P3 | H3 | Edit Profile | Tab bar visible on a Cancel/Done form | Present modally |
 | F25 | P3 | H2 | ProfileScreens.tsx:954 | Preview card shows a fake listing | Real or own listing |

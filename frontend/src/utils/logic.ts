@@ -123,13 +123,38 @@ export function getStatusDisplay(status: SessionStatus, customLabel?: string): S
     case 'PENDING':
       return { label: customLabel ?? 'Pending', symbol: '⏱', tone: 'warning' };
     case 'ACCEPTED':
-      return { label: customLabel ?? 'Accepted', symbol: '✓', tone: 'success' };
+      return { label: customLabel ?? 'Confirmed', symbol: '✓', tone: 'success' };
     case 'COMPLETED':
       return { label: customLabel ?? 'Completed', symbol: '✓', tone: 'success' };
     case 'DECLINED':
       return { label: customLabel ?? 'Declined', symbol: '✕', tone: 'danger' };
     case 'CANCELLED':
       return { label: customLabel ?? 'Cancelled', symbol: '✕', tone: 'danger' };
+  }
+}
+
+/**
+ * The one status vocabulary for a session, used by Sessions, Session Detail and chat.
+ * Accepted sessions whose time has started read "Needs wrap-up" everywhere.
+ */
+export function sessionStatusText(
+  session: { status: SessionStatus; scheduledAt: string; mentorId: string },
+  userId: string | undefined,
+  now = Date.now(),
+): { label: string; tone: 'success' | 'warning' | 'danger' } {
+  switch (session.status) {
+    case 'PENDING':
+      return { label: session.mentorId === userId ? 'Needs your reply' : 'Awaiting reply', tone: 'warning' };
+    case 'ACCEPTED':
+      return new Date(session.scheduledAt).getTime() <= now
+        ? { label: 'Needs wrap-up', tone: 'warning' }
+        : { label: 'Confirmed', tone: 'success' };
+    case 'COMPLETED':
+      return { label: 'Completed', tone: 'success' };
+    case 'DECLINED':
+      return { label: 'Declined', tone: 'danger' };
+    case 'CANCELLED':
+      return { label: 'Cancelled', tone: 'danger' };
   }
 }
 

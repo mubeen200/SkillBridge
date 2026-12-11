@@ -42,19 +42,11 @@ import type {
   NotificationItem,
   SessionItem,
 } from '../../types/api';
-import { formatRelativeTime, formatSessionDate } from '../../utils/logic';
+import { formatRelativeTime, formatSessionDate, sessionStatusText } from '../../utils/logic';
 
 /* -------------------------------------------------------------------------- */
 /* Screen 18: Messages Inbox                                                  */
 /* -------------------------------------------------------------------------- */
-const SESSION_STATUS_TEXT: Record<SessionItem['status'], string> = {
-  PENDING: 'Awaiting reply',
-  ACCEPTED: 'Confirmed',
-  DECLINED: 'Declined',
-  COMPLETED: 'Completed',
-  CANCELLED: 'Cancelled',
-};
-
 export function MessagesInboxScreen({
   onOpenThread,
   onExplore,
@@ -346,7 +338,7 @@ export function ChatThreadScreen({
         <button
           type="button"
           onClick={() => onOpenSession(session.id)}
-          aria-label={`Session details: ${session.skillTitle}, ${formatSessionDate(session.scheduledAt)}, ${SESSION_STATUS_TEXT[session.status]}`}
+          aria-label={`Session details: ${session.skillTitle}, ${formatSessionDate(session.scheduledAt)}, ${sessionStatusText(session, user?.id).label}`}
           className="sb-pressable w-full text-left px-4 sm:px-6 py-2.5 cursor-pointer"
           style={{
             backgroundColor: theme.bgSurface,
@@ -360,7 +352,7 @@ export function ChatThreadScreen({
                 {session.skillTitle}
               </div>
               <div className="truncate" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
-                {formatSessionDate(session.scheduledAt)} · {SESSION_STATUS_TEXT[session.status]}
+                {formatSessionDate(session.scheduledAt)} · {sessionStatusText(session, user?.id).label}
               </div>
             </div>
             <ChevronRight size={18} className="shrink-0" style={{ color: theme.inkSecondary }} aria-hidden="true" />

@@ -171,6 +171,7 @@ export const sessionsApi = {
     skillListingId: string;
     isSwap?: boolean;
     offeredSwapTitle?: string;
+    returnScheduledAt?: string;
     scheduledAt: string;
     mode?: SessionMode;
     note?: string;
@@ -200,6 +201,13 @@ export const sessionsApi = {
 
   cancel: (id: string) =>
     apiRequest<SessionItem>(`/sessions/${encodeURIComponent(id)}/cancel`, { method: 'PATCH' }),
+
+  /** Swaps: set when the requester teaches back. */
+  scheduleReturn: (id: string, scheduledAt: string) =>
+    apiRequest<SessionItem>(`/sessions/${encodeURIComponent(id)}/return`, { method: 'PATCH', body: { scheduledAt } }),
+
+  completeReturn: (id: string) =>
+    apiRequest<SessionItem>(`/sessions/${encodeURIComponent(id)}/return/complete`, { method: 'PATCH' }),
 };
 
 export const messagesApi = {

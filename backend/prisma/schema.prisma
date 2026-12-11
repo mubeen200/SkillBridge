@@ -167,6 +167,9 @@ model Session {
   learnerId        String
   isSwap           Boolean       @default(false)
   offeredSwapTitle String?
+  // The half of a swap where the requester teaches back. Null = time not agreed yet.
+  returnScheduledAt DateTime?
+  returnCompletedAt DateTime?
   scheduledAt      DateTime
   mode             SessionMode   @default(ONLINE)
   status           SessionStatus @default(PENDING)

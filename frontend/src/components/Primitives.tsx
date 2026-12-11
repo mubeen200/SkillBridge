@@ -253,12 +253,16 @@ export function IOSSwitch({
 export function StatusBadge({
   status,
   customLabel,
+  tone,
 }: {
   status: SessionStatus;
   customLabel?: string;
+  /** Overrides the colour when the label is contextual (e.g. "Needs wrap-up"). */
+  tone?: 'success' | 'warning' | 'danger';
 }) {
   const { theme, scaled, settings } = useAccessibility();
-  const display = getStatusDisplay(status, customLabel);
+  const base = getStatusDisplay(status, customLabel);
+  const display = tone ? { ...base, tone } : base;
 
   const bg =
     display.tone === 'success'

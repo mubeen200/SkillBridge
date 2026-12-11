@@ -131,6 +131,9 @@ export interface SessionItem {
   learnerAvatar: string;
   isSwap: boolean;
   offeredSwapTitle?: string;
+  /** Swaps: when the requester teaches back. Undefined = not agreed yet. */
+  returnScheduledAt?: string;
+  returnCompletedAt?: string;
   scheduledAt: string;
   durationMins: number;
   mode: SessionMode;

@@ -41,7 +41,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import type { SessionItem, SessionMode, SkillListing } from '../../types/api';
 import { downloadSessionIcs } from '../../utils/calendar';
-import { formatModeLabel, formatSessionDate, isSafeUrl } from '../../utils/logic';
+import { formatModeLabel, formatSessionDate, isSafeUrl, sessionStatusText } from '../../utils/logic';
 import { shareNative } from '../../utils/share';
 import { computeSkillMatch } from '../../utils/matching';
 
@@ -114,6 +114,89 @@ function choiceStyle(
   };
 }
 
+type UpcomingDay = ReturnType<typeof getUpcomingDays>[number];
+type TimeSlot = { label: string; hour: number; minute: number };
+
+/** Day chips plus time chips: one picker for every "when" on a form or sheet. */
+function DayTimePicker({
+  days,
+  slots,
+  dayKey,
+  onDay,
+  timeIdx,
+  onTime,
+  labelPrefix = '',
+}: {
+  days: UpcomingDay[];
+  slots: TimeSlot[];
+  dayKey: string;
+  onDay: (key: string) => void;
+  timeIdx: number;
+  onTime: (idx: number) => void;
+  labelPrefix?: string;
+}) {
+  const { theme, scaled } = useAccessibility();
+  return (
+    <>
+      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 pb-0.5" role="radiogroup" aria-label={`${labelPrefix}Day`}>
+        {days.map((day) => {
+          const selected = dayKey === day.key;
+          return (
+            <button
+              key={day.key}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              aria-label={day.date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+              onClick={() => onDay(day.key)}
+              className="sb-pressable shrink-0 w-[60px] flex flex-col items-center justify-center py-2 rounded-2xl cursor-pointer"
+              style={choiceStyle(selected, theme, `${scaled(13)}px`)}
+            >
+              <span className="font-semibold uppercase opacity-80" style={{ fontSize: `${Math.min(scaled(11), 14)}px` }}>
+                {day.weekday}
+              </span>
+              <span className="font-editorial font-bold leading-tight tabular-nums" style={{ fontSize: `${Math.min(scaled(20), 26)}px` }}>
+                {day.dayNum}
+              </span>
+              <span className="font-medium opacity-75" style={{ fontSize: `${Math.min(scaled(10), 13)}px` }}>
+                {day.monthShort}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={`${labelPrefix}Time`}>
+        {slots.map((slot, idx) => {
+          const selected = timeIdx === idx;
+          return (
+            <button
+              key={slot.label}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onTime(idx)}
+              className="sb-pressable min-h-[48px] px-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 cursor-pointer tabular-nums"
+              style={choiceStyle(selected, theme, `${scaled(15)}px`)}
+            >
+              <Clock size={15} aria-hidden="true" className="shrink-0" />
+              <span>{slot.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function toIso(days: UpcomingDay[], dayKey: string, slots: TimeSlot[], timeIdx: number): string | null {
+  const dayObj = days.find((d) => d.key === dayKey) ?? days[0];
+  const slotObj = slots[timeIdx] ?? slots[0];
+  if (!dayObj || !slotObj) return null;
+  const at = new Date(dayObj.date);
+  at.setHours(slotObj.hour, slotObj.minute, 0, 0);
+  return at.toISOString();
+}
+
 /* -------------------------------------------------------------------------- */
 /* Screen 10: Request Session / Propose Skill Swap                            */
 /* -------------------------------------------------------------------------- */
@@ -156,6 +239,12 @@ export function RequestSessionScreen({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // The half of a swap where you teach back: agree on it later, or pick a time now
+  const returnDays = React.useMemo(() => getUpcomingDays(10), []);
+  const [pickReturn, setPickReturn] = useState(false);
+  const [returnDayKey, setReturnDayKey] = useState(returnDays[2]?.key ?? returnDays[0]?.key ?? '');
+  const [returnTimeIdx, setReturnTimeIdx] = useState(0);
+
   const wantedSet = new Set((skill.mentorLearnSkills ?? []).map((w) => w.toLowerCase()));
   const isWanted = (s: string) =>
     [...wantedSet].some((w) => w.includes(s.toLowerCase()) || s.toLowerCase().includes(w));
@@ -175,6 +264,7 @@ export function RequestSessionScreen({
     }
     const scheduled = new Date(dayObj.date);
     scheduled.setHours(slotObj.hour, slotObj.minute, 0, 0);
+    const returnScheduledAt = isSwap && pickReturn ? toIso(returnDays, returnDayKey, TIME_SLOTS, returnTimeIdx) : null;
 
     setSubmitting(true);
     try {
@@ -182,6 +272,7 @@ export function RequestSessionScreen({
         skillListingId: skill.id,
         isSwap,
         offeredSwapTitle: isSwap ? offeredSwapTitle.trim() : undefined,
+        returnScheduledAt: returnScheduledAt ?? undefined,
         scheduledAt: scheduled.toISOString(),
         mode,
         note: note.trim() || undefined,
@@ -312,6 +403,34 @@ export function RequestSessionScreen({
                     autoFocus
                   />
                 )}
+
+                <span className="font-medium pt-2" style={{ fontSize: `${scaled(15)}px` }}>
+                  When you&rsquo;ll teach {mentorFirst}
+                </span>
+                <DraggableSegmentedControl
+                  ariaLabel={`When you'll teach ${mentorFirst}`}
+                  value={pickReturn ? 'pick' : 'later'}
+                  onChange={(v) => setPickReturn(v === 'pick')}
+                  options={[
+                    { id: 'later', label: 'Decide later' },
+                    { id: 'pick', label: 'Pick a time' },
+                  ]}
+                />
+                {pickReturn ? (
+                  <DayTimePicker
+                    days={returnDays}
+                    slots={TIME_SLOTS}
+                    dayKey={returnDayKey}
+                    onDay={setReturnDayKey}
+                    timeIdx={returnTimeIdx}
+                    onTime={setReturnTimeIdx}
+                    labelPrefix="Teach-back "
+                  />
+                ) : (
+                  <p style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
+                    You can set it from the session once {mentorFirst} accepts. It shows up in Sessions either way.
+                  </p>
+                )}
               </div>
             )}
           </section>
@@ -323,52 +442,14 @@ export function RequestSessionScreen({
                 <p style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>{availabilityLine}</p>
               )}
             </div>
-            <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 pb-0.5" role="radiogroup" aria-label="Day">
-              {upcomingDays.map((day) => {
-                const selected = selectedDayKey === day.key;
-                return (
-                  <button
-                    key={day.key}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    aria-label={day.date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
-                    onClick={() => setSelectedDayKey(day.key)}
-                    className="sb-pressable shrink-0 w-[60px] flex flex-col items-center justify-center py-2 rounded-2xl cursor-pointer"
-                    style={choiceStyle(selected, theme, `${scaled(13)}px`)}
-                  >
-                    <span className="font-semibold uppercase opacity-80" style={{ fontSize: `${Math.min(scaled(11), 14)}px` }}>
-                      {day.weekday}
-                    </span>
-                    <span className="font-editorial font-bold leading-tight tabular-nums" style={{ fontSize: `${Math.min(scaled(20), 26)}px` }}>
-                      {day.dayNum}
-                    </span>
-                    <span className="font-medium opacity-75" style={{ fontSize: `${Math.min(scaled(10), 13)}px` }}>
-                      {day.monthShort}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Time">
-              {timeSlots.map((slot, idx) => {
-                const selected = selectedTimeIdx === idx;
-                return (
-                  <button
-                    key={slot.label}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => setSelectedTimeIdx(idx)}
-                    className="sb-pressable min-h-[48px] px-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 cursor-pointer tabular-nums"
-                    style={choiceStyle(selected, theme, `${scaled(15)}px`)}
-                  >
-                    <Clock size={15} aria-hidden="true" className="shrink-0" />
-                    <span>{slot.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <DayTimePicker
+              days={upcomingDays}
+              slots={timeSlots}
+              dayKey={selectedDayKey}
+              onDay={setSelectedDayKey}
+              timeIdx={selectedTimeIdx}
+              onTime={setSelectedTimeIdx}
+            />
           </section>
 
           <section className="sb-card p-4 flex flex-col gap-3" aria-labelledby="format-title">
@@ -440,7 +521,10 @@ export function RequestSentConfirmationScreen({
           { label: 'You teach', value: session.offeredSwapTitle },
         ]
       : [{ label: 'Skill', value: session.skillTitle }]),
-    { label: 'Proposed time', value: formatSessionDate(session.scheduledAt) },
+    { label: session.isSwap ? 'You learn on' : 'Proposed time', value: formatSessionDate(session.scheduledAt) },
+    ...(session.isSwap
+      ? [{ label: 'You teach on', value: session.returnScheduledAt ? formatSessionDate(session.returnScheduledAt) : 'To agree together' }]
+      : []),
     { label: 'Where', value: `${formatModeLabel(session.mode)} · ${session.durationMins} min` },
   ];
 
@@ -634,23 +718,86 @@ export function MySessionsScreen({
     }
   };
 
-  const now = Date.now();
-  const endsAt = (s: SessionItem) => new Date(s.scheduledAt).getTime() + s.durationMins * 60_000;
-  const startsAt = (s: SessionItem) => new Date(s.scheduledAt).getTime();
-  const byStart = (a: SessionItem, b: SessionItem) => startsAt(a) - startsAt(b);
+  const handleWrapUp = async (entry: SessionEntry, outcome: 'done' | 'missed') => {
+    const { session } = entry;
+    if (outcome === 'missed') {
+      const ok = await confirm({
+        header: `Mark “${entry.title}” as not happened?`,
+        message: `${entry.partnerName.split(' ')[0]} will be notified, and no credits move.`,
+        confirmLabel: "It Didn't Happen",
+        cancelLabel: 'Go Back',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
+    setBusyId(entry.key);
+    try {
+      if (entry.half === 'return') await sessionsApi.completeReturn(session.id);
+      else if (outcome === 'done') await sessionsApi.complete(session.id);
+      else await sessionsApi.cancel(session.id);
+      await loadSessions();
+      onSessionMutated();
+      showToast(outcome === 'done' ? 'Marked as done' : 'Marked as not happened', outcome === 'done' ? 'success' : 'info');
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Unable to update session.', 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
 
-  const pendingList = sessions.filter((s) => s.status === 'PENDING').sort(byStart);
-  const incomingPending = pendingList.filter((s) => s.mentorId === user?.id);
-  const sentPending = pendingList.filter((s) => s.mentorId !== user?.id);
-  const accepted = sessions.filter((s) => s.status === 'ACCEPTED');
-  // Accepted sessions whose time has passed are not "upcoming": they need a wrap-up
-  const needsWrapUp = accepted.filter((s) => startsAt(s) <= now).sort(byStart);
-  const upcomingList = accepted.filter((s) => startsAt(s) > now).sort(byStart);
-  const completedList = sessions
-    .filter((s) => s.status === 'COMPLETED' || s.status === 'DECLINED' || s.status === 'CANCELLED')
+  const now = Date.now();
+
+  // A swap is two halves: the session you requested, and the one where you teach back.
+  // Each half is its own entry so neither is forgotten.
+  const entries: SessionEntry[] = [];
+  for (const s of sessions) {
+    const viewerIsMentor = user?.id === s.mentorId;
+    const partnerName = viewerIsMentor ? s.learnerName : s.mentorName;
+    const partnerAvatar = viewerIsMentor ? s.learnerAvatar : s.mentorAvatar;
+    entries.push({
+      key: s.id,
+      session: s,
+      half: 'main',
+      title: s.skillTitle,
+      at: s.scheduledAt,
+      viewerTeaches: viewerIsMentor,
+      partnerName,
+      partnerAvatar,
+      done: s.status === 'COMPLETED',
+    });
+    const swapAgreed = s.isSwap && (s.status === 'ACCEPTED' || s.status === 'COMPLETED');
+    if (swapAgreed && s.offeredSwapTitle) {
+      entries.push({
+        key: `${s.id}:return`,
+        session: s,
+        half: 'return',
+        title: s.offeredSwapTitle,
+        at: s.returnScheduledAt,
+        viewerTeaches: !viewerIsMentor,
+        partnerName,
+        partnerAvatar,
+        done: Boolean(s.returnCompletedAt),
+      });
+    }
+  }
+
+  const atMs = (e: SessionEntry) => (e.at ? new Date(e.at).getTime() : Number.MAX_SAFE_INTEGER);
+  const byStart = (a: SessionEntry, b: SessionEntry) => atMs(a) - atMs(b);
+  const isLive = (e: SessionEntry) => !e.done && (e.half === 'return' || e.session.status === 'ACCEPTED');
+  const mains = entries.filter((e) => e.half === 'main');
+
+  const pendingList = mains.filter((e) => e.session.status === 'PENDING').sort(byStart);
+  const incomingPending = pendingList.filter((e) => e.viewerTeaches);
+  const sentPending = pendingList.filter((e) => !e.viewerTeaches);
+  const live = entries.filter(isLive);
+  const needsWrapUp = live.filter((e) => e.at && atMs(e) <= now).sort(byStart);
+  const toSchedule = live.filter((e) => !e.at);
+  const comingUp = live.filter((e) => e.at && atMs(e) > now).sort(byStart);
+  const pastList = entries
+    .filter((e) => (e.half === 'main' ? ['COMPLETED', 'DECLINED', 'CANCELLED'].includes(e.session.status) : e.done))
     .sort((a, b) => byStart(b, a));
 
-  const groups: { title?: string; items: SessionItem[] }[] =
+  const groups: { title?: string; items: SessionEntry[] }[] =
     tab === 'PENDING'
       ? [
           { title: 'Requests for you', items: incomingPending },
@@ -659,9 +806,10 @@ export function MySessionsScreen({
       : tab === 'UPCOMING'
         ? [
             { title: 'Needs wrap-up', items: needsWrapUp },
-            { title: needsWrapUp.length ? 'Coming up' : undefined, items: upcomingList },
+            { title: 'Time to agree', items: toSchedule },
+            { title: needsWrapUp.length || toSchedule.length ? 'Coming up' : undefined, items: comingUp },
           ]
-        : [{ items: completedList }];
+        : [{ items: pastList }];
   const visibleCount = groups.reduce((n, g) => n + g.items.length, 0);
 
   return (
@@ -675,12 +823,9 @@ export function MySessionsScreen({
               value={tab}
               onChange={setTab}
               options={[
-                { id: 'PENDING', label: 'Pending', badge: loading ? undefined : incomingPending.length },
-                {
-                  id: 'UPCOMING',
-                  label: 'Upcoming',
-                  badge: loading ? undefined : upcomingList.length + needsWrapUp.length,
-                },
+                // Badges count only what needs you: replies to give and sessions to wrap up
+                { id: 'PENDING', label: 'Requests', badge: loading ? undefined : incomingPending.length },
+                { id: 'UPCOMING', label: 'Scheduled', badge: loading ? undefined : needsWrapUp.length + toSchedule.length },
                 { id: 'COMPLETED', label: 'Past' },
               ]}
             />
@@ -716,7 +861,7 @@ export function MySessionsScreen({
             <EmptyState icon={CalendarDays}
               title={
                 tab === 'PENDING'
-                  ? 'No pending requests'
+                  ? 'No requests right now'
                   : tab === 'UPCOMING'
                     ? 'Nothing scheduled yet'
                     : 'No past sessions yet'
@@ -745,24 +890,35 @@ export function MySessionsScreen({
                     </h2>
                   )}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {group.items.map((session) => {
-                      const isMentor = user?.id === session.mentorId;
-                      const partnerName = isMentor ? session.learnerName : session.mentorName;
-                      const partnerAvatar = isMentor ? session.learnerAvatar : session.mentorAvatar;
-                      const dateBadge = getDateBadgeParts(session.scheduledAt);
-                      const endTime = new Date(endsAt(session)).toLocaleTimeString(undefined, {
-                        hour: 'numeric',
-                        minute: '2-digit',
-                      });
-                      const awaitingWrapUp = session.status === 'ACCEPTED' && startsAt(session) <= now;
-                      const canRespond = session.status === 'PENDING' && isMentor;
-                      const canReview = session.status === 'COMPLETED' && !session.hasReview && !isMentor;
+                    {group.items.map((entry) => {
+                      const { session } = entry;
+                      const dateBadge = entry.at ? getDateBadgeParts(entry.at) : null;
+                      const endTime = entry.at
+                        ? new Date(new Date(entry.at).getTime() + session.durationMins * 60_000).toLocaleTimeString(undefined, {
+                            hour: 'numeric',
+                            minute: '2-digit',
+                          })
+                        : null;
+                      const status = entryStatus(entry, user?.id, now);
+                      const awaitingWrapUp = isLive(entry) && Boolean(entry.at) && atMs(entry) <= now;
+                      const canRespond = entry.half === 'main' && session.status === 'PENDING' && entry.viewerTeaches;
+                      const canReview =
+                        entry.half === 'main' && session.status === 'COMPLETED' && !session.hasReview && !entry.viewerTeaches;
+                      const firstName = entry.partnerName.split(' ')[0];
+                      const swapLine =
+                        entry.half === 'return'
+                          ? `Swap: the other half of ${session.skillTitle}`
+                          : session.isSwap && session.offeredSwapTitle
+                            ? entry.viewerTeaches
+                              ? `Swap: ${firstName} teaches you ${session.offeredSwapTitle}`
+                              : `Swap: you teach ${session.offeredSwapTitle} back`
+                            : null;
 
                       return (
                         <article
-                          key={session.id}
+                          key={entry.key}
                           className="sb-card overflow-hidden"
-                          aria-label={`${session.skillTitle} with ${partnerName}`}
+                          aria-label={`${entry.title} with ${entry.partnerName}`}
                         >
                           <button
                             type="button"
@@ -773,71 +929,85 @@ export function MySessionsScreen({
                             <div
                               className="w-12 py-1.5 rounded-xl flex flex-col items-center justify-center shrink-0 text-center"
                               style={{
-                                backgroundColor: awaitingWrapUp ? theme.statusWarningBg : theme.brandPrimarySoft,
+                                backgroundColor: settings.highContrast
+                                  ? '#FFFFFF'
+                                  : awaitingWrapUp || !dateBadge
+                                    ? theme.statusWarningBg
+                                    : theme.brandPrimarySoft,
                                 border: `${theme.borderWidth}px solid ${
                                   settings.highContrast ? theme.borderHairline : 'transparent'
                                 }`,
+                                minHeight: 52,
                               }}
                               aria-hidden="true"
                             >
-                              <span
-                                className="font-semibold uppercase"
-                                style={{
-                                  color: awaitingWrapUp ? theme.statusWarning : theme.brandPrimary,
-                                  fontSize: `${Math.min(scaled(11), 13)}px`,
-                                }}
-                              >
-                                {dateBadge.month}
-                              </span>
-                              <span
-                                className="font-editorial font-bold leading-tight tabular-nums"
-                                style={{ color: theme.inkPrimary, fontSize: `${Math.min(scaled(19), 24)}px` }}
-                              >
-                                {dateBadge.day}
-                              </span>
+                              {dateBadge ? (
+                                <>
+                                  <span
+                                    className="font-semibold uppercase"
+                                    style={{
+                                      color: settings.highContrast ? '#000000' : awaitingWrapUp ? theme.statusWarning : theme.brandPrimary,
+                                      fontSize: `${Math.min(scaled(11), 13)}px`,
+                                    }}
+                                  >
+                                    {dateBadge.month}
+                                  </span>
+                                  <span
+                                    className="font-editorial font-bold leading-tight tabular-nums"
+                                    style={{ color: theme.inkPrimary, fontSize: `${Math.min(scaled(19), 24)}px` }}
+                                  >
+                                    {dateBadge.day}
+                                  </span>
+                                </>
+                              ) : (
+                                <CalendarPlus size={20} style={{ color: settings.highContrast ? '#000000' : theme.statusWarning }} />
+                              )}
                             </div>
 
                             <div className="min-w-0 flex-1 flex flex-col gap-1">
                               <AppText variant="cardTitle" as="h3" className="leading-snug">
-                                {session.skillTitle}
+                                {entry.title}
                               </AppText>
-                              <div className="flex items-center gap-2 min-w-0">
-                                <Avatar src={partnerAvatar} name={partnerName} size={22} />
-                                <span
-                                  className="truncate"
-                                  style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}
-                                >
-                                  {isMentor ? `${partnerName} · learning from you` : `with ${partnerName}`}
+                              {/* Role on its own wrapping line: never truncated at large text sizes */}
+                              <div className="flex items-start gap-2 min-w-0">
+                                <Avatar src={entry.partnerAvatar} name={entry.partnerName} size={22} />
+                                <span style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
+                                  {entry.viewerTeaches ? `You teach ${entry.partnerName}` : `${entry.partnerName} teaches you`}
                                 </span>
                               </div>
-                              {/* Time gets its own line so it never truncates, even at large text sizes */}
                               <span
                                 className="inline-flex flex-wrap items-center gap-x-1.5 tabular-nums"
                                 style={{ fontSize: `${scaled(14)}px`, color: theme.inkPrimary }}
                               >
                                 <Clock size={14} aria-hidden="true" style={{ color: theme.inkSecondary }} />
-                                <span>
-                                  {dateBadge.time} – {endTime}
-                                </span>
-                                <span style={{ color: theme.inkSecondary }}>· {formatModeLabel(session.mode)}</span>
-                              </span>
-                              <div className="flex flex-wrap items-center gap-2 pt-1">
-                                {awaitingWrapUp ? (
-                                  <StatusBadge status="PENDING" customLabel="Did it happen?" />
+                                {dateBadge ? (
+                                  <>
+                                    <span>
+                                      {dateBadge.time} – {endTime}
+                                    </span>
+                                    <span style={{ color: theme.inkSecondary }}>{formatModeLabel(session.mode)}</span>
+                                  </>
                                 ) : (
-                                  <StatusBadge status={session.status} />
+                                  <span>Time not set yet</span>
                                 )}
-                                {session.isSwap && (
-                                  <span
-                                    className="inline-flex items-center gap-1 font-medium"
-                                    style={{ fontSize: `${scaled(13)}px`, color: theme.brandAccentInk }}
-                                  >
-                                    <ArrowLeftRight size={13} aria-hidden="true" />
-                                    Swap
-                                    {session.offeredSwapTitle ? ` for ${session.offeredSwapTitle}` : ''}
-                                  </span>
-                                )}
-                              </div>
+                              </span>
+                              {swapLine && (
+                                <span
+                                  className="inline-flex items-start gap-1.5 font-medium"
+                                  style={{
+                                    fontSize: `${scaled(13)}px`,
+                                    color: settings.highContrast ? '#000000' : theme.brandAccentInk,
+                                  }}
+                                >
+                                  <ArrowLeftRight size={13} className="shrink-0 mt-[0.2em]" aria-hidden="true" />
+                                  <span>{swapLine}</span>
+                                </span>
+                              )}
+                              {entry.at && (
+                                <div className="pt-1">
+                                  <StatusBadge status={session.status} customLabel={status.label} tone={status.tone} />
+                                </div>
+                              )}
                             </div>
 
                             <ChevronRight
@@ -848,11 +1018,8 @@ export function MySessionsScreen({
                             />
                           </button>
 
-                          {(canRespond || canReview) && (
-                            <div
-                              className="px-4 pb-4 grid grid-cols-2 gap-2"
-                              style={{ borderTop: 'none' }}
-                            >
+                          {(canRespond || canReview || awaitingWrapUp) && (
+                            <div className="px-4 pb-4 grid grid-cols-2 gap-2">
                               {canRespond ? (
                                 <>
                                   <AppButton
@@ -871,6 +1038,38 @@ export function MySessionsScreen({
                                     Accept
                                   </AppButton>
                                 </>
+                              ) : awaitingWrapUp ? (
+                                entry.half === 'return' ? (
+                                  <div className="col-span-2">
+                                    <AppButton
+                                      fullWidth
+                                      disabled={busyId === entry.key}
+                                      onClick={() => void handleWrapUp(entry, 'done')}
+                                    >
+                                      <Check size={16} aria-hidden="true" />
+                                      <span>It happened</span>
+                                    </AppButton>
+                                  </div>
+                                ) : (
+                                  <>
+                                    <AppButton
+                                      variant="secondary"
+                                      fullWidth
+                                      disabled={busyId === entry.key}
+                                      onClick={() => void handleWrapUp(entry, 'missed')}
+                                    >
+                                      Didn&rsquo;t happen
+                                    </AppButton>
+                                    <AppButton
+                                      fullWidth
+                                      disabled={busyId === entry.key}
+                                      onClick={() => void handleWrapUp(entry, 'done')}
+                                    >
+                                      <Check size={16} aria-hidden="true" />
+                                      <span>It happened</span>
+                                    </AppButton>
+                                  </>
+                                )
                               ) : (
                                 <div className="col-span-2">
                                   <AppButton variant="secondary" fullWidth onClick={() => onLeaveReview(session)}>
@@ -892,6 +1091,28 @@ export function MySessionsScreen({
       </main>
     </div>
   );
+}
+
+type SessionEntry = {
+  key: string;
+  session: SessionItem;
+  half: 'main' | 'return';
+  title: string;
+  at?: string;
+  viewerTeaches: boolean;
+  partnerName: string;
+  partnerAvatar: string;
+  done: boolean;
+};
+
+/** Status for one half of a session, in the shared vocabulary. */
+function entryStatus(entry: SessionEntry, userId: string | undefined, now: number) {
+  if (entry.half === 'main') return sessionStatusText(entry.session, userId, now);
+  if (entry.done) return { label: 'Completed', tone: 'success' as const };
+  if (!entry.at) return { label: 'Time not set', tone: 'warning' as const };
+  return new Date(entry.at).getTime() <= now
+    ? { label: 'Needs wrap-up', tone: 'warning' as const }
+    : { label: 'Confirmed', tone: 'success' as const };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -921,6 +1142,10 @@ export function SessionDetailScreen({
   const [busy, setBusy] = useState(false);
   const [showMilestone, setShowMilestone] = useState(false);
   const confirm = useConfirm();
+  const returnDays = React.useMemo(() => getUpcomingDays(10), []);
+  const [returnSheet, setReturnSheet] = useState(false);
+  const [returnDayKey, setReturnDayKey] = useState(returnDays[2]?.key ?? returnDays[0]?.key ?? '');
+  const [returnTimeIdx, setReturnTimeIdx] = useState(0);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -983,76 +1208,127 @@ export function SessionDetailScreen({
   const otherUserId = isMentor ? session.learnerId : session.mentorId;
   const otherUserName = isMentor ? session.learnerName : session.mentorName;
   const otherUserAvatar = isMentor ? session.learnerAvatar : session.mentorAvatar;
+  const otherFirst = otherUserName.split(' ')[0];
+  const hc = settings.highContrast;
+  const statusText = sessionStatusText(session, user?.id);
+  const groupStyle: React.CSSProperties = { backgroundColor: theme.bgSurface, border: hc ? '2px solid #000000' : 'none' };
+  const separator = `${hc ? 2 : 0.5}px solid ${hc ? '#000000' : theme.borderHairline}`;
+  const detailRows = [
+    { label: 'When', value: formatSessionDate(session.scheduledAt) },
+    { label: 'Format', value: `${formatModeLabel(session.mode)} · ${session.durationMins} min` },
+    { label: 'Accessibility and communication', value: session.accessibilitySummary },
+    ...(session.note ? [{ label: isMentor ? `Note from ${otherFirst}` : 'Your note', value: session.note }] : []),
+    ...(session.rescheduleNote ? [{ label: 'Reschedule note', value: session.rescheduleNote }] : []),
+  ];
+  // The requester (learner of the first half) teaches back in the second half
+  const returnStarted = session.returnScheduledAt ? new Date(session.returnScheduledAt).getTime() <= Date.now() : false;
+  const swapAlive = session.status === 'PENDING' || session.status === 'ACCEPTED' || session.status === 'COMPLETED';
+  const swapHalves: { key: string; role: string; title: string; when?: string; done: boolean; action?: { label: string; onClick: () => void } }[] = [
+    { key: 'main', role: isMentor ? 'You teach' : 'You learn', title: session.skillTitle, when: session.scheduledAt, done: session.status === 'COMPLETED' },
+    {
+      key: 'return',
+      role: isMentor ? 'You learn' : 'You teach',
+      title: session.offeredSwapTitle ?? '',
+      when: session.returnScheduledAt,
+      done: Boolean(session.returnCompletedAt),
+      action:
+        !swapAlive || session.returnCompletedAt
+          ? undefined
+          : returnStarted && session.status !== 'PENDING'
+            ? { label: 'It happened', onClick: () => void mutate(() => sessionsApi.completeReturn(session.id)) }
+            : { label: session.returnScheduledAt ? 'Change' : 'Set a time', onClick: () => setReturnSheet(true) },
+    },
+  ];
+  const saveReturn = async () => {
+    const iso = toIso(returnDays, returnDayKey, TIME_SLOTS, returnTimeIdx);
+    if (!iso) return;
+    const ok = await mutate(() => sessionsApi.scheduleReturn(session.id, iso));
+    if (ok) {
+      setReturnSheet(false);
+      showToast(`Time set. ${otherFirst} will be notified.`, 'success');
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar title="Session Details" onBack={onBack} />
-      <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
-        <section className="sb-card p-5 flex flex-col gap-4">
-          <div className="flex items-start justify-between gap-2">
-            <AppText variant="screenTitle" as="h2">
-              {session.skillTitle}
-            </AppText>
-            <StatusBadge status={session.status} />
-          </div>
+      <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-6">
+        <header className="flex flex-col items-center text-center gap-2">
+          <Avatar src={otherUserAvatar} name={otherUserName} size={64} />
+          <AppText variant="screenTitle" as="h2" className="text-balance">
+            {session.skillTitle}
+          </AppText>
+          <p style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}>
+            {isMentor ? `You teach ${otherUserName}` : `${otherUserName} teaches you`}
+          </p>
+          <StatusBadge status={session.status} customLabel={statusText.label} tone={statusText.tone} />
+        </header>
 
-          <div className="flex items-center gap-3">
-            <Avatar src={otherUserAvatar} name={otherUserName} size={48} />
-            <div>
-              <span className="font-semibold block" style={{ fontSize: `${scaled(15)}px` }}>
-                {otherUserName}
-              </span>
-              <AppText variant="caption" muted>
-                {isMentor ? 'Learning from you' : 'Your mentor'}
-              </AppText>
+        <dl className="rounded-2xl overflow-hidden" style={groupStyle}>
+          {detailRows.map((r, i) => (
+            <div
+              key={r.label}
+              className="flex flex-col gap-0.5 px-4 py-3"
+              style={{ borderTop: i === 0 ? 'none' : separator }}
+            >
+              <dt style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>{r.label}</dt>
+              <dd style={{ fontSize: `${scaled(16)}px`, color: theme.inkPrimary }}>{r.value}</dd>
             </div>
-          </div>
+          ))}
+        </dl>
 
-          <div
-            className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3"
-            style={{ borderTop: `${theme.borderWidth}px solid ${theme.borderHairline}` }}
-          >
-            <div>
-              <AppText variant="caption" muted>
-                Scheduled Time
-              </AppText>
-              <AppText variant="cardTitle">{formatSessionDate(session.scheduledAt)}</AppText>
-            </div>
-            <div>
-              <AppText variant="caption" muted>
-                Format &amp; Duration
-              </AppText>
-              <AppText variant="cardTitle">
-                {formatModeLabel(session.mode)} · {session.durationMins} min
-              </AppText>
-            </div>
-          </div>
+        {session.isSwap && session.offeredSwapTitle && (
+          <section className="flex flex-col gap-2" aria-labelledby="swap-halves-title">
+            <h3
+              id="swap-halves-title"
+              className="px-1 inline-flex items-center gap-1.5 font-semibold uppercase"
+              style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary, letterSpacing: '0.02em' }}
+            >
+              <ArrowLeftRight size={14} aria-hidden="true" style={{ color: hc ? '#000000' : theme.brandAccent }} />
+              Your swap
+            </h3>
+            <ul className="rounded-2xl overflow-hidden" style={groupStyle}>
+              {swapHalves.map((half, i) => (
+                <li
+                  key={half.key}
+                  className="flex items-center gap-3 px-4 py-3"
+                  style={{ borderTop: i === 0 ? 'none' : separator }}
+                >
+                  <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                    <span style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>{half.role}</span>
+                    <span className="font-semibold" style={{ fontSize: `${scaled(16)}px`, color: theme.inkPrimary }}>
+                      {half.title}
+                    </span>
+                    <span style={{ fontSize: `${scaled(14)}px`, color: half.when ? theme.inkPrimary : theme.statusWarning }}>
+                      {half.when ? formatSessionDate(half.when) : 'Time not set yet'}
+                      {half.done ? ' · Done' : ''}
+                    </span>
+                  </div>
+                  {half.action && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={half.action.onClick}
+                      className="sb-pressable shrink-0 min-h-[44px] px-3.5 rounded-full font-semibold cursor-pointer disabled:opacity-50"
+                      style={{
+                        backgroundColor: hc ? '#FFFFFF' : theme.brandPrimarySoft,
+                        color: hc ? '#000000' : theme.brandPrimary,
+                        border: hc ? '2px solid #000000' : 'none',
+                        fontSize: `${scaled(14)}px`,
+                      }}
+                    >
+                      {half.action.label}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="px-1" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+              Swaps are free: you each teach one session. No credits move.
+            </p>
+          </section>
+        )}
 
-          <div>
-            <AppText variant="caption" muted>
-              Accessibility &amp; Communication
-            </AppText>
-            <AppText variant="body">{session.accessibilitySummary}</AppText>
-          </div>
-
-          {session.note && (
-            <div>
-              <AppText variant="caption" muted>
-                Session Note
-              </AppText>
-              <AppText variant="body">{session.note}</AppText>
-            </div>
-          )}
-
-          {session.rescheduleNote && (
-            <div>
-              <AppText variant="caption" muted>
-                Reschedule Note
-              </AppText>
-              <AppText variant="body">{session.rescheduleNote}</AppText>
-            </div>
-          )}
-        </section>
 
         {(() => {
           const startMs = new Date(session.scheduledAt).getTime();
@@ -1070,17 +1346,21 @@ export function SessionDetailScreen({
             if (ok) setShowMilestone(true);
           };
 
-          const cancelOrDecline = async (kind: 'cancel' | 'decline') => {
+          const cancelOrDecline = async (kind: 'cancel' | 'decline' | 'missed') => {
             const ok = await confirm({
               header:
-                kind === 'decline'
+                kind === 'missed'
+                  ? `Mark this session as not happened?`
+                  : kind === 'decline'
                   ? `Decline ${firstName}'s request?`
                   : session.status === 'PENDING'
                     ? 'Withdraw this request?'
                     : 'Cancel this session?',
               message: `${firstName} will be notified. This cannot be undone.`,
               confirmLabel:
-                kind === 'decline'
+                kind === 'missed'
+                  ? "It Didn't Happen"
+                  : kind === 'decline'
                   ? 'Decline Request'
                   : session.status === 'PENDING'
                     ? 'Withdraw Request'
@@ -1092,7 +1372,7 @@ export function SessionDetailScreen({
             const done = await mutate(() =>
               kind === 'decline' ? sessionsApi.decline(session.id) : sessionsApi.cancel(session.id),
             );
-            if (done) showToast(kind === 'decline' ? 'Request declined.' : 'Session cancelled.', 'info');
+            if (done) showToast(kind === 'decline' ? 'Request declined.' : kind === 'missed' ? 'Marked as not happened.' : 'Session cancelled.', 'info');
           };
 
           // One contextual primary action (iOS: a single prominent button per screen)
@@ -1126,10 +1406,15 @@ export function SessionDetailScreen({
                   <span>Join Video Room</span>
                 </a>
               ) : (
-                <AppButton size="lg" fullWidth disabled={busy} onClick={() => void completeSession()}>
-                  <Check size={18} aria-hidden="true" />
-                  <span>Mark as Completed</span>
-                </AppButton>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <AppButton variant="secondary" size="lg" disabled={busy} onClick={() => void cancelOrDecline('missed')}>
+                    Didn&rsquo;t happen
+                  </AppButton>
+                  <AppButton size="lg" disabled={busy} onClick={() => void completeSession()}>
+                    <Check size={18} aria-hidden="true" />
+                    <span>It happened</span>
+                  </AppButton>
+                </div>
               );
           } else if (session.status === 'ACCEPTED') {
             statusLine = `Starts ${formatSessionDate(session.scheduledAt)}.`;
@@ -1158,7 +1443,7 @@ export function SessionDetailScreen({
               onClick: () => onOpenChat(otherUserId),
             });
           }
-          if (session.status === 'ACCEPTED' && meetingLink && !(hasStarted && inJoinWindow)) {
+          if (session.status === 'ACCEPTED' && meetingLink && !hasStarted) {
             rows.push({
               key: 'link',
               icon: <ExternalLink size={19} aria-hidden="true" />,
@@ -1230,7 +1515,7 @@ export function SessionDetailScreen({
                 </section>
               )}
 
-              {isActive && !(session.status === 'PENDING' && isMentor) && (
+              {isActive && !hasStarted && !(session.status === 'PENDING' && isMentor) && (
                 <button
                   type="button"
                   disabled={busy}
@@ -1245,6 +1530,42 @@ export function SessionDetailScreen({
           );
         })()}
       </main>
+
+      {returnSheet && (
+        <Portal>
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setReturnSheet(false)}>
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="return-sheet-title"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg rounded-t-3xl px-4 pt-2 pb-safe flex flex-col gap-4"
+              style={{ backgroundColor: theme.bgCanvas, border: hc ? '2px solid #000000' : 'none' }}
+            >
+              <div className="flex items-center justify-between gap-2 min-h-[44px]">
+                <NavTextButton onClick={() => setReturnSheet(false)}>Cancel</NavTextButton>
+                <h2 id="return-sheet-title" className="font-semibold text-center" style={{ fontSize: `${Math.min(scaled(17), 21)}px` }}>
+                  {isMentor ? `When ${otherFirst} teaches you` : `When you teach ${otherFirst}`}
+                </h2>
+                <NavTextButton emphasized onClick={() => void saveReturn()}>
+                  Save
+                </NavTextButton>
+              </div>
+              <div className="flex flex-col gap-3 pb-4">
+                <DayTimePicker
+                  days={returnDays}
+                  slots={TIME_SLOTS}
+                  dayKey={returnDayKey}
+                  onDay={setReturnDayKey}
+                  timeIdx={returnTimeIdx}
+                  onTime={setReturnTimeIdx}
+                  labelPrefix="Swap "
+                />
+              </div>
+            </div>
+          </div>
+        </Portal>
+      )}
 
       {/* Swap Milestone Celebration Modal (Viral Shareable Moment) */}
       {showMilestone && (

@@ -21,6 +21,11 @@ export class CreateSessionDto {
   @IsDateString()
   scheduledAt: string;
 
+  @ApiPropertyOptional({ example: '2026-12-09T17:30:00.000Z', description: 'Swaps only: when the requester teaches back' })
+  @IsOptional()
+  @IsDateString()
+  returnScheduledAt?: string;
+
   @ApiPropertyOptional({ enum: SessionMode, default: SessionMode.ONLINE })
   @IsOptional()
   @IsEnum(SessionMode)
@@ -48,4 +53,10 @@ export class FilterSessionsQueryDto {
   @IsOptional()
   @IsEnum(SessionStatus)
   status?: SessionStatus;
+}
+
+export class ScheduleReturnDto {
+  @ApiProperty({ example: '2026-12-09T17:30:00.000Z' })
+  @IsDateString()
+  scheduledAt: string;
 }
