@@ -176,3 +176,43 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | ~~F52~~ Done | P2 | A11y | SearchField placeholder (detector) | 3.2:1 (#7b7f8a on #e6e7ea) | Darker placeholder (~4.5:1) |
 | ~~F53~~ Done | P3 | A11y | .sb-glass-photo-dark chips (overlay) | White on scrim 4.4:1 over bright photos | Slightly darker scrim |
 | ~~F54~~ Done | P3 | Motion | Primitives.tsx:245; index.css:550 (detector) | Bounce/overshoot easing | Ease-out on the switch; keep or soften the splash |
+
+## 8. Round 3: re-critique on 2026-12-12 (27/40, 31 findings)
+
+Fresh isolated reviewer: the score stayed 27/40 because it judged a new, different finding set (all 54 round-2 rows were fixed). Not started yet; waiting for the owner to pick priorities. Tab-bar text-occlusion detector hits are false positives (tab content has 96px + safe-area bottom padding).
+
+### Round 3 findings
+| ID | P | H | Where | What | Fix |
+|---|---|---|---|---|---|
+| F1 | P1 | H4 | ExploreScreens.tsx:1426 vs :1746; ProfileScreens.tsx:289 | Three rating rules; star beside "New mentor" | One ratingLabel helper; no star when unrated |
+| F2 | P2 | H4 | ExploreScreens.tsx:1448 | "Mutual match" vs "Mutual swap" | "Mutual swap" everywhere |
+| F3 | P1 | H2 | SessionScreens.tsx:925 | "Swap: the other half of …" | "In return, X teaches you Y" |
+| F4 | P2 | H2 | SessionScreens.tsx:824 | "Time to agree" + no visible action | "Pick a time" + inline action |
+| F5 | P1 | H1/H8 | SessionScreens.tsx:1410-1424 | Wrap-up below the fold | Bottom action dock / under header |
+| F6 | P2 | H4 | Sessions list | "Needs wrap-up" header + same badge | Drop badge inside that section |
+| F7 | P2 | H4 | Many buttons | Title Case vs sentence case | Sentence case throughout |
+| F8 | P2 | H4 | Credits ledger, notifications | One skill, three names | Render listing/session title |
+| F9 | P3 | H1 | SessionScreens.tsx:843 | Badge 2 over 3 items | Clarify as to-do count |
+| F10 | P1 | H8/H5 | Skill Detail dock | Two equal CTAs | Full-width primary + text link |
+| F11 | P2 | H6 | SessionScreens.tsx:410, :439 | Two "when" questions | "When Amina teaches you"; learn first |
+| F12 | P3 | H2 | ProfileScreens.tsx:1116 | "1.0x / 1.2x / 1.4x" | Default / Large / Larger |
+| F13 | P3 | H4 | SkillCard.tsx:196 | "New" reads as new listing | "New mentor" or omit |
+| F14 | P3 | H1 | ExploreScreens.tsx:1021 | "Show Results" without count | "Show 6 skills"; disable at 0 |
+| F15 | P2 | H6/H7 | Search | No recent searches | Recent section with clear |
+| F16 | P2 | H5 | Filters → Format | "Both" ambiguous | Segmented Any/Online/In person |
+| F17 | P2 | H3 | Sessions list wrap-up | No confirm/undo for "Didn't happen" | Confirm or undo toast |
+| F18 | P3 | H3 | Circles empty | Segments over empty state | Hide when total is 0 |
+| F19 | P2 | H6 | Messages | Active swap partners missing from list | Show them with a session prompt |
+| F20 | P2 | H4/H5 | AccessibilityContext.tsx:141-148 | Explicit HC pref overridden by server flag | Explicit pref wins |
+| F21 | P2 | H2/H10 | Welcome, shield icon | "Verified" unexplained | Explain sheet or soften claim |
+| F23 | P3 | H7 | Explore | No visible active-filter chips under search | Dismissible chips |
+| F24 | P2 | H8 | Profile credits card | Saturated block outweighs identity | Quiet row; Wallet only on Credits |
+| F25 | P3 | H8 | Mentor Profile cards | Repeats mentor name | Compact listing row |
+| F26 | P3 | H8 | Empty chat | Chips truncated mid-word | Wrap or stack chips |
+| F27 | P2 | H10 | Profile / Your swap | No "How swaps work" help | Help row + info sheet |
+| F28 | P3 | H4 | Chat nav bar | Unlabeled flag | "…" menu: Report or block |
+| F29 | P3 | H8 | Request form at 1.4× | Segment labels don't scale | Scale with cap |
+| F30 | P3 | H4 | Learning Preferences | Title Case, jargon headers | Plain sentence-case labels |
+| D1 | P2 | A11y | Tab bar selected label (RootNavigator.tsx:784) | 3.9:1 over photos | Stronger material or drop grey fill behind selected tab |
+
+(F22 "no Mark all read" dropped: Notifications has "Read All" whenever something is unread.)
