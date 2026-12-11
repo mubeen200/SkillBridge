@@ -185,7 +185,7 @@ export class SessionsService {
           userId: session.learnerId,
           type: NotificationType.SESSION_ACCEPTED,
           title: `${session.mentor.fullName} accepted your session request`,
-          body: `${session.skillListing.title} • Tap to view session details`,
+          body: session.skillListing.title,
           referenceId: session.id,
         },
       });
@@ -397,7 +397,7 @@ export class SessionsService {
         data: {
           userId: session.learnerId,
           type: NotificationType.SESSION_COMPLETED,
-          title: 'Session marked complete!',
+          title: 'Session marked complete',
           body: `Leave a review for ${session.mentor.fullName} on ${session.skillListing.title}`,
           referenceId: session.id,
         },

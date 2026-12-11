@@ -98,7 +98,7 @@ export class RequestsService {
             userId: req.learnerId,
             type: NotificationType.NEW_MESSAGE,
             title: `${mentor?.fullName ?? 'A mentor'} offered to teach ${req.wantedSkill}`,
-            body: 'Tap to start chatting and coordinate your session.',
+            body: 'Start a chat to agree on a time.',
             referenceId: userId,
           },
         });

@@ -129,7 +129,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
   } catch {
-    throw new ApiError("You're offline — showing saved data.", 0, true);
+    throw new ApiError("You're offline. Reconnect, then try again.", 0, true);
   }
 
   const contentType = response.headers.get('content-type') ?? '';

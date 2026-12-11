@@ -688,7 +688,7 @@ export function MySessionsScreen({
       setSessions(data);
     } catch (err) {
       setOfflineMsg(
-        err instanceof ApiError ? err.message : "You're offline — showing saved data.",
+        err instanceof ApiError ? err.message : "You're offline. Reconnect, then try again.",
       );
     } finally {
       setLoading(false);

@@ -107,6 +107,8 @@ The owner chose: **fix everything**, starting with swap honesty, and **backend c
 
 - **Done (F25, F27, F28, F29):** Display & Accessibility now holds only display settings. Preferred language and default communication support moved to a new shared sub-page `learning` (`LearningPreferencesScreen`, Profile row "Learning Preferences"). The offline simulator only shows when `localStorage.skillbridge_dev_tools === "1"`. The fake "Conversational Arabic" preview card is gone (the appearance tiles preview each look). Copy says "device", not "iPhone".
 
+- **Done (F18, F19, F23, F45, F49, F50):** Messages: the nav button is Compose (SquarePen) opening a "New Message" sheet with Notes first, then everyone you have had a session with; the self thread is pinned first and shown as "Notes" with a note icon (the chat title is "Notes" too). Chat icebreakers follow your role in the session (teacher vs learner sets); the empty-thread prompt sits just above the suggestions. Notifications: an icon per type (swap request, confirmed, review, reminder, message, credits), unread dot on the icon (no empty indent), groups Today / This Week / Earlier, "Tap to..." instructions stripped from old rows and removed from backend copy, no exclamation marks. Offline errors now say "You are offline. Reconnect, then try again." instead of promising saved data.
+
 Detector false positives to ignore: `text-occlusion` from the floating tab bar (confirm the last rows can scroll clear of it), `ai-color-palette` on the teal credits card and medals, and `flat-type-hierarchy` on Credits.
 
 ### Round 2 findings
@@ -129,12 +131,12 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | F15 | P3 | H4 | ExploreScreens.tsx:533 vs :713 | Two entry-card styles | One row style |
 | F16 | P3 | H8 | Explore circles card | Orphaned "one." | Shorter copy / text-wrap: pretty |
 | F17 | P2 | H6/H4 | ExploreScreens.tsx:265; ProfileScreens.tsx:232; Requests | Icon-only "+" with different meanings | Labelled "Offer" action |
-| F18 | P2 | H6/H4 | MessageScreens.tsx:104-106 | Notes button where Compose belongs; no new chat | Compose button; Notes as a pinned row |
-| F19 | P3 | H2 | Inbox | Self thread "Mubeen Ahmed (You)" | "Notes" with note icon |
+| ~~F18~~ Done | P2 | H6/H4 | MessageScreens.tsx:104-106 | Notes button where Compose belongs; no new chat | Compose button; Notes as a pinned row |
+| ~~F19~~ Done | P3 | H2 | Inbox | Self thread "Mubeen Ahmed (You)" | "Notes" with note icon |
 | ~~F20~~ Done | P2 | H1/H4 | SessionScreens.tsx:826 | "Did it happen?" pill looks tappable | Real "Wrap up" button or plain text |
 | ~~F21~~ Done | P2 | H3/H5 | Session Detail (past) | Cancel offered; no "It didn't happen" | Completed / didn't happen; hide Cancel |
 | ~~F22~~ Done | P3 | H4 | Session Detail | Card layout unlike other summaries | Inset-grouped rows |
-| F23 | P3 | H2 | MessageScreens.tsx:217 | Learner icebreakers shown to the teacher | Role-specific sets |
+| ~~F23~~ Done | P3 | H2 | MessageScreens.tsx:217 | Learner icebreakers shown to the teacher | Role-specific sets |
 | F24 | P3 | H3 | Edit Profile | Tab bar visible on a Cancel/Done form | Present modally |
 | ~~F25~~ Done | P3 | H2 | ProfileScreens.tsx:954 | Preview card shows a fake listing | Real or own listing |
 | ~~F26~~ Done | P3 | H4 | ProfileScreens.tsx:937 vs :202 | Title vs row name mismatch | One name |
@@ -156,12 +158,12 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 | F42 | P3 | H5 | Offer form | Preselected "Design"; Python placeholders; double step count | Required choice; category-aware; one indicator |
 | F43 | P3 | H8 | Requests | "Open" pill on every card; no "You" marker | Status only when not open; manage own |
 | F44 | P3 | H8 | Welcome | Large empty bands; unlabelled accessibility glyph | Rebalance; label "Display" |
-| F45 | P3 | H2/H8 | Notifications | Instructions in copy; generic bells; one group | Type icons; Today/This week |
+| ~~F45~~ Done | P3 | H2/H8 | Notifications | Instructions in copy; generic bells; one group | Type icons; Today/This week |
 | F46 | P3 | H4 | Mentor Profile vs Credits | Pills vs medals | Mini-medals |
 | ~~F47~~ Done | P3 | H8 | Skill Detail | Description after outcomes, in grey | Description first |
 | F48 | P3 | H1 | Reviews / rating | "5.0 · 1 session" overstated; bare reviews | "New · 1 review" until 3+ |
-| F49 | P3 | H1 | Empty chat | Floating prompt, dead space | Anchor near icebreakers |
-| F50 | P2 | H9/H1 | api/client.ts:132; SessionScreens.tsx:592 | "Showing saved data" with no cache | Honest copy with Retry, or cache |
+| ~~F49~~ Done | P3 | H1 | Empty chat | Floating prompt, dead space | Anchor near icebreakers |
+| ~~F50~~ Done | P2 | H9/H1 | api/client.ts:132; SessionScreens.tsx:592 | "Showing saved data" with no cache | Honest copy with Retry, or cache |
 | ~~F51~~ Done | P2 | A11y | Tab bar (detector) | Unselected labels 3.6–3.7:1 over photos | Stronger tint or darker unselected ink |
 | ~~F52~~ Done | P2 | A11y | SearchField placeholder (detector) | 3.2:1 (#7b7f8a on #e6e7ea) | Darker placeholder (~4.5:1) |
 | ~~F53~~ Done | P3 | A11y | .sb-glass-photo-dark chips (overlay) | White on scrim 4.4:1 over bright photos | Slightly darker scrim |

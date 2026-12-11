@@ -1,20 +1,25 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
+  Award,
   Bell,
   BellRing,
   Bookmark,
   Calendar,
+  CalendarCheck,
   CheckCheck,
+  Clock,
   ChevronRight,
   Flag,
   MessageCircle,
   NotebookPen,
+  SquarePen,
   SearchX,
   Send,
   Star,
   WifiOff,
 } from 'lucide-react';
-import { messagesApi, notificationsApi } from '../../api/endpoints';
+import { messagesApi, notificationsApi, sessionsApi } from '../../api/endpoints';
 import { ApiError } from '../../api/client';
 import {
   ChatMessagesSkeleton,
@@ -30,6 +35,7 @@ import {
   NavIconButton,
   NavTextButton,
   OfflineBanner,
+  Portal,
   SearchField,
   TopBar,
 } from '../../components/Primitives';
@@ -60,6 +66,26 @@ export function MessagesInboxScreen({
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [partners, setPartners] = useState<{ id: string; name: string; avatar: string; skill: string }[] | null>(null);
+
+  const openCompose = async () => {
+    setComposeOpen(true);
+    if (partners || !user) return;
+    try {
+      const sessions = await sessionsApi.list();
+      const seen = new Map<string, { id: string; name: string; avatar: string; skill: string }>();
+      for (const s of sessions) {
+        const mine = s.mentorId === user.id;
+        const id = mine ? s.learnerId : s.mentorId;
+        if (id === user.id || seen.has(id)) continue;
+        seen.set(id, { id, name: mine ? s.learnerName : s.mentorName, avatar: mine ? s.learnerAvatar : s.mentorAvatar, skill: s.skillTitle });
+      }
+      setPartners([...seen.values()]);
+    } catch {
+      setPartners([]);
+    }
+  };
 
   const loadInbox = useCallback(async () => {
     setLoading(true);
@@ -78,7 +104,8 @@ export function MessagesInboxScreen({
     void loadInbox();
   }, [loadInbox]);
 
-  const filtered = conversations.filter((conv) => {
+  const isNotes = (conv: ConversationSummary) => Boolean(user && conv.otherUser.id === user.id);
+  const filtered = [...conversations].sort((a, b) => Number(isNotes(b)) - Number(isNotes(a))).filter((conv) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -94,8 +121,8 @@ export function MessagesInboxScreen({
         title="Messages"
         trailing={
           user ? (
-            <NavIconButton onClick={() => onOpenThread(user.id)} ariaLabel="Notes to self">
-              <NotebookPen size={22} strokeWidth={2} aria-hidden="true" />
+            <NavIconButton onClick={() => void openCompose()} ariaLabel="New message">
+              <SquarePen size={22} strokeWidth={2} aria-hidden="true" />
             </NavIconButton>
           ) : null
         }
@@ -139,7 +166,21 @@ export function MessagesInboxScreen({
                 }}
               >
                 <div className="relative shrink-0">
-                  <Avatar src={conv.otherUser.avatarUrl} name={conv.otherUser.fullName} size={50} />
+                  {isNotes(conv) ? (
+                    <span
+                      className="w-[50px] h-[50px] rounded-full flex items-center justify-center"
+                      style={{
+                        backgroundColor: settings.highContrast ? '#FFFFFF' : theme.brandPrimarySoft,
+                        color: settings.highContrast ? '#000000' : theme.brandPrimary,
+                        border: settings.highContrast ? '2px solid #000000' : 'none',
+                      }}
+                      aria-hidden="true"
+                    >
+                      <NotebookPen size={22} />
+                    </span>
+                  ) : (
+                    <Avatar src={conv.otherUser.avatarUrl} name={conv.otherUser.fullName} size={50} />
+                  )}
                   {conv.unreadCount > 0 && (
                     <span
                       className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2"
@@ -154,9 +195,7 @@ export function MessagesInboxScreen({
                 <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold truncate" style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>
-                      {user && conv.otherUser.id === user.id
-                        ? `${conv.otherUser.fullName} (You)`
-                        : conv.otherUser.fullName}
+                      {isNotes(conv) ? 'Notes' : conv.otherUser.fullName}
                     </span>
                     <span className="shrink-0 tabular-nums" style={{ fontSize: `${scaled(12)}px`, color: conv.unreadCount > 0 ? theme.brandPrimary : theme.inkSecondary, fontWeight: conv.unreadCount > 0 ? 600 : 400 }}>
                       {formatRelativeTime(conv.lastMessage.createdAt)}
@@ -198,6 +237,73 @@ export function MessagesInboxScreen({
           </div>
         )}
       </main>
+
+      {composeOpen && (
+        <Portal>
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={() => setComposeOpen(false)}>
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="compose-title"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-t-3xl px-4 pt-2 pb-safe flex flex-col gap-3"
+              style={{ backgroundColor: theme.bgCanvas, border: settings.highContrast ? '2px solid #000000' : 'none' }}
+            >
+              <div className="relative flex items-center justify-center min-h-[44px]">
+                <span className="absolute left-0">
+                  <NavTextButton onClick={() => setComposeOpen(false)}>Cancel</NavTextButton>
+                </span>
+                <h2 id="compose-title" className="font-semibold" style={{ fontSize: `${Math.min(scaled(17), 21)}px` }}>
+                  New Message
+                </h2>
+              </div>
+              <ul className="rounded-2xl overflow-hidden mb-4" style={{ backgroundColor: theme.bgSurface, border: settings.highContrast ? '2px solid #000000' : 'none' }}>
+                {user && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setComposeOpen(false);
+                        onOpenThread(user.id);
+                      }}
+                      className="sb-pressable w-full min-h-[56px] px-4 flex items-center gap-3 text-left cursor-pointer"
+                    >
+                      <NotebookPen size={22} style={{ color: settings.highContrast ? '#000000' : theme.brandPrimary }} aria-hidden="true" />
+                      <span className="flex-1 font-medium" style={{ fontSize: `${scaled(16)}px` }}>Notes</span>
+                    </button>
+                  </li>
+                )}
+                {partners === null ? (
+                  <li className="px-4 py-3" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>Loading people…</li>
+                ) : partners.length === 0 ? (
+                  <li className="px-4 py-3" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary, borderTop: `${settings.highContrast ? 2 : 0.5}px solid ${settings.highContrast ? '#000000' : theme.borderHairline}` }}>
+                    People you swap or book with show up here. To reach a mentor first, open their skill and tap their name.
+                  </li>
+                ) : (
+                  partners.map((p) => (
+                    <li key={p.id} style={{ borderTop: `${settings.highContrast ? 2 : 0.5}px solid ${settings.highContrast ? '#000000' : theme.borderHairline}` }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setComposeOpen(false);
+                          onOpenThread(p.id);
+                        }}
+                        className="sb-pressable w-full min-h-[60px] px-4 py-2 flex items-center gap-3 text-left cursor-pointer"
+                      >
+                        <Avatar src={p.avatar} name={p.name} size={36} />
+                        <span className="flex-1 min-w-0 flex flex-col">
+                          <span className="font-medium" style={{ fontSize: `${scaled(16)}px` }}>{p.name}</span>
+                          <span style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>{p.skill}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))
+                )}
+              </ul>
+            </div>
+          </div>
+        </Portal>
+      )}
     </div>
   );
 }
@@ -205,11 +311,16 @@ export function MessagesInboxScreen({
 /* -------------------------------------------------------------------------- */
 /* Screen 19: In-App Chat Thread                                              */
 /* -------------------------------------------------------------------------- */
-const CHAT_ICEBREAKERS = [
+const LEARNER_ICEBREAKERS = [
   'Hi! What should I prepare beforehand?',
-  'Could we keep live captions enabled?',
-  'Excited for our skill swap!',
-  'Does our scheduled time still work?',
+  'Could we keep live captions on?',
+  'Does our time still work for you?',
+];
+
+const TEACHER_ICEBREAKERS = [
+  "Hi! What would you like to focus on?",
+  'Anything I should know about how you like to learn?',
+  "Here's what to have ready before we start:",
 ];
 
 const SELF_NOTE_CHIPS = [
@@ -308,14 +419,16 @@ export function ChatThreadScreen({
   };
 
   const isSelfChat = Boolean(user && otherUserId === user.id);
-  const chipSuggestions = isSelfChat ? SELF_NOTE_CHIPS : CHAT_ICEBREAKERS;
+  // In a session thread you are the teacher when you are its mentor
+  const youTeach = Boolean(session && user && session.mentorId === user.id);
+  const chipSuggestions = isSelfChat ? SELF_NOTE_CHIPS : youTeach ? TEACHER_ICEBREAKERS : LEARNER_ICEBREAKERS;
 
   return (
     <div className="relative h-[100dvh] overflow-hidden flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar
         title={
           isSelfChat
-            ? `${otherUser?.fullName ?? user?.fullName ?? 'Saved Notes'} (You)`
+            ? 'Notes'
             : (otherUser?.fullName ?? 'Conversation')
         }
         onBack={onBack}
@@ -365,7 +478,7 @@ export function ChatThreadScreen({
         {loading ? (
           <ChatMessagesSkeleton />
         ) : messages.length === 0 ? (
-          <div className="my-auto text-center py-8 px-4">
+          <div className="mt-auto text-center pt-8 pb-2 px-4">
             <AppText variant="body" muted>
               {isSelfChat
                 ? 'Message yourself — save to-dos, study notes, links, or reminders for upcoming sessions.'
@@ -512,7 +625,7 @@ export function NotificationsScreen({
   onNavigateFromNotification: (item: NotificationItem) => void;
   onCountChanged: (unreadCount: number) => void;
 }) {
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
   const { showToast } = useToast();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -559,8 +672,30 @@ export function NotificationsScreen({
     onNavigateFromNotification(item);
   };
 
-  const today = items.filter((i) => i.group === 'Today');
-  const earlier = items.filter((i) => i.group !== 'Today');
+  // Group by age, like iOS: Today, This Week, Earlier
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const weekAgo = startOfToday.getTime() - 6 * 86_400_000;
+  const at = (i: NotificationItem) => new Date(i.createdAt).getTime();
+  const today = items.filter((i) => at(i) >= startOfToday.getTime());
+  const thisWeek = items.filter((i) => at(i) < startOfToday.getTime() && at(i) >= weekAgo);
+  const earlier = items.filter((i) => at(i) < weekAgo);
+  // Older rows were stored with instructions in the text; the row itself is the action
+  const cleanSubtitle = (text: string) => text.replace(/\s*[•·—-]?\s*Tap to [^.]*\.?\s*$/i, '').trim();
+  const iconFor = (item: NotificationItem) =>
+    item.type === 'REVIEW'
+      ? Star
+      : item.type === 'ACCEPTED'
+        ? CalendarCheck
+        : item.type === 'REQUEST'
+          ? ArrowLeftRight
+          : item.type === 'REMINDER'
+            ? Clock
+            : item.targetRoute === 'messages'
+              ? MessageCircle
+              : item.targetRoute === 'credits'
+                ? Award
+                : Bell;
 
   const renderGroup = (label: string, groupItems: NotificationItem[]) => {
     if (!groupItems.length) return null;
@@ -575,40 +710,46 @@ export function NotificationsScreen({
             key={item.id}
             type="button"
             onClick={() => handleTap(item)}
-            aria-label={`${item.read ? '' : 'Unread. '}${item.title}. ${item.subtitle}`}
+            aria-label={`${item.read ? '' : 'Unread. '}${item.title.replace(/!+$/, '')}. ${cleanSubtitle(item.subtitle)}`}
             className="sb-pressable w-full px-4 py-3 flex items-start gap-3 text-left cursor-pointer min-h-[64px]"
             style={{ borderTop: idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined }}
           >
-            <span
-              aria-hidden="true"
-              className="mt-4 w-2.5 h-2.5 rounded-full shrink-0"
-              style={{ backgroundColor: item.read ? 'transparent' : theme.brandPrimary }}
-            />
-            <div
-              className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-              style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}
-              aria-hidden="true"
-            >
-              {item.type === 'REVIEW' ? (
-                <Star size={18} />
-              ) : item.type === 'ACCEPTED' || item.type === 'REMINDER' ? (
-                <Calendar size={18} />
-              ) : (
-                <Bell size={18} />
-              )}
-            </div>
+            {(() => {
+              const Icon = iconFor(item);
+              return (
+                <div
+                  className="relative w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: theme.brandPrimarySoft,
+                    color: theme.brandPrimary,
+                    border: settings.highContrast ? '2px solid #000000' : 'none',
+                  }}
+                  aria-hidden="true"
+                >
+                  <Icon size={18} />
+                  {!item.read && (
+                    <span
+                      className="absolute -top-0.5 -left-0.5 w-3 h-3 rounded-full"
+                      style={{ backgroundColor: theme.brandPrimary, border: `2px solid ${theme.bgSurface}` }}
+                    />
+                  )}
+                </div>
+              );
+            })()}
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline justify-between gap-2">
                 <span className={item.read ? 'font-medium' : 'font-semibold'} style={{ fontSize: `${scaled(15)}px` }}>
-                  {item.title}
+                  {item.title.replace(/!+$/, '')}
                 </span>
                 <span className="shrink-0" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
                   {formatRelativeTime(item.createdAt)}
                 </span>
               </div>
-              <p className="mt-0.5" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
-                {item.subtitle}
-              </p>
+              {cleanSubtitle(item.subtitle) && (
+                <p className="mt-0.5" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
+                  {cleanSubtitle(item.subtitle)}
+                </p>
+              )}
             </div>
           </button>
         ))}
@@ -643,6 +784,7 @@ export function NotificationsScreen({
         ) : (
           <>
             {renderGroup('Today', today)}
+            {renderGroup('This Week', thisWeek)}
             {renderGroup('Earlier', earlier)}
           </>
         )}
