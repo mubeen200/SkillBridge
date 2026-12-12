@@ -181,7 +181,7 @@ export function useShell(): ShellValue {
 
 /** Runs `action` when signed in; otherwise explains why and opens Sign In. */
 export function useRequireAuth() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { showToast } = useToast();
   const nav = useNav();
   return useCallback(

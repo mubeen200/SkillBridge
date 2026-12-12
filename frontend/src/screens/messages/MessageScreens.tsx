@@ -864,7 +864,7 @@ export function NotificationsScreen({
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar
-        title="Notifications"
+        title="Activity"
         onBack={onBack}
         rightAction={
           items.some((i) => !i.read) ? (

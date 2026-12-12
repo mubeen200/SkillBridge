@@ -177,70 +177,44 @@ export function MyProfileScreen({
 
   if (!user) return null;
 
-  const menuRows = [
+  type MenuRow = {
+    label: string;
+    sub: string;
+    icon: React.ComponentType<{ size?: number; 'aria-hidden'?: boolean | 'true' }>;
+    onClick: () => void;
+    value?: string;
+    ariaLabel?: string;
+  };
+  // Three groups instead of one long list: your things, settings, help
+  const menuGroups: { id: string; rows: MenuRow[] }[] = [
     {
-      label: 'Edit Profile',
-      sub: 'Skills, bio, languages and listings',
-      icon: Edit3,
-      bg: '#E6F5F3',
-      fg: '#0A6C67',
-      onClick: onOpenEditProfile,
+      id: 'yours',
+      rows: [
+        { label: 'Edit Profile', sub: 'Skills, bio, languages and listings', icon: Edit3, onClick: onOpenEditProfile },
+        {
+          label: 'Skill Credits',
+          sub: 'Badges and history',
+          icon: Coins,
+          onClick: onOpenCredits,
+          value: String(user.availableCredits),
+          ariaLabel: `Skill Credits, ${user.availableCredits} available. Badges and history`,
+        },
+        { label: 'Saved Skills', sub: 'Skills you bookmarked', icon: Bookmark, onClick: onOpenSavedSkills },
+        { label: 'Community Circles', sub: 'Groups you joined or host', icon: Users, onClick: onOpenCommunityCircles },
+        { label: 'Activity', sub: 'Requests, replies and reminders', icon: Bell, onClick: onOpenNotifications },
+      ],
     },
     {
-      label: 'Saved Skills',
-      sub: 'Skills you bookmarked',
-      icon: Bookmark,
-      bg: '#E6F5F3',
-      fg: '#0A6C67',
-      onClick: onOpenSavedSkills,
+      id: 'settings',
+      rows: [
+        { label: 'Display & Accessibility', sub: 'Appearance, text size and motion', icon: Accessibility, onClick: onOpenAccessibility },
+        { label: 'Learning Preferences', sub: 'Language and communication support', icon: Languages, onClick: onOpenLearningPreferences },
+        { label: 'Safety & Privacy', sub: 'Reports, blocks and guidelines', icon: Shield, onClick: onOpenSafety },
+      ],
     },
     {
-      label: 'Community Circles',
-      sub: 'Groups you joined or host',
-      icon: Users,
-      bg: '#E6F5F3',
-      fg: '#0A6C67',
-      onClick: onOpenCommunityCircles,
-    },
-    {
-      label: 'Display & Accessibility',
-      sub: 'Appearance, text size and motion',
-      icon: Accessibility,
-      bg: '#E6F5F3',
-      fg: '#0A6C67',
-      onClick: onOpenAccessibility,
-    },
-    {
-      label: 'Learning Preferences',
-      sub: 'Language and communication support',
-      icon: Languages,
-      bg: '#E6F5F3',
-      fg: '#0A6C67',
-      onClick: onOpenLearningPreferences,
-    },
-    {
-      label: 'How Swaps Work',
-      sub: 'Swaps, credits and verified members',
-      icon: HelpCircle,
-      bg: '#E6F5F3',
-      fg: '#0A6C67',
-      onClick: () => setHelpOpen(true),
-    },
-    {
-      label: 'Notifications',
-      sub: 'Session alerts and updates',
-      icon: Bell,
-      bg: '#E6F5F3',
-      fg: '#0A6C67',
-      onClick: onOpenNotifications,
-    },
-    {
-      label: 'Safety & Blocked Users',
-      sub: 'Reports, blocks and guidelines',
-      icon: Shield,
-      bg: '#ECEEF2',
-      fg: '#0F172A',
-      onClick: onOpenSafety,
+      id: 'help',
+      rows: [{ label: 'How Swaps Work', sub: 'Swaps, credits and verified members', icon: HelpCircle, onClick: () => setHelpOpen(true) }],
     },
   ];
 
@@ -374,80 +348,52 @@ export function MyProfileScreen({
           </div>
         </section>
 
-        {/* Credits as a quiet Settings-style row; the Wallet-style card lives on the Credits screen */}
-        <section className="sb-card overflow-hidden">
-          <button
-            type="button"
-            onClick={onOpenCredits}
-            aria-label={`Skill Credits, ${user.availableCredits} available. Badges and history`}
-            className="sb-pressable w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left min-h-[64px] cursor-pointer"
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                style={{
-                  backgroundColor: isHC ? '#FFFFFF' : isDark ? theme.bgSubtle : '#E6F5F3',
-                  color: isHC ? '#000000' : isDark ? theme.brandPrimary : '#0A6C67',
-                  border: isHC ? `2px solid ${theme.borderHairline}` : 'none',
-                }}
-              >
-                <Coins size={20} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <div className="font-semibold" style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>
-                  Skill Credits
-                </div>
-                <div style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>Badges and history</div>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <span className="tabular-nums" style={{ fontSize: `${scaled(17)}px`, color: theme.inkSecondary }}>
-                {user.availableCredits}
-              </span>
-              <ChevronRight size={20} style={{ color: theme.inkSecondary }} aria-hidden="true" />
-            </div>
-          </button>
-        </section>
 
-        {/* iOS-Settings-Style Grouped Menu */}
-        <section className="sb-card overflow-hidden flex flex-col">
-          {menuRows.map((row, idx) => {
-            const Icon = row.icon;
-            return (
-              <button
-                key={row.label}
-                type="button"
-                onClick={row.onClick}
-                className="sb-pressable w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left min-h-[64px] cursor-pointer transition-colors"
-                style={{
-                  borderTop: idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
-                }}
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                    style={{
-                      backgroundColor: isHC ? '#FFFFFF' : isDark ? theme.bgSubtle : row.bg,
-                      color: isHC ? '#000000' : isDark ? theme.brandPrimary : row.fg,
-                      border: isHC ? `2px solid ${theme.borderHairline}` : 'none',
-                    }}
-                  >
-                    <Icon size={20} aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-semibold" style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>
-                      {row.label}
+        {/* iOS Settings-style inset groups */}
+        {menuGroups.map((group) => (
+          <section key={group.id} className="sb-card overflow-hidden flex flex-col">
+            {group.rows.map((row, idx) => {
+              const Icon = row.icon;
+              return (
+                <button
+                  key={row.label}
+                  type="button"
+                  onClick={row.onClick}
+                  aria-label={row.ariaLabel}
+                  className="sb-pressable w-full px-4 py-3 flex items-center justify-between gap-3 text-left min-h-[60px] cursor-pointer transition-colors"
+                  style={{ borderTop: idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined }}
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div
+                      className="w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: isHC ? '#FFFFFF' : isDark ? theme.bgSubtle : '#E6F5F3',
+                        color: isHC ? '#000000' : isDark ? theme.brandPrimary : '#0A6C67',
+                        border: isHC ? `2px solid ${theme.borderHairline}` : 'none',
+                      }}
+                    >
+                      <Icon size={19} aria-hidden="true" />
                     </div>
-                    <div style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
-                      {row.sub}
+                    <div className="min-w-0">
+                      <div className="font-semibold" style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>
+                        {row.label}
+                      </div>
+                      <div style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>{row.sub}</div>
                     </div>
                   </div>
-                </div>
-                <ChevronRight size={20} style={{ color: theme.inkSecondary }} className="shrink-0" aria-hidden="true" />
-              </button>
-            );
-          })}
-        </section>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {row.value && (
+                      <span className="tabular-nums" style={{ fontSize: `${scaled(17)}px`, color: theme.inkSecondary }}>
+                        {row.value}
+                      </span>
+                    )}
+                    <ChevronRight size={20} style={{ color: theme.inkSecondary }} aria-hidden="true" />
+                  </div>
+                </button>
+              );
+            })}
+          </section>
+        ))}
 
         <HowSwapsWorkSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
 
