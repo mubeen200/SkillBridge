@@ -636,3 +636,6 @@ select:focus-visible,
 .sb-t-xs { font-size: calc(12px * var(--sb-text-scale)); line-height: 1.35; }
 .sb-t-sm { font-size: calc(14px * var(--sb-text-scale)); line-height: 1.35; }
 .sb-t-lg { font-size: calc(18px * var(--sb-text-scale)); }
+
+/* Native-feeling text areas: no desktop resize grip */
+textarea.sb-input { resize: none; }

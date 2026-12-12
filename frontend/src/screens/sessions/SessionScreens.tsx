@@ -16,7 +16,7 @@ import {
   Video,
   WifiOff,
 } from 'lucide-react';
-import { reviewsApi, sessionsApi } from '../../api/endpoints';
+import { reviewsApi, sessionsApi, skillsApi } from '../../api/endpoints';
 import { ApiError, isSimulatedOffline, setSimulatedOffline } from '../../api/client';
 import { SessionsCardsSkeleton } from '../../components/PageSkeletons';
 import {
@@ -69,10 +69,12 @@ function slotsForAvailability(parts: string[]) {
 /** Every slot (used when rescheduling, where both people already agreed to meet). */
 const TIME_SLOTS = slotsForAvailability([]);
 
-function getUpcomingDays(count = 5, allowedWeekdays: string[] = []) {
+/** The next `count` days (from tomorrow, or from the day after `after`) on allowed weekdays. */
+function getUpcomingDays(count = 5, allowedWeekdays: string[] = [], after?: Date | string) {
   const days: { key: string; weekday: string; dayNum: string; monthShort: string; date: Date }[] = [];
   const allowed = allowedWeekdays.map((d) => d.slice(0, 3).toLowerCase());
-  const base = new Date();
+  const afterDate = after ? new Date(after) : null;
+  const base = afterDate && afterDate.getTime() > Date.now() ? afterDate : new Date();
   // Look up to 4 weeks ahead for days the mentor is actually available
   for (let i = 1; i <= 28 && days.length < count; i++) {
     const d = new Date(base);
@@ -256,10 +258,15 @@ export function RequestSessionScreen({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // The half of a swap where you teach back: agree on it later, or pick a time now
-  const returnDays = React.useMemo(() => getUpcomingDays(10), []);
+  // The half of a swap where you teach back: agree on it later, or pick a time now.
+  // It comes after the session where you learn, so its days start after the chosen one.
+  const learnDay = upcomingDays.find((d) => d.key === selectedDayKey)?.date;
+  const returnDays = React.useMemo(() => getUpcomingDays(10, [], learnDay), [learnDay]);
   const [pickReturn, setPickReturn] = useState(false);
   const [returnDayKey, setReturnDayKey] = useState(returnDays[2]?.key ?? returnDays[0]?.key ?? '');
+  useEffect(() => {
+    if (returnDays.length && !returnDays.some((d) => d.key === returnDayKey)) setReturnDayKey(returnDays[0].key);
+  }, [returnDays, returnDayKey]);
   const [returnTimeIdx, setReturnTimeIdx] = useState(0);
 
   const wantedSet = new Set((skill.mentorLearnSkills ?? []).map((w) => w.toLowerCase()));
@@ -1222,9 +1229,13 @@ export function SessionDetailScreen({
   const [busy, setBusy] = useState(false);
   const [showMilestone, setShowMilestone] = useState(false);
   const confirm = useConfirm();
-  const returnDays = React.useMemo(() => getUpcomingDays(10), []);
+  // The teach-back comes after the main session
+  const returnDays = React.useMemo(() => getUpcomingDays(10, [], session?.scheduledAt), [session?.scheduledAt]);
   const [returnSheet, setReturnSheet] = useState(false);
   const [returnDayKey, setReturnDayKey] = useState(returnDays[2]?.key ?? returnDays[0]?.key ?? '');
+  useEffect(() => {
+    if (returnDays.length && !returnDays.some((d) => d.key === returnDayKey)) setReturnDayKey(returnDays[0].key);
+  }, [returnDays, returnDayKey]);
   const [returnTimeIdx, setReturnTimeIdx] = useState(0);
 
   const loadDetail = useCallback(async () => {
@@ -1799,28 +1810,45 @@ export function RescheduleSessionScreen({
   onBack: () => void;
   onUpdated: (updated: SessionItem) => void;
 }) {
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
   const { showToast } = useToast();
-  const upcomingDays = React.useMemo(() => getUpcomingDays(5), []);
-  const [selectedDayKey, setSelectedDayKey] = useState(upcomingDays[1].key);
-  const [selectedTimeIdx, setSelectedTimeIdx] = useState(2);
+  // Offer only the mentor's available days and times, like booking does
+  const [availability, setAvailability] = useState<{ days: string[]; times: string[] } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    skillsApi
+      .getById(session.skillListingId)
+      .then((l) => alive && setAvailability({ days: l.availabilityDays ?? [], times: l.availabilityTime ?? [] }))
+      .catch(() => alive && setAvailability({ days: [], times: [] }));
+    return () => {
+      alive = false;
+    };
+  }, [session.skillListingId]);
+  const days = React.useMemo(() => getUpcomingDays(6, availability?.days ?? []), [availability]);
+  const slots = React.useMemo(() => slotsForAvailability(availability?.times ?? []), [availability]);
+  const [dayKey, setDayKey] = useState('');
+  const [timeIdx, setTimeIdx] = useState(0);
+  useEffect(() => {
+    if (days.length && !days.some((d) => d.key === dayKey)) setDayKey(days[0].key);
+  }, [days, dayKey]);
+  useEffect(() => {
+    if (timeIdx >= slots.length) setTimeIdx(0);
+  }, [slots, timeIdx]);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+  const hc = settings.highContrast;
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const dayObj = upcomingDays.find((d) => d.key === selectedDayKey) ?? upcomingDays[0];
-    const slotObj = TIME_SLOTS[selectedTimeIdx] ?? TIME_SLOTS[0];
-    const scheduled = new Date(dayObj.date);
-    scheduled.setHours(slotObj.hour, slotObj.minute, 0, 0);
-
+  const handleSave = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const iso = toIso(days, dayKey, slots, timeIdx);
+    if (!iso) return;
     setSaving(true);
     try {
       const updated = await sessionsApi.reschedule(session.id, {
-        scheduledAt: scheduled.toISOString(),
+        scheduledAt: iso,
         rescheduleNote: note.trim() || undefined,
       });
-      showToast('Session time updated', 'success');
+      showToast('New time sent', 'success');
       onUpdated(updated);
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Unable to reschedule session.', 'error');
@@ -1829,94 +1857,74 @@ export function RescheduleSessionScreen({
     }
   };
 
+  const sectionTitle = (text: string, id: string) => (
+    <h2 id={id} className="px-1 font-semibold" style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}>
+      {text}
+    </h2>
+  );
+
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
-      <TopBar title="Reschedule Session" onBack={onBack} />
-      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-5">
-        <form onSubmit={handleSave} className="sb-card p-5 flex flex-col gap-5">
-          <div>
-            <AppText variant="caption" muted>
-              Current time
-            </AppText>
-            <AppText variant="cardTitle">{formatSessionDate(session.scheduledAt)}</AppText>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <AppText variant="cardTitle" as="h2">
-              Pick a New Date
-            </AppText>
-            <div className="grid grid-cols-5 gap-2">
-              {upcomingDays.map((day) => {
-                const selected = selectedDayKey === day.key;
-                return (
-                  <button
-                    key={day.key}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setSelectedDayKey(day.key)}
-                    className="sb-pressable flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl cursor-pointer"
-                    style={{
-                      backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                      color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
-                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                    }}
-                  >
-                    <span className="sb-t-11 font-semibold uppercase opacity-80">{day.weekday}</span>
-                    <span className="font-editorial font-bold sb-t-lg leading-tight tabular-nums">{day.dayNum}</span>
-                    <span className="sb-t-10 font-medium opacity-75">{day.monthShort}</span>
-                  </button>
-                );
-              })}
+      <TopBar title="Reschedule" onBack={onBack} />
+      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-5 pb-40">
+        <form id="reschedule-form" onSubmit={handleSave} className="flex flex-col gap-5">
+          <section className="flex flex-col gap-2" aria-labelledby="resched-current">
+            {sectionTitle('Current time', 'resched-current')}
+            <div className="sb-card px-4 py-3">
+              <AppText variant="body">{formatSessionDate(session.scheduledAt)}</AppText>
+              <AppText variant="caption" muted>
+                {session.skillTitle}
+              </AppText>
             </div>
+          </section>
 
-            <AppText variant="cardTitle" as="h2" className="mt-1">
-              Pick a New Time
-            </AppText>
-            <div className="grid grid-cols-2 gap-2">
-              {TIME_SLOTS.map((slot, idx) => {
-                const selected = selectedTimeIdx === idx;
-                return (
-                  <button
-                    key={slot.label}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setSelectedTimeIdx(idx)}
-                    className="sb-pressable min-h-[48px] px-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 cursor-pointer"
-                    style={{
-                      backgroundColor: selected ? theme.brandPrimarySoft : theme.bgSurface,
-                      color: selected ? theme.brandPrimary : theme.inkPrimary,
-                      border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                      fontSize: `${scaled(13.5)}px`,
-                    }}
-                  >
-                    <Clock size={15} aria-hidden="true" />
-                    <span>{slot.label}</span>
-                  </button>
-                );
-              })}
+          <section className="flex flex-col gap-2" aria-labelledby="resched-new">
+            {sectionTitle('New time', 'resched-new')}
+            <div className="sb-card p-4 flex flex-col gap-3">
+              {availability === null ? (
+                <AppText variant="body" muted>
+                  Loading available times…
+                </AppText>
+              ) : (
+                <DayTimePicker days={days} slots={slots} dayKey={dayKey} onDay={setDayKey} timeIdx={timeIdx} onTime={setTimeIdx} />
+              )}
             </div>
-          </div>
+          </section>
 
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="reschedule-note" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-              Message to your partner (Optional)
-            </label>
-            <textarea
-              id="reschedule-note"
-              rows={3}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Let them know why this new slot works better…"
-              className="sb-input w-full px-4 py-3"
-              style={{ fontSize: `${scaled(14)}px` }}
-            />
-          </div>
-
-          <AppButton type="submit" fullWidth size="lg" disabled={saving}>
-            {saving ? 'Updating Time…' : 'Send New Time Proposal'}
-          </AppButton>
+          <section className="flex flex-col gap-2" aria-labelledby="resched-note-title">
+            {sectionTitle('Message (optional)', 'resched-note-title')}
+            <div className="sb-card overflow-hidden">
+              <label htmlFor="reschedule-note" className="sr-only">
+                Message to your partner
+              </label>
+              <textarea
+                id="reschedule-note"
+                rows={3}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Why this time works better"
+                className="w-full px-4 py-3 bg-transparent outline-none resize-none"
+                style={{ fontSize: `${scaled(16)}px`, color: theme.inkPrimary }}
+              />
+            </div>
+          </section>
         </form>
       </main>
+
+      {/* Docked in thumb reach, like booking */}
+      <div
+        className="fixed bottom-0 left-0 right-0 z-30 px-4 pointer-events-none"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
+      >
+        <div
+          className={`pointer-events-auto max-w-xl mx-auto rounded-[28px] p-2 ${hc ? '' : 'sb-liquid-glass'}`}
+          style={hc ? { backgroundColor: '#FFFFFF', border: '2px solid #000000' } : undefined}
+        >
+          <AppButton onClick={() => void handleSave()} fullWidth size="lg" disabled={saving || availability === null}>
+            {saving ? 'Sending…' : 'Send new time'}
+          </AppButton>
+        </div>
+      </div>
     </div>
   );
 }
