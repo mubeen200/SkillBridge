@@ -443,6 +443,16 @@ export function ChatThreadScreen({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  // The composer floats over the thread and grows with chips and text size; pad the thread by its real height
+  const composerRef = useRef<HTMLFormElement>(null);
+  const [composerHeight, setComposerHeight] = useState(144);
+  useEffect(() => {
+    const el = composerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([entry]) => setComposerHeight(Math.ceil(entry.target.getBoundingClientRect().height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const initialScrolledRef = useRef(false);
   const onReadMessagesRef = useRef(onReadMessages);
   onReadMessagesRef.current = onReadMessages;
@@ -562,7 +572,10 @@ export function ChatThreadScreen({
         </button>
       )}
 
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-4 pb-36 flex flex-col gap-3 overflow-y-auto">
+      <main
+        className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pt-4 flex flex-col gap-3 overflow-y-auto"
+        style={{ paddingBottom: composerHeight + 16 }}
+      >
         {loadError && <OfflineBanner message={loadError} onRetry={() => void loadThread()} />}
         {loading ? (
           <ChatMessagesSkeleton />
@@ -628,6 +641,7 @@ export function ChatThreadScreen({
       </main>
 
       <form
+        ref={composerRef}
         onSubmit={handleSend}
         className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 sm:px-6 flex flex-col gap-2"
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
@@ -640,14 +654,14 @@ export function ChatThreadScreen({
                 key={chip}
                 type="button"
                 onClick={() => setDraft(chip)}
-                className={`sb-pressable shrink-0 min-h-[38px] px-3.5 rounded-full font-medium whitespace-nowrap cursor-pointer ${
+                className={`sb-pressable max-w-full min-h-[38px] px-3.5 py-1.5 rounded-[19px] font-medium text-center leading-snug cursor-pointer ${
                   settings.highContrast ? '' : 'sb-glass-pill'
                 }`}
                 style={{
                   backgroundColor: settings.highContrast ? '#FFFFFF' : undefined,
                   color: theme.inkPrimary,
                   border: settings.highContrast ? '2px solid #000000' : undefined,
-                  fontSize: `${scaled(12)}px`,
+                  fontSize: `${Math.min(scaled(14), 18)}px`,
                 }}
               >
                 {chip}
