@@ -844,7 +844,7 @@ export function EditProfileScreen({
           {footnote(
             languages.length === 0
               ? 'Choose at least one language.'
-              : 'Learners can filter mentors by language.',
+              : 'Shown on your profile, so people who speak them can find you.',
           )}
         </section>
 
@@ -939,9 +939,12 @@ export function LearningPreferencesScreen({ onBack }: { onBack: () => void }) {
         <section className="sb-card p-5 flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <AppText variant="cardTitle" as="h2">
-              Languages you learn in
+              Preferred session language
             </AppText>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Preferred learning language">
+            <p style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
+              Skills taught in this language show first in Explore. The languages you speak are in Edit Profile.
+            </p>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Preferred session language">
               {APP_LANGUAGES.map((lang) => {
                 const selected = settings.appLanguage === lang;
                 return (

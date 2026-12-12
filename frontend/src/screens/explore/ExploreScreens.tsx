@@ -251,8 +251,13 @@ export function ExploreHomeScreen({
       match: computeSkillMatch(s, user, settings.defaultCommPrefs),
     }));
     if (!user) return withMatch;
-    return withMatch.sort((a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0));
-  }, [skills, user, settings.defaultCommPrefs]);
+    // Preferred session language (Learning Preferences) breaks ties in favour of listings taught in it
+    const pref = settings.appLanguage?.toLowerCase();
+    const langBonus = (s: SkillListing) => (pref && s.languages.some((l) => l.toLowerCase() === pref) ? 0.5 : 0);
+    return withMatch.sort(
+      (a, b) => (b.match?.score ?? 0) + langBonus(b.skill) - ((a.match?.score ?? 0) + langBonus(a.skill)),
+    );
+  }, [skills, user, settings.defaultCommPrefs, settings.appLanguage]);
 
   const featuredEntry = rankedSkills[0];
 
