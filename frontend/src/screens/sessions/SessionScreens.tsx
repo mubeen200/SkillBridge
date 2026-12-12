@@ -1861,9 +1861,9 @@ export function RescheduleSessionScreen({
                       border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
                     }}
                   >
-                    <span className="text-[11px] font-semibold uppercase opacity-80">{day.weekday}</span>
-                    <span className="font-editorial font-bold text-lg leading-tight tabular-nums">{day.dayNum}</span>
-                    <span className="text-[10px] font-medium opacity-75">{day.monthShort}</span>
+                    <span className="sb-t-11 font-semibold uppercase opacity-80">{day.weekday}</span>
+                    <span className="font-editorial font-bold sb-t-lg leading-tight tabular-nums">{day.dayNum}</span>
+                    <span className="sb-t-10 font-medium opacity-75">{day.monthShort}</span>
                   </button>
                 );
               })}

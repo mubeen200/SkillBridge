@@ -628,3 +628,11 @@ select:focus-visible,
   -webkit-appearance: none;
   appearance: none;
 }
+
+/* Text that follows the in-app text size (1.0/1.2/1.4x), for spots styled with classes
+   rather than scaled(). Numeric badges stay fixed, as on iOS. */
+.sb-t-10 { font-size: calc(10px * var(--sb-text-scale)); }
+.sb-t-11 { font-size: calc(11px * var(--sb-text-scale)); }
+.sb-t-xs { font-size: calc(12px * var(--sb-text-scale)); line-height: 1.35; }
+.sb-t-sm { font-size: calc(14px * var(--sb-text-scale)); line-height: 1.35; }
+.sb-t-lg { font-size: calc(18px * var(--sb-text-scale)); }

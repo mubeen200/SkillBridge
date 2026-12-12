@@ -475,7 +475,7 @@ export function ExploreHomeScreen({
               <>
                 <img
                   src={featuredEntry.skill.coverImage}
-                  alt={featuredEntry.skill.title}
+                  alt=""
                   referrerPolicy="no-referrer"
                   className="absolute inset-0 w-full h-full object-cover"
                 />
@@ -490,14 +490,14 @@ export function ExploreHomeScreen({
             )}
 
             <div
-              className="relative z-10 h-full min-h-[236px] p-5 flex flex-col justify-between gap-4"
+              className={`relative z-10 h-full p-5 flex flex-col justify-between gap-4 ${isHC ? "" : "min-h-[236px]"}`}
               style={{ color: isHC ? '#000000' : '#FFFFFF' }}
             >
               {/* Top Row: what kind of match this is, and why (no invented percentages) */}
               <div className="flex flex-wrap items-center gap-2">
                 {featuredEntry.match?.isMutualSwap ? (
                   <span
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-tight"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full sb-t-xs font-bold tracking-tight"
                     style={{ backgroundColor: isHC ? '#000000' : '#C8402F', color: '#FFFFFF' }}
                   >
                     <ArrowLeftRight size={12} aria-hidden="true" />
@@ -505,7 +505,7 @@ export function ExploreHomeScreen({
                   </span>
                 ) : (
                   <span
-                    className={`px-3 py-1 rounded-full text-xs font-bold tracking-tight ${isHC ? '' : 'sb-glass-photo-dark'}`}
+                    className={`px-3 py-1 rounded-full sb-t-xs font-bold tracking-tight ${isHC ? '' : 'sb-glass-photo-dark'}`}
                     style={{
                       backgroundColor: isHC ? '#000000' : undefined,
                       color: '#FFFFFF',
@@ -516,7 +516,7 @@ export function ExploreHomeScreen({
                 )}
                 {featuredEntry.match?.hint && (
                   <span
-                    className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+                    className={`px-2.5 py-1 rounded-full sb-t-xs font-semibold ${
                       isHC ? '' : 'sb-glass-photo-dark'
                     }`}
                     style={{
@@ -544,10 +544,10 @@ export function ExploreHomeScreen({
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Avatar src={featuredEntry.skill.mentorAvatar} name={featuredEntry.skill.mentorName} size={32} />
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold truncate leading-tight">
+                      <div className="sb-t-sm font-semibold truncate leading-tight">
                         {featuredEntry.skill.mentorName}
                       </div>
-                      <div className="text-xs opacity-80">
+                      <div className="sb-t-xs opacity-80">
                         {featuredEntry.skill.durationMins} min · {formatModeLabel(featuredEntry.skill.mode)} · {featuredEntry.skill.languages.slice(0, 2).join(', ')}
                       </div>
                     </div>
@@ -2332,7 +2332,7 @@ export function CommunityRequestsScreen({
                     </div>
                     {(req.requesterId === user?.id || req.status !== 'OPEN') && (
                       <span
-                        className="px-2.5 py-1 rounded-full text-xs font-semibold shrink-0"
+                        className="px-2.5 py-1 rounded-full sb-t-xs font-semibold shrink-0"
                         style={{
                           backgroundColor: req.status === 'MATCHED' ? theme.statusSuccessBg : theme.bgSubtle,
                           color: req.status === 'MATCHED' ? theme.statusSuccess : theme.inkSecondary,

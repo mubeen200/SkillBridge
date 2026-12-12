@@ -256,14 +256,14 @@ export function WelcomeShowcaseScreen({
                       />
                       <div className="absolute bottom-3.5 left-3.5 right-3.5 flex flex-col gap-1.5 text-white">
                         <span
-                          className={`self-start inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${isSwap ? '' : 'sb-photo-chip'}`}
+                          className={`self-start inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full sb-t-xs font-semibold ${isSwap ? '' : 'sb-photo-chip'}`}
                           style={isSwap ? { backgroundColor: '#C8402F', color: '#FFFFFF' } : undefined}
                         >
                           <Icon size={12} aria-hidden="true" />
                           {s.badge}
                         </span>
-                        <div className="font-semibold text-lg leading-tight">{s.previewTitle}</div>
-                        <div className="text-xs opacity-90">{s.previewMeta}</div>
+                        <div className="font-semibold sb-t-lg leading-tight">{s.previewTitle}</div>
+                        <div className="sb-t-xs opacity-90">{s.previewMeta}</div>
                       </div>
                     </div>
                   )}
