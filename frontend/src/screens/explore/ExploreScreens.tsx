@@ -22,6 +22,7 @@ import {
   Languages,
   MapPin,
   MessageSquare,
+  MoreHorizontal,
   Music,
   Palette,
   Scissors,
@@ -2312,39 +2313,62 @@ export function CommunityRequestsScreen({
             }}
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {requests.map((req) => (
+          (() => {
+            const mine = requests.filter((r) => r.requesterId === user?.id);
+            const others = requests.filter((r) => r.requesterId !== user?.id);
+            const card = (req: CommunityRequest, isMine: boolean) => (
               <article key={req.id} className="sb-card p-5 flex flex-col justify-between gap-4">
                 <div className="flex flex-col gap-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Avatar src={req.requesterAvatar} name={req.requesterName} size={40} />
+                  {isMine ? (
+                    // Your own post: no need to show your name; manage it from the ⋯ button
+                    <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="font-semibold truncate" style={{ fontSize: `${scaled(14)}px` }}>
-                          {req.requesterName}
-                        </div>
+                        <AppText variant="sectionHeader" as="h3">
+                          {req.wantedSkill}
+                        </AppText>
                         <AppText variant="caption" muted>
-                          {formatRelativeTime(req.createdAt)} · {formatModeLabel(req.mode)}
+                          Posted {formatRelativeTime(req.createdAt)} · {formatModeLabel(req.mode)}
+                          {req.status !== 'OPEN' ? ` · ${req.status === 'MATCHED' ? 'Matched' : 'Closed'}` : ''}
                         </AppText>
                       </div>
+                      {req.status === 'OPEN' && (
+                        <NavIconButton onClick={() => void handleCloseRequest(req)} ariaLabel={`Options for your ${req.wantedSkill} post`}>
+                          <MoreHorizontal size={22} aria-hidden="true" />
+                        </NavIconButton>
+                      )}
                     </div>
-                    {(req.requesterId === user?.id || req.status !== 'OPEN') && (
-                      <span
-                        className="px-2.5 py-1 rounded-full sb-t-xs font-semibold shrink-0"
-                        style={{
-                          backgroundColor: req.status === 'MATCHED' ? theme.statusSuccessBg : theme.bgSubtle,
-                          color: req.status === 'MATCHED' ? theme.statusSuccess : theme.inkSecondary,
-                          border: theme.borderWidth > 1 ? `2px solid ${theme.borderHairline}` : 'none',
-                        }}
-                      >
-                        {req.status === 'MATCHED' ? 'Matched' : req.status === 'CLOSED' ? 'Closed' : 'Yours'}
-                      </span>
-                    )}
-                  </div>
-
-                  <AppText variant="sectionHeader" as="h3">
-                    {req.wantedSkill}
-                  </AppText>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Avatar src={req.requesterAvatar} name={req.requesterName} size={40} />
+                          <div className="min-w-0">
+                            <div className="font-semibold truncate" style={{ fontSize: `${scaled(14)}px` }}>
+                              {req.requesterName}
+                            </div>
+                            <AppText variant="caption" muted>
+                              {formatRelativeTime(req.createdAt)} · {formatModeLabel(req.mode)}
+                            </AppText>
+                          </div>
+                        </div>
+                        {req.status !== 'OPEN' && (
+                          <span
+                            className="px-2.5 py-1 rounded-full sb-t-xs font-semibold shrink-0"
+                            style={{
+                              backgroundColor: req.status === 'MATCHED' ? theme.statusSuccessBg : theme.bgSubtle,
+                              color: req.status === 'MATCHED' ? theme.statusSuccess : theme.inkSecondary,
+                              border: theme.borderWidth > 1 ? `2px solid ${theme.borderHairline}` : 'none',
+                            }}
+                          >
+                            {req.status === 'MATCHED' ? 'Matched' : 'Closed'}
+                          </span>
+                        )}
+                      </div>
+                      <AppText variant="sectionHeader" as="h3">
+                        {req.wantedSkill}
+                      </AppText>
+                    </>
+                  )}
 
                   {req.offeredSwapSkill && (
                     <AppText variant="caption" muted>
@@ -2355,19 +2379,30 @@ export function CommunityRequestsScreen({
                   {req.notes && <AppText variant="body" muted>{req.notes}</AppText>}
                 </div>
 
-                {req.status === 'OPEN' && req.requesterId !== user?.id && (
+                {req.status === 'OPEN' && !isMine && (
                   <AppButton variant="secondary" fullWidth onClick={() => handleOfferToTeach(req)}>
                     I can teach this
                   </AppButton>
                 )}
-                {req.status === 'OPEN' && req.requesterId === user?.id && (
-                  <AppButton variant="secondary" fullWidth onClick={() => void handleCloseRequest(req)}>
-                    Close request
-                  </AppButton>
-                )}
               </article>
-            ))}
-          </div>
+            );
+            return (
+              <div className="flex flex-col gap-5">
+                {mine.length > 0 && (
+                  <section className="flex flex-col gap-2" aria-labelledby="wanted-mine">
+                    <ListSectionHeader id="wanted-mine">Yours</ListSectionHeader>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{mine.map((r) => card(r, true))}</div>
+                  </section>
+                )}
+                {others.length > 0 && (
+                  <section className="flex flex-col gap-2" aria-labelledby="wanted-others">
+                    {mine.length > 0 && <ListSectionHeader id="wanted-others">From neighbours</ListSectionHeader>}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{others.map((r) => card(r, false))}</div>
+                  </section>
+                )}
+              </div>
+            );
+          })()
         )}
       </main>
     </div>

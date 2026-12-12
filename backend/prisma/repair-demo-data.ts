@@ -93,6 +93,17 @@ async function main() {
     data: { body: 'Beginner Python for Everyday Automation ↔ Acoustic Guitar Basics' },
   });
   if (notif.count) console.log(`swap notification renamed (${notif.count})`);
+
+  // Round 4 F41: keyboard-test messages typed into the demo account's Amina thread.
+  // Exact bodies only, sent by the demo user to Amina, so real messages are never touched.
+  const demo = await prisma.user.findUnique({ where: { email: 'mubeen@skillbridge.app' }, select: { id: true } });
+  const amina = await prisma.user.findFirst({ where: { fullName: 'Amina Tariq' }, select: { id: true } });
+  if (demo && amina) {
+    const junk = await prisma.message.deleteMany({
+      where: { senderId: demo.id, receiverId: amina.id, body: { in: ['srgsrs', 'heloo', '1'] } },
+    });
+    if (junk.count) console.log(`test messages removed from the Amina thread: ${junk.count}`);
+  }
 }
 
 main()

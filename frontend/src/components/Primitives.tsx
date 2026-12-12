@@ -860,13 +860,17 @@ export function DraggableSegmentedControl<T extends string>({
   value,
   onChange,
   ariaLabel,
+  variant = 'tabs',
 }: {
   options: readonly SegmentedOption<T>[];
   value: T;
   onChange: (next: T) => void;
   ariaLabel: string;
+  /** 'tabs' switches views (tablist); 'choice' is a form answer (radiogroup), so screen readers say what it is. */
+  variant?: 'tabs' | 'choice';
 }) {
   const { theme, settings, scaled } = useAccessibility();
+  const isChoice = variant === 'choice';
   const activeIndex = Math.max(
     0,
     options.findIndex((o) => o.id === value),
@@ -880,7 +884,11 @@ export function DraggableSegmentedControl<T extends string>({
   };
 
   return (
-    <div className="sb-glass-segment-track relative p-[2px] rounded-[10px] select-none" role="tablist" aria-label={ariaLabel}>
+    <div
+      className="sb-glass-segment-track relative p-[2px] rounded-[10px] select-none"
+      role={isChoice ? 'radiogroup' : 'tablist'}
+      aria-label={ariaLabel}
+    >
       <div
         className="relative grid items-center"
         style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
@@ -903,8 +911,9 @@ export function DraggableSegmentedControl<T extends string>({
             <button
               key={opt.id}
               type="button"
-              role="tab"
-              aria-selected={selected}
+              role={isChoice ? 'radio' : 'tab'}
+              aria-selected={isChoice ? undefined : selected}
+              aria-checked={isChoice ? selected : undefined}
               aria-label={showBadge && opt.badgeLabel ? `${opt.label}, ${opt.badgeLabel}` : undefined}
               onClick={() => select(opt.id)}
               onKeyDown={(e) => {

@@ -596,16 +596,31 @@ function RequestSessionRoute() {
   );
 }
 
+/**
+ * "Request sent" and "Leave a review" are written for the learner. Anyone else (e.g. the mentor
+ * on a shared link), or a review that is not possible, lands on Session Details instead.
+ */
+function useLearnerOnlyRoute(session: SessionItem | null | undefined, allowed: (s: SessionItem) => boolean = () => true) {
+  const { user } = useAuth();
+  const { nav } = useActions();
+  const misfit = Boolean(session && user && (session.learnerId !== user.id || !allowed(session)));
+  useEffect(() => {
+    if (misfit && session) nav.replace(`/session/${session.id}`);
+  }, [misfit, session, nav]);
+  return misfit;
+}
+
 function RequestSentRoute() {
   const { sessionId = '' } = useParams();
   const { nav, openChat } = useActions();
   const { data: session, error } = useHandedOffEntity<SessionItem>(`session:${sessionId}`, () =>
     sessionsApi.getById(sessionId),
   );
+  const misfit = useLearnerOnlyRoute(session);
   if (error) return <Page><LoadError message={error} /></Page>;
   return (
     <Page skeleton="form">
-      {session ? (
+      {session && !misfit ? (
         <RequestSentConfirmationScreen
           session={session}
           onMessageMentor={() => openChat(session.mentorId)}
@@ -644,10 +659,11 @@ function ReviewRoute() {
   const { data: session, error } = useHandedOffEntity<SessionItem>(`session:${sessionId}`, () =>
     sessionsApi.getById(sessionId),
   );
+  const misfit = useLearnerOnlyRoute(session, (s) => s.status === 'COMPLETED' && !s.hasReview);
   if (error) return <Page><LoadError message={error} /></Page>;
   return (
     <Page skeleton="form">
-      {session ? (
+      {session && !misfit ? (
         <LeaveReviewScreen
           session={session}
           onBack={() => nav.back()}

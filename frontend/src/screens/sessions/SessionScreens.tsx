@@ -345,6 +345,7 @@ export function RequestSessionScreen({
             {sectionTitle('How do you want to learn?', 'exchange-title')}
             <DraggableSegmentedControl
               ariaLabel="Exchange type"
+              variant="choice"
               value={isSwap ? 'swap' : 'book'}
               onChange={(v) => setIsSwap(v === 'swap')}
               options={[
@@ -424,6 +425,7 @@ export function RequestSessionScreen({
                 </span>
                 <DraggableSegmentedControl
                   ariaLabel={`When you'll teach ${mentorFirst}`}
+                  variant="choice"
                   value={pickReturn ? 'pick' : 'later'}
                   onChange={(v) => setPickReturn(v === 'pick')}
                   options={[
@@ -474,6 +476,7 @@ export function RequestSessionScreen({
                 {sectionTitle('Format', 'format-title')}
                 <DraggableSegmentedControl
                   ariaLabel="Session format"
+                  variant="choice"
                   value={mode}
                   onChange={setMode}
                   options={supportedModes.map((m) => ({ id: m, label: formatModeLabel(m) }))}
@@ -494,6 +497,12 @@ export function RequestSessionScreen({
             />
           </section>
 
+          {scaled(16) >= 19 && (
+            <p className="px-1" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+              {mentorFirst} confirms before anything is scheduled.
+            </p>
+          )}
+
           {/* Docked in thumb reach, like Skill Detail; errors show right above the button */}
           <div
             className="fixed bottom-0 left-0 right-0 z-30 px-4 pointer-events-none"
@@ -511,9 +520,12 @@ export function RequestSessionScreen({
               <AppButton type="submit" fullWidth size="lg" disabled={submitting || (!isSwap && !canBook)}>
                 {submitting ? 'Sending…' : isSwap ? 'Send swap proposal' : 'Send booking request'}
               </AppButton>
-              <p className="text-center pb-1" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
-                {mentorFirst} confirms before anything is scheduled.
-              </p>
+              {/* At large text sizes the dock keeps only the button, so the form stays visible */}
+              {scaled(16) < 19 && (
+                <p className="text-center pb-1" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                  {mentorFirst} confirms before anything is scheduled.
+                </p>
+              )}
             </div>
           </div>
         </form>
@@ -1306,8 +1318,9 @@ export function SessionDetailScreen({
   const statusText = sessionStatusText(session, user?.id);
   const groupStyle: React.CSSProperties = { backgroundColor: theme.bgSurface, border: hc ? '2px solid #000000' : 'none' };
   const separator = `${hc ? 2 : 0.5}px solid ${hc ? '#000000' : theme.borderHairline}`;
+  // In a swap, the "Your swap" group carries both halves with their times, so no separate When row
   const detailRows = [
-    { label: 'When', value: formatSessionDate(session.scheduledAt) },
+    ...(session.isSwap && session.offeredSwapTitle ? [] : [{ label: 'When', value: formatSessionDate(session.scheduledAt) }]),
     { label: 'Format', value: `${formatModeLabel(session.mode)} · ${session.durationMins} min` },
     { label: 'Accessibility and communication', value: session.accessibilitySummary },
     ...(session.note ? [{ label: isMentor ? `Note from ${otherFirst}` : 'Your note', value: session.note }] : []),
@@ -1442,9 +1455,6 @@ export function SessionDetailScreen({
                 </li>
               ))}
             </ul>
-            <p className="px-1" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
-              Swaps are free: you each teach one session. No credits move.
-            </p>
           </section>
         )}
 
