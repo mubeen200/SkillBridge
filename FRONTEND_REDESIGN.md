@@ -258,3 +258,30 @@ Owner decisions (2026-12-12): fix **everything** in order: correctness and trust
 - **All 41 round-4 findings done** (P3s in `1a7ec2c`, `6f4c02a`, `718fb9c`). Board is **Wanted**, Sessions segments are Requests / **Active** / Past, Profile has three groups, swap hints read "Wants your X · teaches your Y goal".
 - **Before testing:** restart the backend (`dist/` is already built) so `/sessions/:id/return/missed` and `heldCredits` are live. Optionally run `cd backend; npm run prisma:repair` to remove the test messages (srgsrs, heloo, 1) from the demo Amina thread.
 - **Next:** `/impeccable polish`, then a fresh `/impeccable critique frontend/src` (trend 17, 27, 27, 25).
+
+## 10. Round 5: re-critique on 2026-12-12 (28/40, 28 findings)
+
+Backend restarted on the new build, `prisma:repair` run (3 test messages removed), polish pass `8288d2f`. A dual-agent critique scored **28/40 (Good)**; the trend is 17, 27, 27, 25, 28. There are 0 P0, 1 P1, 9 P2 and 18 P3 findings. The full table is in `.impeccable/critique/2026-12-12T12-03-17Z__frontend-src.md`.
+
+- **P1 F1:** the Report form preselects Harassment, and "Also block" defaults to on (`ProfileScreens.tsx` `alsoBlock` useState(true)).
+- **P2:**
+  - F2: chat "…" should open an action sheet, not the report form.
+  - F3, F4: one credit sentence ("Booking holds 1 credit; it moves when the session is done"), and say "4 credits available", not "4 free".
+  - F5: the Messages "Your sessions" title and body describe different halves of the swap.
+  - F6: "teaches your X goal" reads awkwardly.
+  - F7: hide the Explore Circles row while there are no circles.
+  - F12: High Contrast removes all photos.
+  - D1: tab badge `#E5484D` at `RootNavigator.tsx:791` and `Primitives.tsx:502` should be `#C8402F`.
+  - D2: Edit Profile Done looks disabled but isn't (no `disabled`).
+- **P3:**
+  - F8: UK/US spelling. F9: casing.
+  - F10: two hero chips say the same thing. F11: Activity has no New group.
+  - F13: the dark-mode selected segment is barely visible.
+  - F14: 7 vs 6 counts. F15: the "Online or in person" filter.
+  - F16: the Offer step indicator sits under the button.
+  - F17 swipe actions, F18 sort, F19 batch wrap-up.
+  - F20: the reviewed /review route redirects silently.
+  - F21: chat suggestions aren't state-aware.
+  - F22: the dock covers the note at 1.4×.
+  - F23: the High Contrast logo. F24: the hero title at 1.4×.
+  - D3: placeholders at 3.3:1. D4: an unbalanced heading and a straggler word.
