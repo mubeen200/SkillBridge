@@ -285,3 +285,5 @@ Backend restarted on the new build, `prisma:repair` run (3 test messages removed
   - F22: the dock covers the note at 1.4×.
   - F23: the High Contrast logo. F24: the hero title at 1.4×.
   - D3: placeholders at 3.3:1. D4: an unbalanced heading and a straggler word.
+
+Owner decisions (2026-12-12, round 6): fix **everything** in order: trust and safety first (F1, F2, F3, F4, D1, D2), then High Contrast and large text, then Explore and efficiency, then the remaining P3s. Use **British English** everywhere (F8), including seeded listing copy via `prisma:repair` and `seed.ts`.
