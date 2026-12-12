@@ -357,7 +357,7 @@ export function RequestSessionScreen({
               {isSwap
                 ? `You'll teach ${mentorFirst} one session in return.`
                 : canBook
-                  ? `Holds 1 Skill Credit now; it moves once the session is completed. You have ${freeCredits} free.`
+                  ? `Booking holds 1 Skill Credit; it moves when the session is done. You have ${freeCredits} ${freeCredits === 1 ? "credit" : "credits"} available.`
                   : heldCredits > 0
                     ? `Your ${heldCredits === 1 ? 'credit is' : `${heldCredits} credits are`} held for sessions you booked. Swap instead, or teach a session to earn one.`
                     : 'You have no Skill Credits yet. Swap instead, or teach a session to earn one.'}

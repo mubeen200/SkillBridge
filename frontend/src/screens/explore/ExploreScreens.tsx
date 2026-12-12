@@ -1625,8 +1625,8 @@ export function SkillDetailScreen({
 
                 <p style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
                   {match?.isMutualSwap
-                    ? 'Swaps are free: you each teach one session. Booking instead uses 1 Skill Credit once the session is completed.'
-                    : `Teach one of these to swap for free, or book and use 1 Skill Credit once the session is completed.`}
+                    ? 'Swaps are free: you each teach one session. Booking holds 1 Skill Credit; it moves when the session is done.'
+                    : `Teach one of these to swap for free, or book: that holds 1 Skill Credit, which moves when the session is done.`}
                 </p>
               </section>
             )}

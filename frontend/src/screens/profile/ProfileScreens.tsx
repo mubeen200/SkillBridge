@@ -749,11 +749,9 @@ export function EditProfileScreen({
         title="Edit Profile"
         leftAction={<NavTextButton onClick={() => void handleCancel()}>Cancel</NavTextButton>}
         rightAction={
-          <span style={{ opacity: canSave ? 1 : 0.4 }}>
-            <NavTextButton onClick={() => void handleDone()} emphasized ariaLabel={saving ? 'Saving' : 'Done'}>
-              {saving ? 'Saving…' : 'Done'}
-            </NavTextButton>
-          </span>
+          <NavTextButton onClick={() => void handleDone()} emphasized disabled={!canSave} ariaLabel={saving ? "Saving" : "Done"}>
+            {saving ? 'Saving…' : 'Done'}
+          </NavTextButton>
         }
       />
       <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-7">
@@ -1244,9 +1242,9 @@ export function SafetyCenterScreen({
   const { theme, scaled } = useAccessibility();
   const { showToast } = useToast();
   const [blocks, setBlocks] = useState<BlockedUser[]>([]);
-  const [reason, setReason] = useState(REPORT_REASONS[0]);
+  const [reason, setReason] = useState<string>(''); // nothing is chosen for the reporter
   const [details, setDetails] = useState('');
-  const [alsoBlock, setAlsoBlock] = useState(true);
+  const [alsoBlock, setAlsoBlock] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -1265,7 +1263,7 @@ export function SafetyCenterScreen({
 
   const handleSubmitReport = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!targetUserId) return;
+    if (!targetUserId || !reason) return;
     setSubmitting(true);
     try {
       await safetyApi.report({
@@ -1371,8 +1369,8 @@ export function SafetyCenterScreen({
                   />
                 </div>
 
-                <AppButton type="submit" variant="danger" fullWidth disabled={submitting}>
-                  {submitting ? 'Submitting Report…' : 'Submit Private Report'}
+                <AppButton type="submit" variant="danger" fullWidth disabled={submitting || !reason}>
+                  {submitting ? 'Sending…' : reason ? 'Send private report' : 'Choose a reason'}
                 </AppButton>
               </>
             )}

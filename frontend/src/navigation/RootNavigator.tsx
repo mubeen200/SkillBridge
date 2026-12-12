@@ -788,7 +788,7 @@ function TabsShell() {
                   <span
                     className="absolute -top-1 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[11px] font-bold tabular-nums"
                     style={{
-                      backgroundColor: settings.highContrast ? '#000000' : '#E5484D',
+                      backgroundColor: settings.highContrast ? '#000000' : '#C8402F',
                       color: '#FFFFFF',
                     }}
                   >

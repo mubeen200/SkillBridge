@@ -11,7 +11,7 @@ const STEPS = [
   {
     icon: Coins,
     title: 'Or book with a credit',
-    body: 'Booking costs 1 Skill Credit, taken only after the session happens. You earn 1 credit each time you teach.',
+    body: 'Booking holds 1 Skill Credit; it moves when the session is done. A decline or cancel releases it. You earn 1 credit each time you teach.',
   },
   {
     icon: CalendarCheck,
