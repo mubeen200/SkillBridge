@@ -2386,6 +2386,51 @@ const OUTCOME_EXAMPLES: Record<string, string[]> = {
   default: ['Finish one small piece on their own', 'Use one new technique', 'Know what to practise next'],
 };
 
+/** One choice-chip style for every pick on a form: solid teal with a check when selected. */
+function ChoiceChips<T extends string | number>({
+  label,
+  options,
+  selected,
+  onToggle,
+  multiple = false,
+}: {
+  label: string;
+  options: { value: T; label: string; icon?: React.ComponentType<{ size?: number }> }[];
+  selected: T[];
+  onToggle: (value: T) => void;
+  multiple?: boolean;
+}) {
+  const { theme, scaled, settings } = useAccessibility();
+  const hc = settings.highContrast;
+  return (
+    <div className="flex flex-wrap gap-2" role={multiple ? 'group' : 'radiogroup'} aria-label={label}>
+      {options.map((o) => {
+        const on = selected.includes(o.value);
+        const Icon = o.icon;
+        return (
+          <button
+            key={String(o.value)}
+            type="button"
+            role={multiple ? 'checkbox' : 'radio'}
+            aria-checked={on}
+            onClick={() => onToggle(o.value)}
+            className="sb-pressable min-h-[44px] px-3.5 rounded-full font-medium inline-flex items-center gap-1.5 cursor-pointer"
+            style={{
+              backgroundColor: on ? (hc ? '#000000' : theme.brandPrimary) : theme.bgSurface,
+              color: on ? '#FFFFFF' : theme.inkPrimary,
+              border: `${theme.borderWidth}px solid ${on ? (hc ? '#000000' : theme.brandPrimary) : theme.borderHairline}`,
+              fontSize: `${scaled(14)}px`,
+            }}
+          >
+            {on ? <Check size={15} aria-hidden="true" /> : Icon ? <Icon size={15} /> : null}
+            <span>{o.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function OfferSkillScreen({
   onBack,
   onCreated,
@@ -2393,7 +2438,9 @@ export function OfferSkillScreen({
   onBack: () => void;
   onCreated: (created: SkillListing) => void;
 }) {
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
+  const { user } = useAuth();
+  const hc = settings.highContrast;
   const [step, setStep] = useState<1 | 2>(1);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('');
@@ -2402,21 +2449,21 @@ export function OfferSkillScreen({
   const [outcomes, setOutcomes] = useState<string[]>(['', '', '']);
   const [mode, setMode] = useState<SessionMode>('ONLINE');
   const [durationMins, setDurationMins] = useState(45);
-  const [languages, setLanguages] = useState<string[]>(['English']);
-  const [accessibilityTags, setAccessibilityTags] = useState<string[]>(['Captioned Video', 'Flexible Pacing']);
-  const [availabilityDays, setAvailabilityDays] = useState<string[]>(['Tue', 'Thu', 'Sat']);
-  const [availabilityTime, setAvailabilityTime] = useState<string[]>(['Evening']);
+  // Start from what is true about you; nothing is claimed on your behalf
+  const [languages, setLanguages] = useState<string[]>(user?.languages?.length ? user.languages : ['English']);
+  const [accessibilityTags, setAccessibilityTags] = useState<string[]>([]);
+  const [availabilityDays, setAvailabilityDays] = useState<string[]>([]);
+  const [availabilityTime, setAvailabilityTime] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const toggle = (list: string[], value: string, setter: (v: string[]) => void) => {
-    setter(list.includes(value) ? list.filter((i) => i !== value) : [...list, value]);
-  };
+  const toggleIn = <V,>(setter: React.Dispatch<React.SetStateAction<V[]>>) => (value: V) =>
+    setter((list) => (list.includes(value) ? list.filter((i) => i !== value) : [...list, value]));
 
   const handleNext = () => {
     setError(null);
     if (!title.trim() || !description.trim()) {
-      setError('Add a skill title and a short description.');
+      setError('Add a title and a short description.');
       return;
     }
     if (!category) {
@@ -2424,11 +2471,19 @@ export function OfferSkillScreen({
       return;
     }
     setStep(2);
+    window.scrollTo({ top: 0 });
   };
 
-  const handlePublish = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handlePublish = async () => {
     setError(null);
+    if (languages.length === 0) {
+      setError('Choose at least one language you teach in.');
+      return;
+    }
+    if (availabilityDays.length === 0 || availabilityTime.length === 0) {
+      setError('Choose the days and times you are usually free.');
+      return;
+    }
     setSubmitting(true);
     try {
       const created = await skillsApi.create({
@@ -2438,11 +2493,11 @@ export function OfferSkillScreen({
         description: description.trim(),
         mode,
         durationMins,
-        languages: languages.length ? languages : ['English'],
+        languages,
         accessibilityTags,
         outcomes: outcomes.map((o) => o.trim()).filter(Boolean),
-        availabilityDays: availabilityDays.length ? availabilityDays : ['Sat'],
-        availabilityTime: availabilityTime.length ? availabilityTime : ['Evening'],
+        availabilityDays,
+        availabilityTime,
       });
       onCreated(created);
     } catch (err) {
@@ -2452,131 +2507,78 @@ export function OfferSkillScreen({
     }
   };
 
+  const fieldLabel = (text: string, htmlFor?: string, optional = false) => (
+    <label htmlFor={htmlFor} className="font-semibold" style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>
+      {text}
+      {optional && <span style={{ color: theme.inkSecondary, fontWeight: 400 }}> (optional)</span>}
+    </label>
+  );
+  const textInput = 'w-full px-4 py-3 rounded-xl outline-none resize-none';
+  const inputStyle: React.CSSProperties = {
+    fontSize: `${scaled(16)}px`,
+    color: theme.inkPrimary,
+    backgroundColor: 'var(--sb-control-fill)',
+    border: hc ? '2px solid #000000' : 'none',
+  };
+
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
-      <TopBar
-        title="Offer a Skill"
-        onBack={step === 2 ? () => setStep(1) : onBack}
-      />
-      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
-        <div className="flex flex-col gap-1.5">
-          <span style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
-            Step {step} of 2 · {step === 1 ? 'What you teach' : 'When and how'}
-          </span>
-          <div
-            className="w-full h-1.5 rounded-full overflow-hidden"
-            style={{ backgroundColor: theme.borderHairline }}
-            role="progressbar"
-            aria-valuemin={1}
-            aria-valuemax={2}
-            aria-valuenow={step}
-            aria-label="Offer a skill progress"
-          >
-            <div
-              className="h-full transition-all"
-              style={{ width: step === 1 ? '50%' : '100%', backgroundColor: theme.brandPrimary }}
-            />
-          </div>
-        </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="px-4 py-3 rounded-lg"
-            style={{
-              backgroundColor: theme.statusDangerBg,
-              color: theme.statusDanger,
-              border: `${theme.borderWidth}px solid ${theme.statusDanger}`,
-              fontSize: `${scaled(13)}px`,
-            }}
-          >
-            {error}
-          </div>
-        )}
-
+      <TopBar title="Offer a Skill" onBack={step === 2 ? () => setStep(1) : onBack} />
+      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-5 pb-44 flex flex-col gap-5">
         {step === 1 ? (
           <form
+            id="offer-step-1"
             onSubmit={(e) => {
               e.preventDefault();
               handleNext();
             }}
-            className="sb-card p-5 flex flex-col gap-4"
+            className="flex flex-col gap-5"
           >
-            <AppText variant="sectionHeader" as="h2">
-              Basic details
-            </AppText>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="offer-title" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                Title
-              </label>
+            <section className="sb-card p-4 flex flex-col gap-2">
+              {fieldLabel('Title', 'offer-title')}
               <input
                 id="offer-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Accessible Web Forms Workshop"
-                className="sb-input w-full px-4"
-                style={{ fontSize: `${scaled(15)}px` }}
+                placeholder="e.g. Watercolour for beginners"
+                className={`${textInput} min-h-[48px] py-0`}
+                style={inputStyle}
               />
-            </div>
+            </section>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="offer-cat" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                  Category
-                </label>
-                <select
-                  id="offer-cat"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="sb-input w-full px-3"
-                  style={{ fontSize: `${scaled(14)}px` }}
-                >
-                  <option value="">Choose a category</option>
-                  {CATEGORIES.filter((c) => c !== 'All').map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="offer-level" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                  Level
-                </label>
-                <select
-                  id="offer-level"
-                  value={level}
-                  onChange={(e) => setLevel(e.target.value as SkillLevel)}
-                  className="sb-input w-full px-3"
-                  style={{ fontSize: `${scaled(14)}px` }}
-                >
-                  <option value="BEGINNER">Beginner</option>
-                  <option value="INTERMEDIATE">Intermediate</option>
-                  <option value="ADVANCED">Advanced</option>
-                  <option value="ALL_LEVELS">All Levels</option>
-                </select>
-              </div>
-            </div>
+            <section className="sb-card p-4 flex flex-col gap-3">
+              {fieldLabel('Category')}
+              <ChoiceChips
+                label="Category"
+                options={CATEGORIES.filter((c) => c !== 'All').map((c) => ({ value: c, label: c, icon: CATEGORY_ICONS[c] }))}
+                selected={category ? [category] : []}
+                onToggle={setCategory}
+              />
+              <div className="pt-1">{fieldLabel('Level')}</div>
+              <ChoiceChips
+                label="Level"
+                options={(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'ALL_LEVELS'] as SkillLevel[]).map((l) => ({ value: l, label: formatLevelLabel(l) }))}
+                selected={[level]}
+                onToggle={setLevel}
+              />
+            </section>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="offer-desc" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                About this session
-              </label>
+            <section className="sb-card p-4 flex flex-col gap-2">
+              {fieldLabel('About this session', 'offer-desc')}
               <textarea
                 id="offer-desc"
                 rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe your teaching style and what a learner will practice during the session…"
-                className="sb-input w-full px-4 py-3"
-                style={{ fontSize: `${scaled(14)}px` }}
+                placeholder="How you teach, and what a learner will practise"
+                className={textInput}
+                style={inputStyle}
               />
-            </div>
+            </section>
 
-            <fieldset className="flex flex-col gap-2">
-              <legend className="font-semibold mb-1.5" style={{ fontSize: `${scaled(14)}px` }}>
-                Learners will be able to… <span style={{ color: theme.inkSecondary, fontWeight: 400 }}>(optional, up to 3)</span>
-              </legend>
+            <fieldset className="sb-card p-4 flex flex-col gap-2">
+              <legend className="sr-only">Learners will be able to</legend>
+              {fieldLabel('Learners will be able to…', undefined, true)}
               {outcomes.map((value, i) => (
                 <input
                   key={i}
@@ -2585,171 +2587,117 @@ export function OfferSkillScreen({
                   onChange={(e) => setOutcomes((prev) => prev.map((o, j) => (j === i ? e.target.value : o)))}
                   aria-label={`Outcome ${i + 1}`}
                   placeholder={(OUTCOME_EXAMPLES[category] ?? OUTCOME_EXAMPLES.default)[i]}
-                  className="sb-input w-full px-4"
-                  style={{ fontSize: `${scaled(14)}px` }}
+                  className={`${textInput} min-h-[48px] py-0`}
+                  style={inputStyle}
                 />
               ))}
             </fieldset>
-
-            <AppButton type="submit" fullWidth size="lg">
-              <span>Next: Format and accessibility</span>
-              <ArrowRight size={18} aria-hidden="true" />
-            </AppButton>
           </form>
         ) : (
-          <form onSubmit={handlePublish} className="sb-card p-5 flex flex-col gap-5">
-            <AppText variant="sectionHeader" as="h2">
-              Format, Languages &amp; Accessibility
-            </AppText>
+          <form
+            id="offer-step-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handlePublish();
+            }}
+            className="flex flex-col gap-5"
+          >
+            <section className="sb-card p-4 flex flex-col gap-3">
+              {fieldLabel('Format')}
+              <ChoiceChips
+                label="Format"
+                options={(['ONLINE', 'IN_PERSON', 'BOTH'] as SessionMode[]).map((m) => ({ value: m, label: formatModeLabel(m) }))}
+                selected={[mode]}
+                onToggle={setMode}
+              />
+              <div className="pt-1">{fieldLabel('Length')}</div>
+              <ChoiceChips
+                label="Length"
+                options={[30, 45, 60, 90].map((n) => ({ value: n, label: `${n} min` }))}
+                selected={[durationMins]}
+                onToggle={setDurationMins}
+              />
+            </section>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="offer-mode" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                  Format
-                </label>
-                <select
-                  id="offer-mode"
-                  value={mode}
-                  onChange={(e) => setMode(e.target.value as SessionMode)}
-                  className="sb-input w-full px-3"
-                  style={{ fontSize: `${scaled(14)}px` }}
-                >
-                  <option value="ONLINE">Online</option>
-                  <option value="IN_PERSON">In person</option>
-                  <option value="BOTH">Online or in person</option>
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="offer-duration" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                  Length
-                </label>
-                <select
-                  id="offer-duration"
-                  value={durationMins}
-                  onChange={(e) => setDurationMins(Number(e.target.value))}
-                  className="sb-input w-full px-3"
-                  style={{ fontSize: `${scaled(14)}px` }}
-                >
-                  <option value={30}>30 minutes</option>
-                  <option value={45}>45 minutes</option>
-                  <option value={60}>60 minutes</option>
-                  <option value={90}>90 minutes</option>
-                </select>
-              </div>
-            </div>
+            <section className="sb-card p-4 flex flex-col gap-3">
+              {fieldLabel('Languages you teach in')}
+              <ChoiceChips
+                label="Languages you teach in"
+                multiple
+                options={LANGUAGES.map((l) => ({ value: l, label: l }))}
+                selected={languages}
+                onToggle={toggleIn(setLanguages)}
+              />
+            </section>
 
-            <div className="flex flex-col gap-2">
-              <AppText variant="cardTitle" as="h3">
-                Languages
-              </AppText>
-              <div className="flex flex-wrap gap-2">
-                {LANGUAGES.map((lang) => {
-                  const selected = languages.includes(lang);
-                  return (
-                    <button
-                      key={lang}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggle(languages, lang, setLanguages)}
-                      className="min-h-[42px] px-3.5 rounded-full font-medium cursor-pointer"
-                      style={{
-                        backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                        color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
-                        border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                        fontSize: `${scaled(13)}px`,
-                      }}
-                    >
-                      {lang}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <section className="sb-card p-4 flex flex-col gap-3">
+              {fieldLabel('Accessibility support you offer', undefined, true)}
+              <ChoiceChips
+                label="Accessibility support you offer"
+                multiple
+                options={ACCESSIBILITY_OPTIONS.map((t) => ({ value: t, label: t }))}
+                selected={accessibilityTags}
+                onToggle={toggleIn(setAccessibilityTags)}
+              />
+            </section>
 
-            <div className="flex flex-col gap-2">
-              <AppText variant="cardTitle" as="h3">
-                Accessibility support you offer
-              </AppText>
-              <div className="flex flex-wrap gap-2">
-                {ACCESSIBILITY_OPTIONS.map((tag) => {
-                  const selected = accessibilityTags.includes(tag);
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggle(accessibilityTags, tag, setAccessibilityTags)}
-                      className="min-h-[42px] px-3.5 rounded-full font-medium cursor-pointer"
-                      style={{
-                        backgroundColor: selected ? theme.brandPrimarySoft : theme.bgSurface,
-                        color: selected ? theme.brandPrimary : theme.inkPrimary,
-                        border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                        fontSize: `${scaled(13)}px`,
-                      }}
-                    >
-                      {tag}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <AppText variant="cardTitle" as="h3">
-                Available Days &amp; Times
-              </AppText>
-              <div className="flex flex-wrap gap-1.5">
-                {DAYS.map((day) => {
-                  const selected = availabilityDays.includes(day);
-                  return (
-                    <button
-                      key={day}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggle(availabilityDays, day, setAvailabilityDays)}
-                      className="min-w-[48px] min-h-[42px] px-3 rounded-lg font-semibold cursor-pointer"
-                      style={{
-                        backgroundColor: selected ? theme.brandPrimary : theme.bgSurface,
-                        color: selected ? theme.brandPrimaryInk : theme.inkPrimary,
-                        border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                        fontSize: `${scaled(13)}px`,
-                      }}
-                    >
-                      {day}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex flex-wrap gap-2 mt-1">
-                {TIMES.map((time) => {
-                  const selected = availabilityTime.includes(time);
-                  return (
-                    <button
-                      key={time}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggle(availabilityTime, time, setAvailabilityTime)}
-                      className="min-h-[42px] px-4 rounded-full font-medium cursor-pointer"
-                      style={{
-                        backgroundColor: selected ? theme.brandPrimarySoft : theme.bgSurface,
-                        color: selected ? theme.brandPrimary : theme.inkPrimary,
-                        border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                        fontSize: `${scaled(13)}px`,
-                      }}
-                    >
-                      {time}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <AppButton type="submit" fullWidth size="lg" disabled={submitting}>
-              {submitting ? 'Publishing…' : 'Publish listing'}
-            </AppButton>
+            <section className="sb-card p-4 flex flex-col gap-3">
+              {fieldLabel('When you are usually free')}
+              <ChoiceChips
+                label="Days"
+                multiple
+                options={DAYS.map((d) => ({ value: d, label: d }))}
+                selected={availabilityDays}
+                onToggle={toggleIn(setAvailabilityDays)}
+              />
+              <ChoiceChips
+                label="Times of day"
+                multiple
+                options={TIMES.map((t) => ({ value: t, label: t }))}
+                selected={availabilityTime}
+                onToggle={toggleIn(setAvailabilityTime)}
+              />
+              <p style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                Learners can only request these days and times.
+              </p>
+            </section>
           </form>
         )}
       </main>
+
+      {/* Docked: the step and the next action stay in thumb reach; errors show right above */}
+      <div
+        className="fixed bottom-0 left-0 right-0 z-30 px-4 pointer-events-none"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
+      >
+        <div
+          className={`pointer-events-auto max-w-xl mx-auto rounded-[28px] p-2 flex flex-col gap-1.5 ${hc ? '' : 'sb-liquid-glass'}`}
+          style={hc ? { backgroundColor: '#FFFFFF', border: '2px solid #000000' } : undefined}
+        >
+          {error && (
+            <p role="alert" className="px-3 pt-1 font-medium" style={{ color: theme.statusDanger, fontSize: `${scaled(14)}px` }}>
+              {error}
+            </p>
+          )}
+          <AppButton
+            fullWidth
+            size="lg"
+            disabled={submitting}
+            onClick={() => (step === 1 ? handleNext() : void handlePublish())}
+          >
+            <span>{step === 1 ? 'Next' : submitting ? 'Publishing…' : 'Publish listing'}</span>
+            {step === 1 && <ArrowRight size={18} aria-hidden="true" />}
+          </AppButton>
+          <div className="flex items-center gap-2 px-3 pb-1" aria-label={`Step ${step} of 2`}>
+            <span style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+              Step {step} of 2 · {step === 1 ? 'What you teach' : 'When and how'}
+            </span>
+            <span className="flex-1 h-1 rounded-full overflow-hidden" style={{ backgroundColor: theme.borderHairline }} aria-hidden="true">
+              <span className="block h-full" style={{ width: step === 1 ? '50%' : '100%', backgroundColor: theme.brandPrimary }} />
+            </span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

@@ -1941,7 +1941,7 @@ export function LeaveReviewScreen({
   onBack: () => void;
   onSubmitted: () => void;
 }) {
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
   const { showToast } = useToast();
   const [rating, setRating] = useState(0);
   const [tags, setTags] = useState<string[]>([]);
@@ -1952,8 +1952,8 @@ export function LeaveReviewScreen({
     setTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     const trimmed = comment.trim();
     if (!trimmed) {
       showToast('Please write a brief note about your session before submitting.', 'error');
@@ -1979,8 +1979,8 @@ export function LeaveReviewScreen({
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar title="Leave a Review" onBack={onBack} />
-      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-5">
-        <form onSubmit={handleSubmit} className="sb-card p-5 flex flex-col gap-5">
+      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-5 pb-36">
+        <form id="review-form" onSubmit={handleSubmit} className="sb-card p-5 flex flex-col gap-5">
           <div className="flex items-center gap-3">
             <Avatar src={session.mentorAvatar} name={session.mentorName} size={52} />
             <div>
@@ -2063,15 +2063,26 @@ export function LeaveReviewScreen({
               onChange={(e) => setComment(e.target.value)}
               placeholder="What helped you most during this session?"
               className="sb-input w-full px-4 py-3"
-              style={{ fontSize: `${scaled(14)}px` }}
+              style={{ fontSize: `${scaled(16)}px` }}
             />
           </div>
-
-          <AppButton type="submit" fullWidth size="lg" disabled={submitting || rating === 0}>
-            {submitting ? 'Posting…' : 'Post review'}
-          </AppButton>
         </form>
       </main>
+
+      {/* Docked like every other form */}
+      <div
+        className="fixed bottom-0 left-0 right-0 z-30 px-4 pointer-events-none"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
+      >
+        <div
+          className={`pointer-events-auto max-w-xl mx-auto rounded-[28px] p-2 ${settings.highContrast ? '' : 'sb-liquid-glass'}`}
+          style={settings.highContrast ? { backgroundColor: '#FFFFFF', border: '2px solid #000000' } : undefined}
+        >
+          <AppButton fullWidth size="lg" disabled={submitting || rating === 0} onClick={() => void handleSubmit()}>
+            {submitting ? 'Posting…' : rating === 0 ? 'Choose a rating' : 'Post review'}
+          </AppButton>
+        </div>
+      </div>
     </div>
   );
 }

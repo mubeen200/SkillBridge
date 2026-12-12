@@ -98,7 +98,7 @@ export function formatLevelLabel(level: SkillLevel): string {
     case 'ADVANCED':
       return 'Advanced';
     case 'ALL_LEVELS':
-      return 'All Levels';
+      return 'All levels';
   }
 }
 

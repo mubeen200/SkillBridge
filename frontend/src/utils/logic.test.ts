@@ -144,7 +144,7 @@ test('theme tokens and text scale follow iOS Porcelain, Dark, and WCAG AAA High-
 });
 
 test('format helpers and URL validation behave safely', () => {
-  assert.equal(formatLevelLabel('ALL_LEVELS'), 'All Levels');
+  assert.equal(formatLevelLabel('ALL_LEVELS'), 'All levels');
   assert.equal(formatModeLabel('IN_PERSON'), 'In person');
   assert.equal(isSafeUrl('/src/assets/images/avatar.jpg'), true);
   assert.equal(isSafeUrl('https://meet.jit.si/skillbridge-123'), true);
