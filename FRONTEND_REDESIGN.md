@@ -181,6 +181,26 @@ Detector false positives to ignore: `text-occlusion` from the floating tab bar (
 
 Fresh isolated reviewer: the score stayed 27/40 because it judged a new, different finding set (all 54 round-2 rows were fixed). Owner decisions (2026-12-12): fix **everything**; start with wording and consistency (F1, F2, F3, F4, F7, F8, F11, F12, F13, F30); then actions (F5 bottom action dock on Session Detail, F10 **demote Book to an "or book for 1 credit" text link** under one full-width primary that follows the match, F17 confirm/undo); then help (F27 How swaps work sheet, F21 what verified means); then the rest; then `/impeccable polish` and a fresh critique. Mark rows `~~Fxx~~ Done` as they land. Tab-bar text-occlusion detector hits are false positives (tab content has 96px + safe-area bottom padding).
 
+### Next session: start here (handoff written 2026-12-12)
+
+- **Status:** 24 of 31 round-3 findings done and pushed (latest `9a150cb`). Open rows in the table below are the ones without `~~Done~~`:
+  - F9 Scheduled badge counts only to-dos (2 badge over 3 rows): label it as a to-do count or count all.
+  - F15 Search: add a Recent searches section (localStorage) with Clear.
+  - F19 Messages: list active swap or session partners you have not messaged yet, with a prompt about the session.
+  - F23 Explore: show applied filters as dismissible chips under the search field.
+  - F24 Profile: the teal credits card outweighs the identity card; make it a quiet row, keep the Wallet look on Credits only.
+  - F25 Mentor Profile: compact listing rows without the repeated mentor name.
+  - F29 Request form at 1.4x: segmented-control labels do not scale (`DraggableSegmentedControl` in `components/Primitives.tsx`); scale with a cap.
+- **Then:** run `/impeccable polish`, then `/impeccable critique frontend/src` (two isolated sub-agents, as before). Trend so far 17, 27, 27.
+- **Owner to confirm:** `components/HowSwapsWorkSheet.tsx` says the verified shield means "SkillBridge has reviewed this member’s profile. It is not a background check." What verification really involves is unknown; correct it if wrong.
+- **Servers:** both were down when this was written. Start with `docker compose up -d`, then `cd backend; node dist/main` (run `npm run build` first if backend code changed) and `cd frontend; npm run dev`. The local database is already migrated (swap return-half migration) and repaired (`npm run prisma:repair` is idempotent).
+- **Visual testing:** headless Chrome over CDP (see section 6). Useful tricks:
+  - Force High Contrast with localStorage `skillbridge_appearance_pref_v1 = "high-contrast"`.
+  - For Dark, keep the pref at `"system"` and emulate `prefers-color-scheme: dark` (`Emulation.setEmulatedMedia`).
+  - Set 1.4x text with `PATCH /api/users/me/accessibility {"textScale":1.4}`, and always restore `{"textScale":1,"highContrast":false}`.
+  - The offline simulator toggle only shows with localStorage `skillbridge_dev_tools = "1"`.
+- **Detector false positives:** `text-occlusion` from the floating tab bar (tab content has 96px plus safe-area bottom padding), `ai-color-palette` on the brand-teal credits card and medals, and `flat-type-hierarchy` on Credits.
+
 ### Round 3 findings
 | ID | P | H | Where | What | Fix |
 |---|---|---|---|---|---|
