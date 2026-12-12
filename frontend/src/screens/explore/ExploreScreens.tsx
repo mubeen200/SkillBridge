@@ -533,7 +533,7 @@ export function ExploreHomeScreen({
                     }}
                   >
                     {featuredEntry.match.isMutualSwap
-                      ? `Wants ${featuredEntry.match.wantedByMentor}`
+                      ? `Wants your ${featuredEntry.match.wantedByMentor}`
                       : featuredEntry.match.hint}
                   </span>
                 )}
