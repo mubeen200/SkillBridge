@@ -1504,7 +1504,9 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
                   {summary.availableCredits}
                 </div>
                 <div className="mt-1.5" style={{ fontSize: `${scaled(13)}px`, opacity: hc ? 1 : 0.85 }}>
-                  available · 1 credit per session
+                  {summary.heldCredits
+                    ? `available · ${summary.heldCredits} held for booked sessions`
+                    : 'available · 1 credit per session'}
                 </div>
               </div>
               <div

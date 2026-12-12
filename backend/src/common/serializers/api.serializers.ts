@@ -3,6 +3,7 @@ import { NotificationType } from '@prisma/client';
 export function serializeUser(
   user: any,
   stats?: { taughtCount: number; learnedCount: number; rating: number; reviewCount: number },
+  heldCredits = 0,
 ) {
   return {
     id: user.id,
@@ -29,6 +30,8 @@ export function serializeUser(
       reviewCount: 0,
     },
     availableCredits: user.skillCredits ?? 0,
+    /** Credits reserved by pending or confirmed bookings; free to book = available - held. */
+    heldCredits,
     onboardingCompleted: (user.teachSkills?.length ?? 0) > 0 || (user.learnSkills?.length ?? 0) > 0,
   };
 }

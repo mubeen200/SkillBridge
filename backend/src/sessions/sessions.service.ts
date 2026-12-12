@@ -7,6 +7,7 @@ import {
 import { NotificationType, SessionMode, SessionStatus } from '@prisma/client';
 import * as crypto from 'crypto';
 import { serializeSession } from '../common/serializers/api.serializers';
+import { heldCreditsFor } from '../common/credits/held-credits';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateSessionDto,
@@ -95,10 +96,15 @@ export class SessionsService {
     });
     if (!learner) throw new NotFoundException('User not found');
 
-    if (!isSwap && learner.skillCredits < 1) {
-      throw new BadRequestException(
-        'You need at least 1 Skill Credit for a 1-way session. Teach a skill or propose a 1-on-1 swap!',
-      );
+    if (!isSwap) {
+      const held = await heldCreditsFor(this.prisma, learnerId);
+      if (learner.skillCredits - held < 1) {
+        throw new BadRequestException(
+          held > 0
+            ? 'Your Skill Credits are held for sessions you have already booked. Propose a swap instead, or teach a session to earn a credit.'
+            : 'You have no Skill Credits yet. Propose a swap instead, or teach a session to earn one.',
+        );
+      }
     }
 
     const session = await this.prisma.$transaction(async (tx) => {
@@ -310,7 +316,7 @@ export class SessionsService {
         });
         if (learnerCharged.count !== 1) {
           throw new BadRequestException(
-            'Learner does not have enough Skill Credits to complete this 1-way session',
+            'The learner has no Skill Credit left for this session. Ask them to check their credits.',
           );
         }
 

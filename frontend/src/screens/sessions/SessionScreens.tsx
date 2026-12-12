@@ -34,6 +34,7 @@ import {
   TopBar,
 } from '../../components/Primitives';
 import { useConfirm } from '../../components/confirm';
+import { useDeferredCommit } from '../../components/useDeferredCommit';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -239,7 +240,11 @@ export function RequestSessionScreen({
 
   // Swap offer: pick from your own teach skills, pre-selecting one the mentor wants
   const mySkills = user?.teachSkills ?? [];
-  const [isSwap, setIsSwap] = useState(initialIsSwap ?? Boolean(match?.isMutualSwap));
+  // Credits are held while a booking is pending or confirmed, so only free ones can book
+  const heldCredits = user?.heldCredits ?? 0;
+  const freeCredits = Math.max(0, (user?.availableCredits ?? 0) - heldCredits);
+  const canBook = freeCredits > 0;
+  const [isSwap, setIsSwap] = useState(canBook ? initialIsSwap ?? Boolean(match?.isMutualSwap) : true);
   const [offeredSwapTitle, setOfferedSwapTitle] = useState(match?.wantedByMentor ?? mySkills[0] ?? '');
   const [customOffer, setCustomOffer] = useState(mySkills.length === 0);
   const [selectedDayKey, setSelectedDayKey] = useState(upcomingDays[0]?.key ?? '');
@@ -342,7 +347,11 @@ export function RequestSessionScreen({
             <p style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
               {isSwap
                 ? `You'll teach ${mentorFirst} one session in return.`
-                : `Uses 1 Skill Credit once the session is completed. You have ${user?.availableCredits ?? 0}.`}
+                : canBook
+                  ? `Holds 1 Skill Credit now; it moves once the session is completed. You have ${freeCredits} free.`
+                  : heldCredits > 0
+                    ? `Your ${heldCredits === 1 ? 'credit is' : `${heldCredits} credits are`} held for sessions you booked. Swap instead, or teach a session to earn one.`
+                    : 'You have no Skill Credits yet. Swap instead, or teach a session to earn one.'}
             </p>
 
             {isSwap && (
@@ -491,7 +500,7 @@ export function RequestSessionScreen({
                   {error}
                 </p>
               )}
-              <AppButton type="submit" fullWidth size="lg" disabled={submitting}>
+              <AppButton type="submit" fullWidth size="lg" disabled={submitting || (!isSwap && !canBook)}>
                 {submitting ? 'Sending…' : isSwap ? 'Send swap proposal' : 'Send booking request'}
               </AppButton>
               <p className="text-center pb-1" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
@@ -676,6 +685,9 @@ export function MySessionsScreen({
   const [loading, setLoading] = useState(true);
   const [offlineMsg, setOfflineMsg] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Wrap-ups waiting behind their Undo toast are hidden from the to-do groups
+  const [pendingDone, setPendingDone] = useState<Set<string>>(() => new Set());
+  const deferCommit = useDeferredCommit();
   const confirm = useConfirm();
 
   const loadSessions = useCallback(async () => {
@@ -732,7 +744,34 @@ export function MySessionsScreen({
 
   const handleWrapUp = async (entry: SessionEntry, outcome: 'done' | 'missed') => {
     const { session } = entry;
-    if (outcome === 'missed') {
+    if (outcome === 'done') {
+      // "It happened" can't be reversed on the server (credits may move), so it waits behind an Undo toast
+      setPendingDone((prev) => new Set(prev).add(entry.key));
+      const release = () =>
+        setPendingDone((prev) => {
+          const next = new Set(prev);
+          next.delete(entry.key);
+          return next;
+        });
+      deferCommit(
+        'Marked as done',
+        async () => {
+          try {
+            if (entry.half === 'return') await sessionsApi.completeReturn(session.id);
+            else await sessionsApi.complete(session.id);
+          } catch (err) {
+            showToast(err instanceof ApiError ? err.message : 'Unable to update session.', 'error');
+          } finally {
+            await loadSessions();
+            release();
+            onSessionMutated();
+          }
+        },
+        release,
+      );
+      return;
+    }
+    {
       const ok = await confirm({
         header: `Mark “${entry.title}” as not happened?`,
         message:
@@ -748,14 +787,11 @@ export function MySessionsScreen({
     setBusyId(entry.key);
     try {
       // Each half records exactly the outcome chosen; a missed teach-back returns to "Pick a time"
-      if (entry.half === 'return') {
-        if (outcome === 'done') await sessionsApi.completeReturn(session.id);
-        else await sessionsApi.missReturn(session.id);
-      } else if (outcome === 'done') await sessionsApi.complete(session.id);
+      if (entry.half === 'return') await sessionsApi.missReturn(session.id);
       else await sessionsApi.cancel(session.id);
       await loadSessions();
       onSessionMutated();
-      showToast(outcome === 'done' ? 'Marked as done' : 'Marked as not happened', outcome === 'done' ? 'success' : 'info');
+      showToast('Marked as not happened', 'info');
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Unable to update session.', 'error');
     } finally {
@@ -803,7 +839,8 @@ export function MySessionsScreen({
 
   const atMs = (e: SessionEntry) => (e.at ? new Date(e.at).getTime() : Number.MAX_SAFE_INTEGER);
   const byStart = (a: SessionEntry, b: SessionEntry) => atMs(a) - atMs(b);
-  const isLive = (e: SessionEntry) => !e.done && (e.half === 'return' || e.session.status === 'ACCEPTED');
+  const isLive = (e: SessionEntry) =>
+    !e.done && !pendingDone.has(e.key) && (e.half === 'return' || e.session.status === 'ACCEPTED');
   const mains = entries.filter((e) => e.half === 'main');
 
   const pendingList = mains.filter((e) => e.session.status === 'PENDING').sort(byStart);
@@ -1412,6 +1449,18 @@ export function SessionDetailScreen({
           const isActive = session.status === 'PENDING' || session.status === 'ACCEPTED';
 
           const completeSession = async () => {
+            // A credit booking moves a credit and can't be undone, so confirm it first
+            if (!session.isSwap) {
+              const sure = await confirm({
+                header: 'Mark this session as happened?',
+                message: isMentor
+                  ? `1 Skill Credit moves from ${firstName} to you. This can't be undone.`
+                  : `1 Skill Credit moves from you to ${firstName}. This can't be undone.`,
+                confirmLabel: 'It happened',
+                cancelLabel: 'Go back',
+              });
+              if (!sure) return;
+            }
             const ok = await mutate(() => sessionsApi.complete(session.id));
             if (ok) setShowMilestone(true);
           };
@@ -1429,12 +1478,12 @@ export function SessionDetailScreen({
               message: `${firstName} will be notified. This cannot be undone.`,
               confirmLabel:
                 kind === 'missed'
-                  ? "It Didn't Happen"
+                  ? "It didn't happen"
                   : kind === 'decline'
-                  ? 'Decline Request'
+                  ? 'Decline request'
                   : session.status === 'PENDING'
-                    ? 'Withdraw Request'
-                    : 'Cancel Session',
+                    ? 'Withdraw request'
+                    : 'Cancel session',
               cancelLabel: 'Keep it',
               destructive: true,
             });
@@ -1442,7 +1491,7 @@ export function SessionDetailScreen({
             const done = await mutate(() =>
               kind === 'decline' ? sessionsApi.decline(session.id) : sessionsApi.cancel(session.id),
             );
-            if (done) showToast(kind === 'decline' ? 'Request declined.' : kind === 'missed' ? 'Marked as not happened.' : 'Session cancelled.', 'info');
+            if (done) showToast(kind === 'decline' ? 'Request declined' : kind === 'missed' ? 'Marked as not happened' : 'Session cancelled', 'info');
           };
 
           // One contextual primary action (iOS: a single prominent button per screen)
@@ -1875,13 +1924,8 @@ export function RescheduleSessionScreen({
 /* -------------------------------------------------------------------------- */
 /* Screen 17: Leave a Review                                                  */
 /* -------------------------------------------------------------------------- */
-const REVIEW_TAGS = [
-  'Patient Mentor',
-  'Clear Explanations',
-  'Accessible & Inclusive',
-  'Well Prepared',
-  'Great Pacing',
-];
+const REVIEW_TAGS = ['Patient', 'Clear explanations', 'Accessible & inclusive', 'Well prepared', 'Good pacing'];
+const RATING_WORDS = ['', 'Poor', 'Fair', 'Good', 'Great', 'Excellent'];
 
 export function LeaveReviewScreen({
   session,
@@ -1894,8 +1938,8 @@ export function LeaveReviewScreen({
 }) {
   const { theme, scaled } = useAccessibility();
   const { showToast } = useToast();
-  const [rating, setRating] = useState(5);
-  const [tags, setTags] = useState<string[]>(['Patient Mentor', 'Accessible & Inclusive']);
+  const [rating, setRating] = useState(0);
+  const [tags, setTags] = useState<string[]>([]);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -1948,7 +1992,7 @@ export function LeaveReviewScreen({
             <AppText variant="cardTitle" as="h3">
               How was your session?
             </AppText>
-            <div className="flex items-center gap-2" role="radiogroup" aria-label="Star rating">
+            <div className="flex items-center gap-1" role="radiogroup" aria-label="Star rating">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
@@ -1957,20 +2001,22 @@ export function LeaveReviewScreen({
                   aria-checked={rating === star}
                   aria-label={`${star} star${star > 1 ? 's' : ''}`}
                   onClick={() => setRating(star)}
-                  className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-xl cursor-pointer"
-                  style={{
-                    backgroundColor: star <= rating ? theme.brandAccentSoft : theme.bgCanvas,
-                    border: `${theme.borderWidth}px solid ${star <= rating ? theme.brandAccent : theme.borderHairline}`,
-                  }}
+                  className="sb-pressable min-w-[48px] min-h-[48px] flex items-center justify-center rounded-xl cursor-pointer"
                 >
+                  {/* Same ink star as every rating display; coral stays reserved for swaps */}
                   <Star
-                    size={24}
-                    fill={star <= rating ? theme.brandAccent : 'none'}
-                    color={star <= rating ? theme.brandAccent : theme.inkSecondary}
+                    size={30}
+                    strokeWidth={1.75}
+                    fill={star <= rating ? theme.inkPrimary : 'none'}
+                    color={star <= rating ? theme.inkPrimary : theme.inkSecondary}
+                    aria-hidden="true"
                   />
                 </button>
               ))}
             </div>
+            <p aria-live="polite" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
+              {rating ? RATING_WORDS[rating] : 'Tap a star to rate'}
+            </p>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -2016,8 +2062,8 @@ export function LeaveReviewScreen({
             />
           </div>
 
-          <AppButton type="submit" fullWidth size="lg" disabled={submitting}>
-            {submitting ? 'Submitting Review…' : 'Submit Review'}
+          <AppButton type="submit" fullWidth size="lg" disabled={submitting || rating === 0}>
+            {submitting ? 'Posting…' : 'Post review'}
           </AppButton>
         </form>
       </main>

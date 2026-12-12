@@ -39,6 +39,8 @@ export interface CreditHistoryItem {
 
 export interface CreditSummary {
   availableCredits: number;
+  /** Reserved by pending or confirmed bookings; released on decline or cancel. */
+  heldCredits?: number;
   totalEarned: number;
   totalSpent: number;
   badges: CommunityBadge[];
@@ -59,6 +61,8 @@ export interface User {
   accessibility: AccessibilitySettings;
   stats: UserStats;
   availableCredits: number;
+  /** Reserved by pending or confirmed bookings; free to book = availableCredits - heldCredits. */
+  heldCredits?: number;
   onboardingCompleted?: boolean;
 }
 

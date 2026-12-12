@@ -8,6 +8,7 @@ import {
   serializeUser,
 } from '../common/serializers/api.serializers';
 import { PrismaService } from '../prisma/prisma.service';
+import { heldCreditsFor } from '../common/credits/held-credits';
 import { UpdateAccessibilityDto, UpdateProfileDto } from './dto/users.dto';
 
 @Injectable()
@@ -52,7 +53,7 @@ export class UsersService {
       reviewCount: avgRating.count,
     };
 
-    const serializedUser = serializeUser(user, stats);
+    const serializedUser = serializeUser(user, stats, await heldCreditsFor(this.prisma, userId));
     const skillListings = user.skillListings.map((l) =>
       serializeSkillListing(l, {
         mentorRating: avgRating.average,
@@ -175,7 +176,7 @@ export class UsersService {
       rating: avgRating.average,
       reviewCount: avgRating.count,
     };
-    return { user: serializeUser(user, stats) };
+    return { user: serializeUser(user, stats, await heldCreditsFor(this.prisma, userId)) };
   }
 
   async updateAccessibility(userId: string, dto: UpdateAccessibilityDto) {
@@ -194,7 +195,7 @@ export class UsersService {
   }
 
   async getCreditsAndBadges(userId: string) {
-    const [user, transactions, earnedAgg, spentAgg, badges] = await Promise.all([
+    const [user, transactions, earnedAgg, spentAgg, badges, held] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: { skillCredits: true },
@@ -216,6 +217,7 @@ export class UsersService {
         where: { userId },
         orderBy: { earnedAt: 'desc' },
       }),
+      heldCreditsFor(this.prisma, userId),
     ]);
 
     const earned = earnedAgg._sum.delta ?? 0;
@@ -223,6 +225,7 @@ export class UsersService {
 
     return {
       availableCredits: user?.skillCredits ?? 0,
+      heldCredits: held,
       totalEarned: earned,
       totalSpent: spent,
       badges: serializeBadgeCatalog(badges),

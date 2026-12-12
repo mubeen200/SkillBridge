@@ -5,14 +5,22 @@ import { hapticSuccess } from '../utils/haptics';
 
 type ToastTone = 'success' | 'info' | 'error';
 
-interface ToastItem {
+export interface ToastOptions {
+  /** A single inline action, e.g. Undo. */
+  actionLabel?: string;
+  onAction?: () => void;
+  /** How long the toast stays, in ms (default 3000). */
+  duration?: number;
+}
+
+interface ToastItem extends ToastOptions {
   id: number;
   message: string;
   tone: ToastTone;
 }
 
 interface ToastContextValue {
-  showToast: (message: string, tone?: ToastTone) => void;
+  showToast: (message: string, tone?: ToastTone, options?: ToastOptions) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -31,18 +39,26 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const showToast = useCallback((message: string, tone: ToastTone = 'success') => {
+  const showToast = useCallback((message: string, tone: ToastTone = 'success', options: ToastOptions = {}) => {
     const id = nextIdRef.current++;
     if (tone === 'success') hapticSuccess();
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
     }
-    setToast({ id, message, tone });
+    setToast({ id, message, tone, ...options });
     timerRef.current = window.setTimeout(() => {
       setToast((curr) => (curr?.id === id ? null : curr));
       timerRef.current = null;
-    }, 3000);
+    }, options.duration ?? 3000);
   }, []);
+
+  const runAction = () => {
+    const action = toast?.onAction;
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = null;
+    setToast(null);
+    action?.();
+  };
 
   const Icon =
     toast?.tone === 'error' ? AlertCircle : toast?.tone === 'info' ? Info : CheckCircle2;
@@ -89,7 +105,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               style={{ color: iconColor }}
               aria-hidden="true"
             />
-            <span className="leading-snug">{toast.message}</span>
+            <span className="leading-snug flex-1 min-w-0">{toast.message}</span>
+            {toast.actionLabel && (
+              <button
+                type="button"
+                onClick={runAction}
+                className="pointer-events-auto shrink-0 min-h-[44px] -my-2 px-2 font-semibold cursor-pointer"
+                style={{ color: isHC ? '#99F6E4' : theme.brandPrimary, fontSize: `${Math.min(scaled(15), 19)}px` }}
+              >
+                {toast.actionLabel}
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -8,6 +8,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import { serializeUser } from '../common/serializers/api.serializers';
+import { heldCreditsFor } from '../common/credits/held-credits';
 import { PrismaService } from '../prisma/prisma.service';
 import { ForgotPasswordDto, LoginDto, RegisterDto, ResetPasswordDto } from './dto/auth.dto';
 
@@ -79,7 +80,7 @@ export class AuthService {
     const accessToken = this.signToken(user.id, user.email);
     return {
       accessToken,
-      user: serializeUser(user, stats),
+      user: serializeUser(user, stats, await heldCreditsFor(this.prisma, user.id)),
     };
   }
 
