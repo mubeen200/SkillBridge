@@ -351,51 +351,40 @@ export function MyProfileScreen({
           </div>
         </section>
 
-        {/* Skill Credits Wallet Pass Card */}
-        <button
-          type="button"
-          onClick={onOpenCredits}
-          className="sb-card sb-card-interactive p-5 flex items-center justify-between gap-4 text-left cursor-pointer"
-          style={{
-            backgroundColor: isHC ? '#FFFFFF' : isDark ? '#112C29' : theme.brandPrimary,
-            color: isHC ? '#000000' : '#FFFFFF',
-            border: isHC
-              ? `2px solid ${theme.borderHairline}`
-              : isDark
-                ? '1px solid rgba(20, 184, 166, 0.35)'
-                : `1px solid ${theme.brandPrimaryHover}`,
-          }}
-        >
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
-              style={{
-                backgroundColor: isHC ? theme.brandPrimarySoft : 'rgba(255,255,255,0.16)',
-                color: isHC ? '#000000' : '#FFFFFF',
-              }}
-            >
-              <Coins size={24} aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
+        {/* Credits as a quiet Settings-style row; the Wallet-style card lives on the Credits screen */}
+        <section className="sb-card overflow-hidden">
+          <button
+            type="button"
+            onClick={onOpenCredits}
+            aria-label={`Skill Credits, ${user.availableCredits} available. Badges and history`}
+            className="sb-pressable w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left min-h-[64px] cursor-pointer"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
               <div
-                className="font-semibold uppercase tracking-wider opacity-85"
-                style={{ fontSize: `${scaled(12)}px` }}
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: isHC ? '#FFFFFF' : isDark ? theme.bgSubtle : '#E6F5F3',
+                  color: isHC ? '#000000' : isDark ? theme.brandPrimary : '#0A6C67',
+                  border: isHC ? `2px solid ${theme.borderHairline}` : 'none',
+                }}
               >
-                Skill Credits Balance
+                <Coins size={20} aria-hidden="true" />
               </div>
-              <div
-                className="font-editorial font-bold leading-tight tabular-nums"
-                style={{ fontSize: `${scaled(22)}px` }}
-              >
-                {user.availableCredits} Credits Available
-              </div>
-              <div className="opacity-85 truncate mt-0.5" style={{ fontSize: `${scaled(12.5)}px` }}>
-                Badges and credit history
+              <div className="min-w-0">
+                <div className="font-semibold" style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>
+                  Skill Credits
+                </div>
+                <div style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>Badges and history</div>
               </div>
             </div>
-          </div>
-          <ChevronRight size={22} className="shrink-0 opacity-90" aria-hidden="true" />
-        </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="tabular-nums" style={{ fontSize: `${scaled(17)}px`, color: theme.inkSecondary }}>
+                {user.availableCredits}
+              </span>
+              <ChevronRight size={20} style={{ color: theme.inkSecondary }} aria-hidden="true" />
+            </div>
+          </button>
+        </section>
 
         {/* iOS-Settings-Style Grouped Menu */}
         <section className="sb-card overflow-hidden flex flex-col">
