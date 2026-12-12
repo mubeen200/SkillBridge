@@ -9,7 +9,9 @@ import {
   ChevronRight,
   Clock,
   ExternalLink,
+  MessageCircle,
   MessageSquare,
+  X,
   RefreshCw,
   Share2,
   Star,
@@ -35,6 +37,7 @@ import {
   TopBar,
 } from '../../components/Primitives';
 import { useConfirm } from '../../components/confirm';
+import { SwipeRow, type SwipeAction } from '../../components/SwipeRow';
 import { useDeferredCommit } from '../../components/useDeferredCommit';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useAuth } from '../../context/AuthContext';
@@ -687,15 +690,22 @@ export function RequestSentConfirmationScreen({
 /* -------------------------------------------------------------------------- */
 type SessionTab = 'PENDING' | 'UPCOMING' | 'COMPLETED';
 
+/** From this many wrap-ups, Sessions offers one sheet to answer them all. */
+const BATCH_WRAP_UP_MIN = 3;
+
+type WrapUpOutcome = 'done' | 'missed';
+
 export function MySessionsScreen({
   initialTab = 'UPCOMING',
   onOpenSession,
+  onMessage,
   onOpenExplore,
   onLeaveReview,
   onSessionMutated,
 }: {
   initialTab?: SessionTab;
   onOpenSession: (sessionId: string) => void;
+  onMessage?: (userId: string) => void;
   onOpenExplore: () => void;
   onLeaveReview: (session: SessionItem) => void;
   onSessionMutated: () => void;
@@ -712,6 +722,7 @@ export function MySessionsScreen({
   const [pendingDone, setPendingDone] = useState<Set<string>>(() => new Set());
   const deferCommit = useDeferredCommit();
   const confirm = useConfirm();
+  const [wrapUpAllOpen, setWrapUpAllOpen] = useState(false);
 
   const loadSessions = useCallback(async () => {
     setLoading(true);
@@ -736,9 +747,14 @@ export function MySessionsScreen({
     const sessionId = session.id;
     if (action !== 'accept') {
       const ok = await confirm({
-        header: action === 'decline' ? `Decline ${session.learnerName.split(' ')[0]}'s request?` : 'Cancel this session?',
+        header:
+          action === 'decline'
+            ? `Decline ${session.learnerName.split(' ')[0]}'s request?`
+            : session.status === 'PENDING'
+              ? 'Cancel this request?'
+              : 'Cancel this session?',
         message: 'They will be notified. This cannot be undone.',
-        confirmLabel: action === 'decline' ? 'Decline request' : 'Cancel session',
+        confirmLabel: action === 'decline' ? 'Decline request' : session.status === 'PENDING' ? 'Cancel request' : 'Cancel session',
         destructive: true,
       });
       if (!ok) return;
@@ -820,6 +836,71 @@ export function MySessionsScreen({
     } finally {
       setBusyId(null);
     }
+  };
+
+  // "Review all": answers chosen in the sheet. Nothing is preselected; unanswered rows stay as they are.
+  const handleWrapUpAll = async (answers: Map<SessionEntry, WrapUpOutcome>) => {
+    const done = [...answers].filter(([, o]) => o === 'done').map(([e]) => e);
+    const missed = [...answers].filter(([, o]) => o === 'missed').map(([e]) => e);
+    if (missed.length) {
+      const ok = await confirm({
+        header: missed.length === 1 ? `Mark “${missed[0].title}” as not happened?` : `Mark ${missed.length} sessions as not happened?`,
+        message: 'Each person will be notified, and no credits move. A teach-back goes back to Pick a time.',
+        confirmLabel: "They didn't happen",
+        cancelLabel: 'Go back',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
+    setWrapUpAllOpen(false);
+    let failed = 0;
+    if (missed.length) {
+      setBusyId('batch');
+      for (const e of missed) {
+        try {
+          if (e.half === 'return') await sessionsApi.missReturn(e.session.id);
+          else await sessionsApi.cancel(e.session.id);
+        } catch {
+          failed += 1;
+        }
+      }
+      setBusyId(null);
+      await loadSessions();
+      onSessionMutated();
+    }
+    if (failed) showToast(`${failed} could not be updated. Try those again.`, 'error');
+    if (!done.length) {
+      if (!failed) showToast(missed.length === 1 ? 'Marked as not happened' : `${missed.length} marked as not happened`, 'info');
+      return;
+    }
+    // "It happened" moves credits, so the whole batch waits behind one Undo toast
+    const keys = done.map((e) => e.key);
+    setPendingDone((prev) => new Set([...prev, ...keys]));
+    const release = () =>
+      setPendingDone((prev) => {
+        const next = new Set(prev);
+        keys.forEach((k) => next.delete(k));
+        return next;
+      });
+    deferCommit(
+      done.length === 1 ? 'Marked as done' : `${done.length} marked as done`,
+      async () => {
+        let commitFailed = 0;
+        for (const e of done) {
+          try {
+            if (e.half === 'return') await sessionsApi.completeReturn(e.session.id);
+            else await sessionsApi.complete(e.session.id);
+          } catch {
+            commitFailed += 1;
+          }
+        }
+        if (commitFailed) showToast(`${commitFailed} could not be marked as done. Try those again.`, 'error');
+        await loadSessions();
+        release();
+        onSessionMutated();
+      },
+      release,
+    );
   };
 
   const now = Date.now();
@@ -983,12 +1064,22 @@ export function MySessionsScreen({
               .map((group) => (
                 <section key={group.title ?? 'all'} className="flex flex-col gap-2.5">
                   {group.title && (
-                    <h2
-                      className="px-1 font-semibold"
-                      style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}
-                    >
-                      {group.title}
-                    </h2>
+                    <div className="flex items-center justify-between gap-3 px-1">
+                      <h2 className="font-semibold" style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}>
+                        {group.title}
+                      </h2>
+                      {group.items === needsWrapUp && needsWrapUp.length >= BATCH_WRAP_UP_MIN && (
+                        <button
+                          type="button"
+                          disabled={busyId === 'batch'}
+                          onClick={() => setWrapUpAllOpen(true)}
+                          className="sb-pressable min-h-[44px] -my-2 px-1 font-semibold cursor-pointer disabled:opacity-40"
+                          style={{ fontSize: `${Math.min(scaled(15), 19)}px`, color: settings.highContrast ? '#0B4642' : theme.brandPrimary }}
+                        >
+                          Review all
+                        </button>
+                      )}
+                    </div>
                   )}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {group.items.map((entry) => {
@@ -1017,12 +1108,37 @@ export function MySessionsScreen({
                               : `In return, you teach ${firstName} ${session.offeredSwapTitle}`
                             : null;
 
+                      // Swipe shortcuts; each one is also a button on this card or on Session Detail
+                      const partnerId = entry.viewerTeaches === (entry.half === 'main') ? session.learnerId : session.mentorId;
+                      const canCancel =
+                        entry.half === 'main' &&
+                        !canRespond &&
+                        (session.status === 'PENDING' || (session.status === 'ACCEPTED' && atMs(entry) > now));
+                      const trailingActions: SwipeAction[] = [
+                        ...(onMessage
+                          ? [{ label: 'Message', tone: 'neutral' as const, icon: <MessageCircle size={20} aria-hidden="true" />, onSelect: () => onMessage(partnerId) }]
+                          : []),
+                        ...(canRespond
+                          ? [{ label: 'Decline', tone: 'destructive' as const, icon: <X size={20} aria-hidden="true" />, onSelect: () => void handleAction(session, 'decline') }]
+                          : canCancel
+                            ? [{ label: 'Cancel', tone: 'destructive' as const, icon: <X size={20} aria-hidden="true" />, onSelect: () => void handleAction(session, 'cancel') }]
+                            : []),
+                      ];
+                      const leadingActions: SwipeAction[] = awaitingWrapUp
+                        ? [{ label: 'Done', tone: 'primary', icon: <Check size={20} aria-hidden="true" />, onSelect: () => void handleWrapUp(entry, 'done') }]
+                        : canRespond
+                          ? [{ label: 'Accept', tone: 'primary', icon: <Check size={20} aria-hidden="true" />, onSelect: () => void handleAction(session, 'accept') }]
+                          : canReview
+                            ? [{ label: 'Review', tone: 'primary', icon: <Star size={20} aria-hidden="true" />, onSelect: () => onLeaveReview(session) }]
+                            : [];
+
                       return (
                         <article
                           key={entry.key}
                           className="sb-card overflow-hidden"
                           aria-label={`${entry.title} with ${entry.partnerName}`}
                         >
+                          <SwipeRow leading={leadingActions} trailing={trailingActions} fullSwipeLeading={awaitingWrapUp}>
                           <button
                             type="button"
                             onClick={() => onOpenSession(session.id)}
@@ -1183,6 +1299,7 @@ export function MySessionsScreen({
                               )}
                             </div>
                           )}
+                          </SwipeRow>
                         </article>
                       );
                     })}
@@ -1192,7 +1309,129 @@ export function MySessionsScreen({
           </div>
         )}
       </main>
+
+      {wrapUpAllOpen && (
+        <WrapUpAllSheet
+          entries={needsWrapUp}
+          onCancel={() => setWrapUpAllOpen(false)}
+          onDone={(answers) => void handleWrapUpAll(answers)}
+        />
+      )}
     </div>
+  );
+}
+
+/** "Review all": one answer per session that needs wrap-up. Nothing starts selected. */
+function WrapUpAllSheet({
+  entries,
+  onCancel,
+  onDone,
+}: {
+  entries: SessionEntry[];
+  onCancel: () => void;
+  onDone: (answers: Map<SessionEntry, WrapUpOutcome>) => void;
+}) {
+  const { theme, scaled, settings } = useAccessibility();
+  const hc = settings.highContrast;
+  const [answers, setAnswers] = useState<Map<string, WrapUpOutcome>>(() => new Map());
+  const answered = answers.size;
+  const choose = (key: string, outcome: WrapUpOutcome) =>
+    setAnswers((prev) => {
+      const next = new Map(prev);
+      if (next.get(key) === outcome) next.delete(key);
+      else next.set(key, outcome);
+      return next;
+    });
+  const hairline = `${hc ? 2 : 0.5}px solid ${hc ? '#000000' : theme.borderHairline}`;
+
+  return (
+    <Portal>
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={onCancel}>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="wrap-up-all-title"
+          onClick={(e) => e.stopPropagation()}
+          className="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-t-3xl px-4 pt-2 pb-safe flex flex-col gap-3"
+          style={{ backgroundColor: theme.mode === 'dark' ? theme.bgSurface : theme.bgCanvas, border: hc ? '2px solid #000000' : 'none' }}
+        >
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center min-h-[44px]">
+            <span className="justify-self-start">
+              <NavTextButton onClick={onCancel}>Cancel</NavTextButton>
+            </span>
+            <h2 id="wrap-up-all-title" className="font-semibold text-center" style={{ fontSize: `${Math.min(scaled(17), 21)}px` }}>
+              Wrap up
+            </h2>
+            <span className="justify-self-end">
+              <NavTextButton
+                emphasized
+                disabled={answered === 0}
+                onClick={() => onDone(new Map(entries.filter((e) => answers.has(e.key)).map((e) => [e, answers.get(e.key)!])))}
+              >
+                Done
+              </NavTextButton>
+            </span>
+          </div>
+          <p className="px-1" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
+            Did these happen? Credits move only for sessions that happened. Anything you skip stays in Needs wrap-up.
+          </p>
+          <ul
+            className="rounded-2xl overflow-hidden mb-4"
+            style={{ backgroundColor: theme.mode === 'dark' ? theme.bgSubtle : theme.bgSurface, border: hc ? '2px solid #000000' : 'none' }}
+          >
+            {entries.map((entry, idx) => {
+              const value = answers.get(entry.key);
+              const when = entry.at ? formatSessionDate(entry.at) : '';
+              const role = entry.viewerTeaches ? `You taught ${entry.partnerName}` : `${entry.partnerName} taught you`;
+              return (
+                <li key={entry.key} className="px-4 py-3 flex flex-col gap-2.5" style={{ borderTop: idx ? hairline : undefined }}>
+                  <div className="flex items-start gap-3">
+                    <Avatar src={entry.partnerAvatar} name={entry.partnerName} size={36} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold leading-snug" style={{ fontSize: `${scaled(15)}px` }}>
+                        {entry.title}
+                      </p>
+                      <p style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                        {role}
+                        {when ? ` · ${when}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={`Did ${entry.title} with ${entry.partnerName} happen?`}>
+                    {([
+                      // Same order as the buttons on each card
+                      ['missed', 'Didn’t happen'],
+                      ['done', 'It happened'],
+                    ] as const).map(([outcome, label]) => {
+                      const on = value === outcome;
+                      return (
+                        <button
+                          key={outcome}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          onClick={() => choose(entry.key, outcome)}
+                          className="sb-pressable min-h-[44px] px-3 rounded-full font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          style={{
+                            backgroundColor: on ? (hc ? '#000000' : theme.brandPrimary) : theme.bgSurface,
+                            color: on ? (hc ? '#FFFFFF' : theme.brandPrimaryInk) : theme.inkPrimary,
+                            border: `${theme.borderWidth}px solid ${on ? (hc ? '#000000' : theme.brandPrimary) : theme.borderHairline}`,
+                            fontSize: `${Math.min(scaled(14), 18)}px`,
+                          }}
+                        >
+                          {on && <Check size={15} aria-hidden="true" />}
+                          <span>{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+    </Portal>
   );
 }
 

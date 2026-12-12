@@ -224,6 +224,13 @@ export const messagesApi = {
       messages: MessageItem[];
     }>(`/messages/thread/${encodeURIComponent(otherUserId)}`),
 
+  /** Swipe action: read clears the thread; unread flags its latest received message. */
+  setThreadRead: (otherUserId: string, read: boolean) =>
+    apiRequest<{ unreadCount: number }>(`/messages/thread/${encodeURIComponent(otherUserId)}/read`, {
+      method: 'PATCH',
+      body: { read },
+    }),
+
   send: (payload: { receiverId: string; sessionId?: string; body: string }) =>
     apiRequest<MessageItem>('/messages', { method: 'POST', body: payload }),
 };

@@ -8,6 +8,8 @@ import {
   CalendarCheck,
   Clock,
   ChevronRight,
+  Mail,
+  MailOpen,
   MoreHorizontal,
   MessageCircle,
   NotebookPen,
@@ -19,6 +21,7 @@ import {
 } from 'lucide-react';
 import { messagesApi, notificationsApi, safetyApi, sessionsApi } from '../../api/endpoints';
 import { useActionMenu, useConfirm } from '../../components/confirm';
+import { SwipeRow } from '../../components/SwipeRow';
 import { ApiError } from '../../api/client';
 import {
   ChatMessagesSkeleton,
@@ -55,12 +58,15 @@ import { formatRelativeTime, formatSessionDate, sessionStatusText } from '../../
 export function MessagesInboxScreen({
   onOpenThread,
   onExplore,
+  onUnreadChanged,
 }: {
   onOpenThread: (otherUserId: string) => void;
   onExplore: () => void;
+  onUnreadChanged?: () => void;
 }) {
   const { user } = useAuth();
   const { theme, scaled, settings } = useAccessibility();
+  const { showToast } = useToast();
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -107,6 +113,23 @@ export function MessagesInboxScreen({
   }, [loadInbox]);
 
   const isNotes = (conv: ConversationSummary) => Boolean(user && conv.otherUser.id === user.id);
+
+  // Swipe right: Read / Unread, like iOS Messages. Optimistic, reverted if the server refuses.
+  const toggleRead = async (conv: ConversationSummary) => {
+    const read = conv.unreadCount > 0;
+    const id = conv.otherUser.id;
+    const setCount = (n: number) =>
+      setConversations((prev) => prev.map((c) => (c.otherUser.id === id ? { ...c, unreadCount: n } : c)));
+    setCount(read ? 0 : 1);
+    try {
+      const res = await messagesApi.setThreadRead(id, read);
+      setCount(res.unreadCount);
+      onUnreadChanged?.();
+    } catch (err) {
+      setCount(conv.unreadCount);
+      showToast(err instanceof ApiError ? err.message : 'Unable to update this conversation.', 'error');
+    }
+  };
 
   // Active session partners you haven't messaged yet, each with a prompt about that session
   const unmessaged = React.useMemo(() => {
@@ -210,8 +233,22 @@ export function MessagesInboxScreen({
           {filtered.length > 0 && (
           <div className="sb-card overflow-hidden divide-y" style={{ borderColor: theme.borderHairline }}>
             {filtered.map((conv) => (
-              <button
+              <SwipeRow
                 key={conv.otherUser.id}
+                fullSwipeLeading
+                style={{ borderColor: theme.borderHairline }}
+                leading={
+                  // Notes are always read (the server refuses Unread when they never wrote to you)
+                  isNotes(conv)
+                    ? []
+                    : [
+                        conv.unreadCount > 0
+                          ? { label: 'Read', tone: 'primary', icon: <MailOpen size={20} aria-hidden="true" />, onSelect: () => void toggleRead(conv) }
+                          : { label: 'Unread', tone: 'primary', icon: <Mail size={20} aria-hidden="true" />, onSelect: () => void toggleRead(conv) },
+                      ]
+                }
+              >
+              <button
                 type="button"
                 onClick={() => onOpenThread(conv.otherUser.id)}
                 className="sb-pressable w-full p-4 flex items-center gap-3.5 text-left cursor-pointer min-h-[78px] transition-colors"
@@ -288,6 +325,7 @@ export function MessagesInboxScreen({
                   </div>
                 </div>
               </button>
+              </SwipeRow>
             ))}
           </div>
           )}
@@ -449,6 +487,23 @@ export function ChatThreadScreen({
     const first = fullName.split(' ')[0];
     openMenu(fullName, [
       ...(onOpenProfile ? [{ text: 'View profile', onSelect: () => onOpenProfile(id) }] : []),
+      // The same action as swiping right on the inbox row; leave so the open thread doesn't read it again
+      ...(messages.some((m) => m.senderId === id)
+        ? [
+            {
+              text: 'Mark as Unread',
+              onSelect: async () => {
+                try {
+                  await messagesApi.setThreadRead(id, false);
+                  onReadMessagesRef.current();
+                  onBack();
+                } catch (err) {
+                  showToast(err instanceof ApiError ? err.message : 'Unable to mark as unread.', 'error');
+                }
+              },
+            },
+          ]
+        : []),
       {
         text: `Block ${first}`,
         destructive: true,

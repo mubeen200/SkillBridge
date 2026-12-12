@@ -7,7 +7,7 @@ import {
 import { NotificationType } from '@prisma/client';
 import { serializeMessage, serializeSession } from '../common/serializers/api.serializers';
 import { PrismaService } from '../prisma/prisma.service';
-import { SendMessageDto } from './dto/messages.dto';
+import { SendMessageDto, SetThreadReadDto } from './dto/messages.dto';
 
 @Injectable()
 export class MessagesService {
@@ -81,6 +81,33 @@ export class MessagesService {
     }
 
     return Array.from(threadsMap.values());
+  }
+
+  /**
+   * Swipe action on the inbox. Reading clears every message the other person sent you;
+   * "unread" flags only their latest message, like iOS Messages. Your own Notes are always read.
+   */
+  async setThreadRead(userId: string, otherUserId: string, read: boolean) {
+    if (userId !== otherUserId) {
+      if (read) {
+        await this.prisma.message.updateMany({
+          where: { senderId: otherUserId, receiverId: userId, isRead: false },
+          data: { isRead: true },
+        });
+      } else {
+        const latest = await this.prisma.message.findFirst({
+          where: { senderId: otherUserId, receiverId: userId },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true },
+        });
+        if (!latest) throw new BadRequestException('There is no message from this person to mark unread');
+        await this.prisma.message.update({ where: { id: latest.id }, data: { isRead: false } });
+      }
+    }
+    const unreadCount = await this.prisma.message.count({
+      where: { senderId: otherUserId, receiverId: userId, isRead: false, NOT: { senderId: userId } },
+    });
+    return { unreadCount };
   }
 
   async getThread(userId: string, otherUserId: string) {

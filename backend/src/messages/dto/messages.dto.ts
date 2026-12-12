@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class SendMessageDto {
   @ApiProperty({ example: 'clx_other_user_id' })
@@ -15,4 +15,10 @@ export class SendMessageDto {
   @IsString()
   @MinLength(1)
   body: string;
+}
+
+export class SetThreadReadDto {
+  @ApiProperty({ example: false, description: 'true marks the thread read; false marks its latest message unread' })
+  @IsBoolean()
+  read: boolean;
 }

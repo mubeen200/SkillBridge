@@ -292,7 +292,7 @@ function ExploreRoute() {
 function SessionsRoute() {
   const { isAuthenticated } = useAuth();
   const { refreshBadges } = useShell();
-  const { openSession, nav } = useActions();
+  const { openSession, openChat, nav } = useActions();
   const [params] = useSearchParams();
   const sub = params.get('sub') as 'PENDING' | 'UPCOMING' | 'COMPLETED' | null;
   if (!isAuthenticated) {
@@ -308,6 +308,7 @@ function SessionsRoute() {
         key={sub ?? 'default'}
         initialTab={sub ?? 'UPCOMING'}
         onOpenSession={openSession}
+        onMessage={(id) => openChat(id)}
         onOpenExplore={() => nav.root(tabRoot('explore'))}
         onLeaveReview={(session) => {
           stashEntity(`session:${session.id}`, session);
@@ -322,6 +323,7 @@ function SessionsRoute() {
 function MessagesRoute() {
   const { isAuthenticated } = useAuth();
   const { openChat, nav } = useActions();
+  const { refreshBadges } = useShell();
   if (!isAuthenticated) {
     return (
       <Page>
@@ -331,7 +333,11 @@ function MessagesRoute() {
   }
   return (
     <Page skeleton="inbox">
-      <MessagesInboxScreen onOpenThread={(id) => openChat(id)} onExplore={() => nav.root(tabRoot('explore'))} />
+      <MessagesInboxScreen
+        onOpenThread={(id) => openChat(id)}
+        onExplore={() => nav.root(tabRoot('explore'))}
+        onUnreadChanged={() => void refreshBadges()}
+      />
     </Page>
   );
 }

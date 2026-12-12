@@ -3,7 +3,7 @@
 Living record of the frontend overhaul that started on 2026-12-10. Read `CLAUDE.md` first for architecture. This file holds the **decisions, progress, remaining work and gotchas** the code doesn't show.
 
 > **Next session: start here (updated 2026-12-12).** We are in **round 6**: fixing the 28 findings from the round-5 critique (28/40).
-> - **Status:** 25 of 28 are done and pushed. **Open:** F17 (swipe actions), F19 (batch wrap-up). Then `/impeccable polish` and a fresh critique.
+> - **Status:** all 28 are done and pushed. **Next:** `/impeccable polish`, then a fresh `/impeccable critique frontend/src`.
 > - **Details:** §10, "Round 6 progress". Earlier rounds are in §7 to §9 (history only).
 > - **Workflow:** commit and push to `main` after each batch, with no confirmation. Record progress in §10 as it lands.
 > - **Owner rules:** fix everything, in order; British English; coral only for swaps.
@@ -12,15 +12,15 @@ Living record of the frontend overhaul that started on 2026-12-10. Read `CLAUDE.
 >   - `cd backend; npm run build; node dist/main`. The build is current; restart only if backend code changes.
 >   - `cd frontend; npm run dev` (http://localhost:5174)
 > - **Visual checks:** headless Chrome on CDP port 9333 (see §6 and the tips in §8).
->   - The driver script lived in a scratch folder, so recreate a small CDP script: navigate, evaluate, screenshot.
+>   - The driver script lived in a scratch folder, so recreate a small CDP script: navigate, evaluate, screenshot. For swipes, send `Input.dispatchTouchEvent` touchStart, about 12 touchMoves, then touchEnd (touch emulation on); that produces the pointer events `SwipeRow` listens for.
 >   - Set `CDP_NEW_TAB=1` when sub-agents share the browser.
 >   - Always restore `{"textScale":1,"highContrast":false}` and the appearance pref `system` afterwards.
 > - **New shared pieces from rounds 4 to 6:**
->   - In `components/`: `useDeferredCommit` (Undo toast), `useActionMenu` and `useConfirm` (`confirm.ts`), `ListSectionHeader`, `DraggableSegmentedControl variant="choice"`, `NavTextButton disabled`.
+>   - In `components/`: `useDeferredCommit` (Undo toast), `useActionMenu` and `useConfirm` (`confirm.ts`), `ListSectionHeader`, `DraggableSegmentedControl variant="choice"`, `NavTextButton disabled`, `SwipeRow` (iOS swipe actions).
 >   - `ChoiceChips` (Offer form).
 >   - `sessionTodoCounts` (`utils/logic.ts`, drives the tab badge).
 >   - `sb-t-*` scaled text classes (`index.css`).
->   - Backend: `heldCreditsFor` (`backend/src/common/credits/held-credits.ts`) and `PATCH /sessions/:id/return/missed`.
+>   - Backend: `heldCreditsFor` (`backend/src/common/credits/held-credits.ts`), `PATCH /sessions/:id/return/missed` and `PATCH /messages/thread/:otherUserId/read` (`{ read }`).
 
 ---
 
@@ -308,7 +308,7 @@ Backend restarted on the new build, `prisma:repair` run (3 test messages removed
 
 Owner decisions (2026-12-12, round 6): fix **everything** in order: trust and safety first (F1, F2, F3, F4, D1, D2), then High Contrast and large text, then Explore and efficiency, then the remaining P3s. Use **British English** everywhere (F8), including seeded listing copy via `prisma:repair` and `seed.ts`.
 
-### Round 6 progress (25 of 28 done, all pushed)
+### Round 6 progress (28 of 28 done, all pushed)
 - **Trust and safety:** F1, F3, F4, D1, D2 (`2c36036`): the report form starts blank (no reason, block off, Send disabled until a reason is picked); one credit sentence everywhere; Edit Profile Done uses `NavTextButton disabled`; badges use `#C8402F`.
 - **F2** (`f2e425f`): the chat "…" opens `useActionMenu()` (new in `components/confirm.ts`) with View profile, Block (confirmed, `safetyApi.blockUser`) and Report….
 - **High Contrast and large text:** F12, F13, F22, F23, F24 (`82ce986`):
@@ -328,8 +328,10 @@ Owner decisions (2026-12-12, round 6): fix **everything** in order: trust and sa
   - Placeholders use the secondary ink; `p { text-wrap: pretty }` and `h1–h3 { text-wrap: balance }`.
 - **F8** (`ffc45d2`): British English, including demo data. The listing is now "Calm Watercolour Botanicals from Home"; `prisma:repair` renames existing rows first, and it has already been run on the local database.
 - **F11** (done): Activity (`NotificationsScreen`) shows a "New" group first: rows that were unread when you arrived, with their dot and semibold title. Opening the screen marks everything read on the server (`markAllRead`), so the badge clears, but the rows stay under "New" until you leave; the next visit files them by age. "Read All" is gone. Checked in headless Chrome.
-- **Still open:**
-  - **F17:** swipe actions on Sessions and Messages rows (e.g. Ionic `IonItemSliding`, or a custom swipe).
-  - **F19:** "Review all" on Sessions when 3 or more items need wrap-up.
+- **F17** (done): `components/SwipeRow.tsx`, a pointer-event swipe row (not `IonItemSliding`, which needs `IonItem` markup and fights the card styling). Vertical drags still scroll (`touch-action: pan-y`); one row is open at a time; a tap outside or on the row closes it; the buttons are `inert` while hidden.
+  - Messages: swipe right for **Read / Unread**; a long swipe runs it. Backend `PATCH /messages/thread/:otherUserId/read` (`{ read: true }` clears the thread; `false` flags their latest message, 400 if they never wrote). The chat "…" menu has the same **Mark as Unread** and then goes back, because the open thread's polling would read it again.
+  - Sessions cards: swipe left for **Message** plus **Decline** (a request for you) or **Cancel** (your pending request, or a confirmed session that hasn't started); swipe right for **Done** (wrap-up; a long swipe runs it through the Undo toast), **Accept** or **Review**. Every swipe action is also a button on the card or on Session Detail.
+- **F19** (done): "Review all" beside the Needs wrap-up heading when 3 or more (`BATCH_WRAP_UP_MIN`). It opens `WrapUpAllSheet`: one Didn't happen / It happened pair per session, **nothing preselected**, Done dims until one is answered, and anything skipped stays put. Didn't happen confirms first (partners are notified); It happened commits as one batch behind a single Undo toast.
+- **Checked in headless Chrome:** Messages swipe, long swipe, vertical scroll, tab badge; Sessions swipe, one-open-at-a-time, High Contrast; the batch sheet and Undo (tested with the threshold lowered; the session stayed ACCEPTED). The backend was rebuilt and restarted for the new endpoint.
 - **Not visually checked yet:** the round-6 commits after `82ce986` passed type-check only. Check them in headless Chrome.
 - **Then:** `/impeccable polish`, then a fresh `/impeccable critique frontend/src` with two isolated sub-agents (trend 17, 27, 27, 25, 28).
