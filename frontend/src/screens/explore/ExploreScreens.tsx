@@ -58,6 +58,7 @@ import {
   TopBar,
   useScrollEdge,
 } from '../../components/Primitives';
+import { BadgeMedal } from '../../components/BadgeMedal';
 import { SkillCard } from '../../components/SkillCard';
 import { HowSwapsWorkSheet } from '../../components/HowSwapsWorkSheet';
 import { useConfirm } from '../../components/confirm';
@@ -1277,6 +1278,20 @@ export function SkillDetailScreen({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [bookmarkBusy, setBookmarkBusy] = useState(false);
+  // The dock floats over the page and grows with text size; pad the content by its real height
+  const [dockHeight, setDockHeight] = useState(0);
+  const dockObserver = useRef<ResizeObserver | null>(null);
+  const dockRef = useCallback((el: HTMLDivElement | null) => {
+    dockObserver.current?.disconnect();
+    dockObserver.current = null;
+    if (!el || typeof ResizeObserver === 'undefined') {
+      setDockHeight(0);
+      return;
+    }
+    const ro = new ResizeObserver(() => setDockHeight(Math.ceil(el.getBoundingClientRect().height)));
+    ro.observe(el);
+    dockObserver.current = ro;
+  }, []);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -1461,7 +1476,7 @@ export function SkillDetailScreen({
         className={`flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 pb-28 flex flex-col gap-5 ${
           showFullBleedHero ? 'relative -mt-6 rounded-t-3xl pt-5' : 'py-5'
         }`}
-        style={{ backgroundColor: theme.bgCanvas }}
+        style={{ backgroundColor: theme.bgCanvas, paddingBottom: dockHeight ? dockHeight + 24 : undefined }}
       >
         {loading || !skill ? (
           <SkillCardSkeleton />
@@ -1715,6 +1730,7 @@ export function SkillDetailScreen({
 
       {skill && !isOwnListing && (
         <div
+          ref={dockRef}
           className="fixed bottom-0 left-0 right-0 z-30 pointer-events-none px-4"
           style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
         >
@@ -1969,32 +1985,18 @@ export function MentorProfileScreen({
                 <AppText variant="sectionHeader" as="h3">
                   Community Badges
                 </AppText>
-                <div className="flex flex-wrap gap-4">
+                <ul className="flex flex-wrap gap-x-4 gap-y-3">
                   {profile.badges
                     .filter((b) => b.earned)
                     .map((b) => (
-                      <div key={b.id} className="w-[76px] flex flex-col items-center gap-1.5 text-center">
-                        <span
-                          className="w-12 h-12 rounded-full flex items-center justify-center"
-                          style={
-                            settings.highContrast
-                              ? { backgroundColor: '#FFFFFF', color: '#000000', border: '2px solid #000000' }
-                              : {
-                                  background: 'linear-gradient(160deg, #17A89B 0%, #0A6C67 60%, #075551 100%)',
-                                  color: '#FFFFFF',
-                                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35), 0 2px 6px rgba(7,85,81,0.25)',
-                                }
-                          }
-                          aria-hidden="true"
-                        >
-                          <Award size={22} />
-                        </span>
+                      <li key={b.id} className="w-[80px] flex flex-col items-center gap-2 text-center" aria-label={`${b.title} badge`}>
+                        <BadgeMedal badge={b} size={52} />
                         <span className="font-medium leading-tight" style={{ fontSize: `${scaled(12)}px` }}>
                           {b.title}
                         </span>
-                      </div>
+                      </li>
                     ))}
-                </div>
+                </ul>
               </section>
             )}
 

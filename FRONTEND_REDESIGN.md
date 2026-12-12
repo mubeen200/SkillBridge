@@ -3,7 +3,7 @@
 Living record of the frontend overhaul that started on 2026-12-10. Read `CLAUDE.md` first for architecture. This file holds the **decisions, progress, remaining work and gotchas** the code doesn't show.
 
 > **Next session: start here (updated 2026-12-12).** We are in **round 6**: fixing the 28 findings from the round-5 critique (28/40).
-> - **Status:** all 28 are done and pushed. **Next:** `/impeccable polish`, then a fresh `/impeccable critique frontend/src`.
+> - **Status:** all 28 are done and pushed, and the round-6 polish pass is done. **Next:** a fresh `/impeccable critique frontend/src` (trend 17, 27, 27, 25, 28).
 > - **Details:** §10, "Round 6 progress". Earlier rounds are in §7 to §9 (history only).
 > - **Workflow:** commit and push to `main` after each batch, with no confirmation. Record progress in §10 as it lands.
 > - **Owner rules:** fix everything, in order; British English; coral only for swaps.
@@ -334,4 +334,10 @@ Owner decisions (2026-12-12, round 6): fix **everything** in order: trust and sa
 - **F19** (done): "Review all" beside the Needs wrap-up heading when 3 or more (`BATCH_WRAP_UP_MIN`). It opens `WrapUpAllSheet`: one Didn't happen / It happened pair per session, **nothing preselected**, Done dims until one is answered, and anything skipped stays put. Didn't happen confirms first (partners are notified); It happened commits as one batch behind a single Undo toast.
 - **Checked in headless Chrome:** Messages swipe, long swipe, vertical scroll, tab badge; Sessions swipe, one-open-at-a-time, High Contrast; the batch sheet and Undo (tested with the threshold lowered; the session stayed ACCEPTED). The backend was rebuilt and restarted for the new endpoint.
 - **Not visually checked yet:** the round-6 commits after `82ce986` passed type-check only. Check them in headless Chrome.
-- **Then:** `/impeccable polish`, then a fresh `/impeccable critique frontend/src` with two isolated sub-agents (trend 17, 27, 27, 25, 28).
+- **Polish pass (done):** swept 20 screens in Light, Dark, High Contrast and 1.4× text (the sweep picks Larger on the Display screen, since the server copy of `textScale` overrides localStorage).
+  - Skill Detail: the content pads by the dock's measured height (`ResizeObserver`), so the last review clears the dock at every text size.
+  - One badge medal: `components/BadgeMedal.tsx` (with `badgeIcon`) is used by Skill Credits and Mentor Profile, so both show the badge's own icon and the same High Contrast fill.
+  - Safety & Privacy is inset-grouped like Edit Profile: a checkmark list of reasons (still nothing preselected), Details, an "Also block" row with a footnote, then Blocked and Staying safe; the `✓` glyph became an icon.
+  - `OfflineBanner`'s default message no longer promises saved data.
+  - Testing gotchas: Git Bash rewrites `/route` arguments into Windows paths (set `MSYS_NO_PATHCONV=1`); contact sheets at DPR 1 can make dark ink on teal look white, so check contrast at DPR 2; edits made with `sed -i` can be missed by Vite's watcher (rewrite the file to trigger a reload).
+- **Then:** a fresh `/impeccable critique frontend/src` with two isolated sub-agents.

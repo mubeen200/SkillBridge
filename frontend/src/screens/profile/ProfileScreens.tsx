@@ -5,19 +5,15 @@ import {
   Languages,
   Bell,
   Bookmark,
-  Captions,
   Check,
   ChevronRight,
   CircleMinus,
   Coins,
   Contrast,
   Edit3,
-  Globe,
-  Lock,
   LogOut,
   Moon,
   Plus,
-  Repeat2,
   Shield,
   ShieldCheck,
   Smartphone,
@@ -26,7 +22,9 @@ import {
   Sun,
   Trash2,
   Users,
-  UserX,
+  MapPin,
+  MessageCircle,
+  CheckCircle2,
   WifiOff,
 } from 'lucide-react';
 import { safetyApi, skillsApi, usersApi } from '../../api/endpoints';
@@ -40,9 +38,11 @@ import {
   IOSSwitch,
   OfflineBanner,
   LargeTitleHeader,
+  ListSectionHeader,
   NavTextButton,
   TopBar,
 } from '../../components/Primitives';
+import { BadgeMedal } from '../../components/BadgeMedal';
 import { SkillCard } from '../../components/SkillCard';
 import { HowSwapsWorkSheet } from '../../components/HowSwapsWorkSheet';
 import { useConfirm } from '../../components/confirm';
@@ -1239,7 +1239,7 @@ export function SafetyCenterScreen({
   targetUserName?: string;
   onBack: () => void;
 }) {
-  const { theme, scaled } = useAccessibility();
+  const { theme, scaled, settings } = useAccessibility();
   const { showToast } = useToast();
   const [blocks, setBlocks] = useState<BlockedUser[]>([]);
   const [reason, setReason] = useState<string>(''); // nothing is chosen for the reporter
@@ -1292,142 +1292,147 @@ export function SafetyCenterScreen({
     }
   };
 
+  const hc = settings.highContrast;
+  const separator = `${hc ? 2 : 0.5}px solid ${hc ? '#000000' : theme.borderHairline}`;
+  const group: React.CSSProperties = { backgroundColor: theme.bgSurface, border: hc ? '2px solid #000000' : 'none' };
+  const bodySize = `${scaled(17)}px`;
+  const footnote = (text: React.ReactNode) => (
+    <p className="px-4" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+      {text}
+    </p>
+  );
+  const name = targetUserName ?? 'this member';
+  const first = targetUserName?.split(' ')[0] ?? 'them';
+  const tips = [
+    { icon: MessageCircle, text: 'Plan sessions in SkillBridge chat until you feel comfortable.' },
+    { icon: MapPin, text: 'Meet in public places, such as libraries or cafés, for in-person sessions.' },
+    { icon: ShieldCheck, text: 'SkillBridge is community-run and free. Never pay money for a session.' },
+  ];
+
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar title="Safety & Privacy" onBack={onBack} />
-      <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
-        {targetUserId && (
-          <form onSubmit={handleSubmitReport} className="sb-card p-5 flex flex-col gap-4">
-            <AppText variant="sectionHeader" as="h2">
-              Report {targetUserName ?? 'Member'}
-            </AppText>
-            <AppText variant="body" muted>
-              Your report is private. Our community team reviews every concern promptly.
-            </AppText>
-
-            {submitted ? (
-              <div
-                role="status"
-                className="p-4 rounded-xl font-semibold"
-                style={{
-                  backgroundColor: theme.statusSuccessBg,
-                  color: theme.statusSuccess,
-                  fontSize: `${scaled(14)}px`,
-                }}
-              >
-                ✓ Report submitted privately. {alsoBlock ? `${targetUserName ?? 'User'} has also been blocked.` : ''}
+      <main className="flex-1 w-full max-w-2xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-7">
+        {targetUserId &&
+          (submitted ? (
+            <section className="rounded-2xl px-4 py-4 flex items-start gap-3" style={group} role="status">
+              <CheckCircle2 size={24} className="shrink-0" style={{ color: hc ? '#0B4642' : theme.brandPrimary }} aria-hidden="true" />
+              <div className="flex flex-col gap-0.5">
+                <span className="font-semibold" style={{ fontSize: bodySize }}>
+                  Report sent
+                </span>
+                <span style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}>
+                  {alsoBlock ? `It stays private, and ${first} is blocked.` : 'It stays private. Our community team reviews every report.'}
+                </span>
               </div>
-            ) : (
-              <>
-                <div className="flex flex-col gap-2" role="radiogroup" aria-label="Reason for report">
-                  {REPORT_REASONS.map((r) => {
+            </section>
+          ) : (
+            <form onSubmit={handleSubmitReport} className="flex flex-col gap-7" aria-labelledby="report-title">
+              <section className="flex flex-col gap-2">
+                <ListSectionHeader id="report-title">{`Report ${name}`}</ListSectionHeader>
+                <ul className="rounded-2xl overflow-hidden" style={group} role="radiogroup" aria-label="Reason for report">
+                  {REPORT_REASONS.map((r, i) => {
                     const selected = reason === r;
                     return (
-                      <button
-                        key={r}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => setReason(r)}
-                        className="min-h-[48px] px-4 py-2.5 rounded-xl text-left font-medium cursor-pointer"
-                        style={{
-                          backgroundColor: selected ? theme.brandPrimarySoft : theme.bgSurface,
-                          color: selected ? theme.brandPrimary : theme.inkPrimary,
-                          border: `${theme.borderWidth}px solid ${selected ? theme.brandPrimary : theme.borderHairline}`,
-                          fontSize: `${scaled(14)}px`,
-                        }}
-                      >
-                        {r}
-                      </button>
+                      <li key={r} className="pl-4">
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => setReason(r)}
+                          className="w-full min-h-[44px] py-2.5 pr-4 flex items-center justify-between gap-3 text-left cursor-pointer"
+                          style={{ borderTop: i === 0 ? 'none' : separator }}
+                        >
+                          <span style={{ fontSize: bodySize, color: theme.inkPrimary }}>{r}</span>
+                          {selected && (
+                            <Check size={20} strokeWidth={2.5} aria-hidden="true" style={{ color: hc ? '#0B4642' : theme.brandPrimary }} />
+                          )}
+                        </button>
+                      </li>
                     );
                   })}
-                </div>
+                </ul>
+                {footnote('Your report is private. Our community team reviews every one.')}
+              </section>
 
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="safety-details" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                    Additional details (optional)
-                  </label>
+              <section className="flex flex-col gap-2">
+                <ListSectionHeader>
+                  <label htmlFor="safety-details">Details (optional)</label>
+                </ListSectionHeader>
+                <div className="rounded-2xl overflow-hidden" style={group}>
                   <textarea
                     id="safety-details"
                     rows={3}
                     value={details}
                     onChange={(e) => setDetails(e.target.value)}
-                    placeholder="Share context so we can take action…"
-                    className="sb-input w-full px-4 py-3"
-                    style={{ fontSize: `${scaled(14)}px` }}
+                    placeholder="What happened, and when"
+                    className="w-full px-4 py-3 bg-transparent outline-none resize-none"
+                    style={{ fontSize: bodySize, color: theme.inkPrimary }}
                   />
                 </div>
+              </section>
 
-                <div className="flex items-center justify-between gap-3 py-1 min-h-[48px]">
-                  <span style={{ fontSize: `${scaled(14)}px`, color: theme.inkPrimary }}>
-                    Also block {targetUserName ?? 'this user'} from messaging or viewing my listings
-                  </span>
-                  <IOSSwitch
-                    checked={alsoBlock}
-                    onChange={setAlsoBlock}
-                    ariaLabel={`Also block ${targetUserName ?? 'this user'}`}
-                  />
+              <section className="flex flex-col gap-2">
+                <div className="rounded-2xl px-4 min-h-[52px] py-2 flex items-center justify-between gap-3" style={group}>
+                  <span style={{ fontSize: bodySize, color: theme.inkPrimary }}>Also block {first}</span>
+                  <IOSSwitch checked={alsoBlock} onChange={setAlsoBlock} ariaLabel={`Also block ${name}`} />
                 </div>
+                {footnote(`${first === 'them' ? 'They' : first} won't be able to message you or see your listings.`)}
+              </section>
 
-                <AppButton type="submit" variant="danger" fullWidth disabled={submitting || !reason}>
-                  {submitting ? 'Sending…' : reason ? 'Send private report' : 'Choose a reason'}
-                </AppButton>
-              </>
-            )}
-          </form>
-        )}
+              <AppButton type="submit" variant="danger" fullWidth disabled={submitting || !reason}>
+                {submitting ? 'Sending…' : reason ? 'Send private report' : 'Choose a reason'}
+              </AppButton>
+            </form>
+          ))}
 
-        <section className="sb-card p-5 flex flex-col gap-3">
-          <div className="flex items-center gap-2">
-            <UserX size={20} style={{ color: theme.brandPrimary }} aria-hidden="true" />
-            <AppText variant="sectionHeader" as="h2">
-              Blocked people ({blocks.length})
-            </AppText>
-          </div>
-
-          {blocks.length === 0 ? (
-            <AppText variant="body" muted>
-              You have not blocked anyone. Blocked members cannot message you or appear in your Explore feed.
-            </AppText>
-          ) : (
-            <div className="flex flex-col">
-              {blocks.map((b, idx) => (
-                <div
-                  key={b.id}
-                  className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
-                  style={{
-                    borderTop:
-                      idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined,
-                  }}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Avatar src={b.avatarUrl} name={b.fullName} size={40} />
-                    <div className="min-w-0">
-                      <div className="font-semibold truncate" style={{ fontSize: `${scaled(14)}px` }}>
-                        {b.fullName}
+        <section className="flex flex-col gap-2" aria-labelledby="blocked-title">
+          <ListSectionHeader id="blocked-title">Blocked</ListSectionHeader>
+          <ul className="rounded-2xl overflow-hidden" style={group}>
+            {blocks.length === 0 ? (
+              <li className="px-4 min-h-[44px] py-3 flex items-center" style={{ fontSize: bodySize, color: theme.inkSecondary }}>
+                No one
+              </li>
+            ) : (
+              blocks.map((b, idx) => (
+                <li key={b.id} className="pl-4">
+                  <div
+                    className="pr-4 py-2.5 flex items-center justify-between gap-3"
+                    style={{ borderTop: idx === 0 ? 'none' : separator }}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Avatar src={b.avatarUrl} name={b.fullName} size={36} />
+                      <div className="min-w-0 flex flex-col">
+                        <span className="truncate" style={{ fontSize: bodySize }}>
+                          {b.fullName}
+                        </span>
+                        <span style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+                          Blocked {formatRelativeTime(b.blockedAt)}
+                        </span>
                       </div>
-                      <AppText variant="caption" muted>
-                        Blocked {formatRelativeTime(b.blockedAt)}
-                      </AppText>
                     </div>
+                    <NavTextButton onClick={() => void handleUnblock(b.id)} ariaLabel={`Unblock ${b.fullName}`}>
+                      Unblock
+                    </NavTextButton>
                   </div>
-                  <AppButton variant="secondary" onClick={() => void handleUnblock(b.id)}>
-                    Unblock
-                  </AppButton>
-                </div>
-              ))}
-            </div>
-          )}
+                </li>
+              ))
+            )}
+          </ul>
+          {footnote("Blocked members can't message you or appear in your Explore feed. Block someone from the … menu in your chat with them.")}
         </section>
 
-        <section className="sb-card p-5 flex flex-col gap-2.5">
-          <AppText variant="sectionHeader" as="h2">
-            Safety tips
-          </AppText>
-          <ul className="list-disc pl-5 flex flex-col gap-1.5" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
-            <li>Keep session planning inside SkillBridge chat until you feel comfortable.</li>
-            <li>For in-person sessions, always meet in welcoming public spaces like libraries or cafes.</li>
-            <li>SkillBridge is completely community-driven — never pay money for a session.</li>
+        <section className="flex flex-col gap-2" aria-labelledby="tips-title">
+          <ListSectionHeader id="tips-title">Staying safe</ListSectionHeader>
+          <ul className="rounded-2xl overflow-hidden" style={group}>
+            {tips.map(({ icon: Icon, text }, i) => (
+              <li key={text} className="pl-4">
+                <div className="pr-4 py-3 flex items-start gap-3" style={{ borderTop: i === 0 ? 'none' : separator }}>
+                  <Icon size={20} className="shrink-0 mt-0.5" style={{ color: hc ? '#0B4642' : theme.brandPrimary }} aria-hidden="true" />
+                  <span style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>{text}</span>
+                </div>
+              </li>
+            ))}
           </ul>
         </section>
       </main>
@@ -1465,13 +1470,6 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     void loadCredits();
   }, [loadCredits]);
-
-  const badgeIcon = (icon: CreditSummary['badges'][number]['icon']) => {
-    if (icon === 'swap') return Repeat2;
-    if (icon === 'captions') return Captions;
-    if (icon === 'star') return Star;
-    return Globe;
-  };
 
   const formatCreditDate = (raw: string) => {
     const d = new Date(raw);
@@ -1579,7 +1577,6 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
                 style={{ backgroundColor: theme.bgSurface, border: hc ? '2px solid #000000' : 'none' }}
               >
                 {summary.badges.map((badge) => {
-                  const Icon = badgeIcon(badge.icon);
                   const on = badge.earned;
                   return (
                     <li
@@ -1587,40 +1584,7 @@ export function SkillCreditsScreen({ onBack }: { onBack: () => void }) {
                       className="flex flex-col items-center text-center gap-2 px-2"
                       aria-label={`${badge.title}, ${on ? 'earned' : 'locked'}. ${badge.description}`}
                     >
-                      <div className="relative" aria-hidden="true">
-                        <div
-                          className="w-[72px] h-[72px] rounded-full flex items-center justify-center"
-                          style={
-                            on
-                              ? hc
-                                ? { backgroundColor: '#0B4642', color: '#FFFFFF', border: '2px solid #000000' }
-                                : {
-                                    background: 'linear-gradient(160deg, #17A89B 0%, #0A6C67 60%, #075551 100%)',
-                                    color: '#FFFFFF',
-                                    boxShadow: `inset 0 1.5px 0 rgba(255,255,255,0.35), inset 0 -2px 4px rgba(0,0,0,0.18), 0 0 0 3px ${theme.bgSurface}, 0 0 0 4.5px #0A6C67`,
-                                  }
-                              : {
-                                  backgroundColor: theme.bgSubtle,
-                                  color: theme.inkSecondary,
-                                  border: hc ? '2px dashed #000000' : `1.5px dashed ${theme.borderHairline}`,
-                                }
-                          }
-                        >
-                          <Icon size={30} strokeWidth={on ? 2.25 : 1.75} />
-                        </div>
-                        {!on && (
-                          <span
-                            className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full flex items-center justify-center"
-                            style={{
-                              backgroundColor: hc ? '#000000' : theme.inkSecondary,
-                              color: '#FFFFFF',
-                              boxShadow: `0 0 0 2px ${theme.bgSurface}`,
-                            }}
-                          >
-                            <Lock size={12} strokeWidth={2.5} />
-                          </span>
-                        )}
-                      </div>
+                      <BadgeMedal badge={badge} />
                       <div className="flex flex-col gap-0.5">
                         <span
                           className="font-semibold"

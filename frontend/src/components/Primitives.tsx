@@ -655,7 +655,7 @@ export function Portal({ children }: { children: React.ReactNode }) {
 }
 
 export function OfflineBanner({
-  message = "You're offline — showing saved data",
+  message = 'You are offline. Reconnect, then try again.',
   onRetry,
   retrying = false,
 }: {
