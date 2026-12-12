@@ -254,4 +254,5 @@ Owner decisions (2026-12-12): fix **everything** in order: correctness and trust
 ### Round 4 progress (2026-12-12)
 - **Done:** F1 (`2fa3d2c`, new `PATCH /sessions/:id/return/missed`), F5, F6, F18, F19, F20 (`3600648`, derived credit hold in `backend/src/common/credits/held-credits.ts`, `heldCredits` on users and the credits summary, `useDeferredCommit` Undo toast), F2, F3, F21, F22 (`3915919`), F4 (`2b15849`), F10 (`81ffa09`, `sessionTodoCounts` in `utils/logic.ts`), F15, F16, F39 (`db31812`, `sb-t-*` classes), F7, F8, F9 (`d04b57d`).
 - **Backend changed:** run `cd backend; npm run build`, then restart `node dist/main`. No migration needed.
-- **Next:** F11, F12 (Offer and Review forms), F13, F14, F17, F40, then all P3s (F23-F38, F41), then polish and a fresh critique.
+- **Also done:** F11 + F36 (`96ed235`, board renamed **Wanted**), F40 + F37 + F28 (`2922b8a`, three Profile groups; inbox titled Activity), F13 (`63f0f35`, appLanguage now ranks Explore), F14 (`333aea6`, `ListSectionHeader`), F17 (`e8632fc`, plain errors in `api/client.ts`), F12 (`3f65834`, `ChoiceChips`, docked Offer/Review).
+- **Next:** P3s F23, F24, F25, F26, F27, F29, F30, F31, F32, F33, F34, F35, F38, F41; then polish and a fresh critique.
