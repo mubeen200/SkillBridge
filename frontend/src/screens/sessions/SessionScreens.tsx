@@ -826,6 +826,12 @@ export function MySessionsScreen({
           ]
         : [{ items: pastList }];
   const visibleCount = groups.reduce((n, g) => n + g.items.length, 0);
+  // The Scheduled badge counts to-dos only; the summary line says so when other rows are listed too
+  const toDoCount = needsWrapUp.length + toSchedule.length;
+  const scheduledSummary =
+    tab === 'UPCOMING' && toDoCount > 0 && comingUp.length > 0
+      ? `${toDoCount} ${toDoCount === 1 ? 'needs' : 'need'} you · ${comingUp.length} coming up`
+      : null;
 
   return (
     <div className="flex flex-col flex-1" style={{ backgroundColor: theme.bgCanvas }}>
@@ -839,8 +845,18 @@ export function MySessionsScreen({
               onChange={setTab}
               options={[
                 // Badges count only what needs you: replies to give and sessions to wrap up
-                { id: 'PENDING', label: 'Requests', badge: loading ? undefined : incomingPending.length },
-                { id: 'UPCOMING', label: 'Scheduled', badge: loading ? undefined : needsWrapUp.length + toSchedule.length },
+                {
+                  id: 'PENDING',
+                  label: 'Requests',
+                  badge: loading ? undefined : incomingPending.length,
+                  badgeLabel: `${incomingPending.length} waiting for your reply`,
+                },
+                {
+                  id: 'UPCOMING',
+                  label: 'Scheduled',
+                  badge: loading ? undefined : toDoCount,
+                  badgeLabel: `${toDoCount} need you`,
+                },
                 { id: 'COMPLETED', label: 'Past' },
               ]}
             />
@@ -892,6 +908,11 @@ export function MySessionsScreen({
           )
         ) : (
           <div className="flex flex-col gap-6">
+            {scheduledSummary && (
+              <p className="px-1 -mb-3" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
+                {scheduledSummary}
+              </p>
+            )}
             {groups
               .filter((g) => g.items.length > 0)
               .map((group) => (

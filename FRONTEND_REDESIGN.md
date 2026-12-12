@@ -212,7 +212,7 @@ Fresh isolated reviewer: the score stayed 27/40 because it judged a new, differe
 | ~~F6~~ Done | P2 | H4 | Sessions list | "Needs wrap-up" header + same badge | Drop badge inside that section |
 | ~~F7~~ Done | P2 | H4 | Many buttons | Title Case vs sentence case | Sentence case throughout |
 | ~~F8~~ Done | P2 | H4 | Credits ledger, notifications | One skill, three names | Render listing/session title |
-| F9 | P3 | H1 | SessionScreens.tsx:843 | Badge 2 over 3 items | Clarify as to-do count |
+| ~~F9~~ Done | P3 | H1 | SessionScreens.tsx:843 | Badge 2 over 3 items | Clarify as to-do count |
 | ~~F10~~ Done | P1 | H8/H5 | Skill Detail dock | Two equal CTAs | Full-width primary + text link |
 | ~~F11~~ Done | P2 | H6 | SessionScreens.tsx:410, :439 | Two "when" questions | "When Amina teaches you"; learn first |
 | ~~F12~~ Done | P3 | H2 | ProfileScreens.tsx:1116 | "1.0x / 1.2x / 1.4x" | Default / Large / Larger |
@@ -231,7 +231,7 @@ Fresh isolated reviewer: the score stayed 27/40 because it judged a new, differe
 | ~~F26~~ Done | P3 | H8 | Empty chat | Chips truncated mid-word | Wrap or stack chips |
 | ~~F27~~ Done | P2 | H10 | Profile / Your swap | No "How swaps work" help | Help row + info sheet |
 | ~~F28~~ Done | P3 | H4 | Chat nav bar | Unlabeled flag | "…" menu: Report or block |
-| F29 | P3 | H8 | Request form at 1.4× | Segment labels don't scale | Scale with cap |
+| ~~F29~~ Done | P3 | H8 | Request form at 1.4× | Segment labels don't scale | Scale with cap |
 | ~~F30~~ Done | P3 | H4 | Learning Preferences | Title Case, jargon headers | Plain sentence-case labels |
 | ~~D1~~ Done | P2 | A11y | Tab bar selected label (RootNavigator.tsx:784) | 3.9:1 over photos | Stronger material or drop grey fill behind selected tab |
 

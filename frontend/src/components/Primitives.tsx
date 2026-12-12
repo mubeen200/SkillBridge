@@ -832,6 +832,8 @@ export interface SegmentedOption<T extends string> {
   id: T;
   label: string;
   badge?: number;
+  /** What the badge counts, spoken after the label, e.g. "2 need you". */
+  badgeLabel?: string;
 }
 
 /**
@@ -889,6 +891,7 @@ export function DraggableSegmentedControl<T extends string>({
               type="button"
               role="tab"
               aria-selected={selected}
+              aria-label={showBadge && opt.badgeLabel ? `${opt.label}, ${opt.badgeLabel}` : undefined}
               onClick={() => select(opt.id)}
               onKeyDown={(e) => {
                 if (e.key === 'ArrowRight') {
@@ -901,14 +904,15 @@ export function DraggableSegmentedControl<T extends string>({
                   if (prev) select(prev.id);
                 }
               }}
-              className="relative z-10 min-h-[36px] px-2 rounded-[8px] flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
+              className="relative z-10 min-h-[36px] px-2 py-1 rounded-[8px] flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
               style={{
                 color: selected ? (isHC ? '#FFFFFF' : theme.inkPrimary) : isHC ? '#000000' : theme.inkPrimary,
                 fontWeight: selected ? 600 : 500,
-                fontSize: `${Math.min(scaled(13), 16)}px`,
+                // Grows with text size like UISegmentedControl, capped so it stays a control
+                fontSize: `${Math.min(scaled(13), 19)}px`,
               }}
             >
-              <span className="truncate">{opt.label}</span>
+              <span className="line-clamp-2 text-center leading-tight">{opt.label}</span>
               {showBadge && (
                 <span
                   className="min-w-[18px] h-[18px] px-1 rounded-full inline-flex items-center justify-center text-[11px] font-semibold tabular-nums"
