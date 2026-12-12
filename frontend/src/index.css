@@ -639,3 +639,12 @@ select:focus-visible,
 
 /* Native-feeling text areas: no desktop resize grip */
 textarea.sb-input { resize: none; }
+
+/* Placeholders at the secondary ink (about 4.6:1), and calmer line breaks */
+input::placeholder,
+textarea::placeholder {
+  color: var(--sb-ink-secondary);
+  opacity: 1;
+}
+p { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; }

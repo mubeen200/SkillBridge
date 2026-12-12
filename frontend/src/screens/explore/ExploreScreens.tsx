@@ -2694,6 +2694,14 @@ export function OfferSkillScreen({
           className={`pointer-events-auto max-w-xl mx-auto rounded-[28px] p-2 flex flex-col gap-1.5 ${hc ? '' : 'sb-liquid-glass'}`}
           style={hc ? { backgroundColor: '#FFFFFF', border: '2px solid #000000' } : undefined}
         >
+          <div className="flex items-center gap-2 px-3 pt-1" aria-label={`Step ${step} of 2`}>
+            <span style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+              Step {step} of 2 · {step === 1 ? 'What you teach' : 'When and how'}
+            </span>
+            <span className="flex-1 h-1 rounded-full overflow-hidden" style={{ backgroundColor: theme.borderHairline }} aria-hidden="true">
+              <span className="block h-full" style={{ width: step === 1 ? '50%' : '100%', backgroundColor: theme.brandPrimary }} />
+            </span>
+          </div>
           {error && (
             <p role="alert" className="px-3 pt-1 font-medium" style={{ color: theme.statusDanger, fontSize: `${scaled(14)}px` }}>
               {error}
@@ -2708,14 +2716,6 @@ export function OfferSkillScreen({
             <span>{step === 1 ? 'Next' : submitting ? 'Publishing…' : 'Publish listing'}</span>
             {step === 1 && <ArrowRight size={18} aria-hidden="true" />}
           </AppButton>
-          <div className="flex items-center gap-2 px-3 pb-1" aria-label={`Step ${step} of 2`}>
-            <span style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
-              Step {step} of 2 · {step === 1 ? 'What you teach' : 'When and how'}
-            </span>
-            <span className="flex-1 h-1 rounded-full overflow-hidden" style={{ backgroundColor: theme.borderHairline }} aria-hidden="true">
-              <span className="block h-full" style={{ width: step === 1 ? '50%' : '100%', backgroundColor: theme.brandPrimary }} />
-            </span>
-          </div>
         </div>
       </div>
     </div>

@@ -1135,7 +1135,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
         <section className="sb-card p-5 flex flex-col gap-4">
           <div className="flex flex-col gap-2.5">
             <AppText variant="cardTitle" as="h2">
-              Text Size
+              Text size
             </AppText>
             <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Text size scale">
               {TEXT_SCALES.map((opt) => {
@@ -1169,7 +1169,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
           >
             <div className="min-w-0">
               <AppText variant="cardTitle" as="h2">
-                Reduce Motion
+                Reduce motion
               </AppText>
               <AppText variant="caption" muted>
                 Minimize screen slides, spring sheets, and splash animations.
@@ -1381,7 +1381,7 @@ export function SafetyCenterScreen({
           <div className="flex items-center gap-2">
             <UserX size={20} style={{ color: theme.brandPrimary }} aria-hidden="true" />
             <AppText variant="sectionHeader" as="h2">
-              Blocked Users ({blocks.length})
+              Blocked people ({blocks.length})
             </AppText>
           </div>
 
@@ -1422,7 +1422,7 @@ export function SafetyCenterScreen({
 
         <section className="sb-card p-5 flex flex-col gap-2.5">
           <AppText variant="sectionHeader" as="h2">
-            Community Safety Tips
+            Safety tips
           </AppText>
           <ul className="list-disc pl-5 flex flex-col gap-1.5" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
             <li>Keep session planning inside SkillBridge chat until you feel comfortable.</li>

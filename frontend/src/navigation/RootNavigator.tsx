@@ -18,6 +18,7 @@ import { useConfirm } from '../components/confirm';
 import { AppButton, AppText, Avatar, EmptyState, Portal, TopBar, type MainTab } from '../components/Primitives';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import {
   ForgotPasswordScreen,
   OnboardingScreen,
@@ -603,10 +604,13 @@ function RequestSessionRoute() {
 function useLearnerOnlyRoute(session: SessionItem | null | undefined, allowed: (s: SessionItem) => boolean = () => true) {
   const { user } = useAuth();
   const { nav } = useActions();
+  const { showToast } = useToast();
   const misfit = Boolean(session && user && (session.learnerId !== user.id || !allowed(session)));
   useEffect(() => {
-    if (misfit && session) nav.replace(`/session/${session.id}`);
-  }, [misfit, session, nav]);
+    if (!misfit || !session) return;
+    if (session.hasReview) showToast('You already reviewed this session', 'info');
+    nav.replace(`/session/${session.id}`);
+  }, [misfit, session, nav, showToast]);
   return misfit;
 }
 

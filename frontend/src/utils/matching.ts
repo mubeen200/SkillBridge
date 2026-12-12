@@ -51,7 +51,7 @@ export function computeSkillMatch(
   );
   if (matchesGoal) {
     score += 18;
-    reasons.push(`Teaches your ${matchesGoal} goal`);
+    reasons.push(`You want ${matchesGoal}`);
   }
 
   // 2. Does the mentor want to learn a skill the user can teach?
@@ -91,9 +91,9 @@ export function computeSkillMatch(
 
   const kind: SkillMatchKind = isMutualSwap ? 'mutual' : canSwap ? 'swap' : matchesGoal ? 'goal' : 'none';
   let hint: string | undefined;
-  if (kind === 'mutual') hint = `Wants your ${wantedByMentor} · teaches your ${matchesGoal} goal`;
+  if (kind === 'mutual') hint = `Wants your ${wantedByMentor} · you want ${matchesGoal}`;
   else if (kind === 'swap') hint = `Wants your ${wantedByMentor} · swap possible`;
-  else if (kind === 'goal') hint = `Teaches your ${matchesGoal} goal`;
+  else if (kind === 'goal') hint = `You want ${matchesGoal}`;
 
   return { score, kind, isMutualSwap, canSwap, wantedByMentor, matchesGoal, hint, reasons };
 }

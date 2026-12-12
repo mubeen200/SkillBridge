@@ -137,6 +137,8 @@ export function MessagesInboxScreen({
       const returnSkill = s.offeredSwapTitle ?? 'their skill';
       const returnWho = viewerTeaches ? `${first} teaches you ${returnSkill}` : `you teach ${first} ${returnSkill}`;
       const returnAt = s.returnScheduledAt ? new Date(s.returnScheduledAt).getTime() : null;
+      // The row title names the same half of the swap the prompt is about
+      const aboutReturn = s.status !== 'PENDING' && !upcoming;
       const prompt =
         s.status === 'PENDING'
           ? viewerTeaches
@@ -149,7 +151,7 @@ export function MessagesInboxScreen({
               : returnAt > now
                 ? `${formatSessionDate(s.returnScheduledAt!)}: ${returnWho}.`
                 : `Check in about your swap: ${returnWho}.`;
-      out.set(id, { id, name, avatar: viewerTeaches ? s.learnerAvatar : s.mentorAvatar, skill: s.skillTitle, prompt });
+      out.set(id, { id, name, avatar: viewerTeaches ? s.learnerAvatar : s.mentorAvatar, skill: aboutReturn ? s.offeredSwapTitle ?? s.skillTitle : s.skillTitle, prompt });
     }
     return [...out.values()].filter((p) => {
       const q = query.trim().toLowerCase();
@@ -402,6 +404,13 @@ const LEARNER_ICEBREAKERS = [
   'Does our time still work for you?',
 ];
 
+// After a session has ended, scheduling questions no longer fit
+const AFTER_SESSION_CHIPS = [
+  'Thank you for the session!',
+  'Want to swap again sometime?',
+  'Here is what I will practise next:',
+];
+
 const TEACHER_ICEBREAKERS = [
   "Hi! What would you like to focus on?",
   'Anything I should know about how you like to learn?',
@@ -548,7 +557,16 @@ export function ChatThreadScreen({
   const isSelfChat = Boolean(user && otherUserId === user.id);
   // In a session thread you are the teacher when you are its mentor
   const youTeach = Boolean(session && user && session.mentorId === user.id);
-  const chipSuggestions = isSelfChat ? SELF_NOTE_CHIPS : youTeach ? TEACHER_ICEBREAKERS : LEARNER_ICEBREAKERS;
+  const sessionOver = Boolean(
+    session && (session.status === 'COMPLETED' || new Date(session.scheduledAt).getTime() + session.durationMins * 60_000 < Date.now()),
+  );
+  const chipSuggestions = isSelfChat
+    ? SELF_NOTE_CHIPS
+    : sessionOver
+      ? AFTER_SESSION_CHIPS
+      : youTeach
+        ? TEACHER_ICEBREAKERS
+        : LEARNER_ICEBREAKERS;
 
   return (
     <div className="relative h-[100dvh] overflow-hidden flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
