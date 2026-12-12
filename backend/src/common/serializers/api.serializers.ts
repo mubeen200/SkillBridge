@@ -244,7 +244,7 @@ export function serializeBadge(badge: any) {
 
 /** Every badge a member can earn, in display order. Locked ones describe how to earn them. */
 export const BADGE_CATALOG = [
-  { key: 'FIRST_SWAP', title: 'First Swap', description: 'Complete your first 1-on-1 skill swap' },
+  { key: 'FIRST_SWAP', title: 'First Swap', description: 'Complete your first skill swap' },
   { key: 'FIVE_STAR_HELPER', title: '5-Star Helper', description: 'Get a 5-star review from a learner' },
   { key: 'ACCESSIBLE_MENTOR', title: 'Accessible Mentor', description: 'Teach a session with accessibility support' },
   { key: 'MULTILINGUAL_BRIDGE', title: 'Multilingual Bridge', description: 'Share skills in 2+ languages' },

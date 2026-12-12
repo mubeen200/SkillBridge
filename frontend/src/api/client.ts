@@ -75,27 +75,49 @@ const PUBLIC_AUTH_PATHS = new Set([
   '/auth/reset-password',
 ]);
 
+/** "fullName must be longer…" -> "Full name must be longer…" */
+function humanizeValidatorMessage(msg: string): string {
+  const m = msg.trim().match(/^([a-z]+[A-Za-z]*)(\.[\w.]+)?\s+(.*)$/);
+  if (!m || !/[A-Z]/.test(m[1]) && !/^(must|should|is|has)\b/.test(m[3])) return msg.trim();
+  const names: Record<string, string> = { scheduledAt: 'time', returnScheduledAt: 'teach-back time', avatarUrl: 'photo' };
+  const field = names[m[1]] ?? m[1].replace(/([A-Z])/g, ' $1').toLowerCase();
+  const rest = m[3]
+    .replace(/^must be an email$/, "isn't a valid email address")
+    .replace(/^must be a valid ISO 8601 date string$/, "isn't a valid date")
+    .replace(/^must be longer than or equal to (\d+) characters$/, 'needs at least $1 characters')
+    .replace(/^must be shorter than or equal to (\d+) characters$/, 'can be at most $1 characters')
+    .replace(/^should not be empty$/, 'is required')
+    .replace(/^must be a string$/, 'is required');
+  const text = `${field.charAt(0).toUpperCase()}${field.slice(1)} ${rest}`;
+  return text.endsWith('.') ? text : `${text}.`;
+}
+
+/** Turn a server error into copy a person can act on; never show status codes or raw validator text. */
 function extractErrorMessage(data: unknown, status: number): string {
+  if (status >= 500) return 'Something went wrong on our side. Try again in a moment.';
+  if (status === 429) return 'Too many tries. Wait a moment, then try again.';
+
+  let message = '';
   if (data && typeof data === 'object' && 'message' in data) {
     const raw = (data as { message?: unknown }).message;
-    if (typeof raw === 'string' && raw.trim()) {
-      return raw.trim();
-    }
-    if (Array.isArray(raw)) {
-      const parts = raw
-        .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-        .map((item) => item.trim());
-      if (parts.length > 0) {
-        return parts.join('. ');
-      }
+    if (typeof raw === 'string') message = raw.trim();
+    else if (Array.isArray(raw)) {
+      const first = raw.find((item): item is string => typeof item === 'string' && item.trim().length > 0);
+      if (first) message = humanizeValidatorMessage(first);
     }
   }
-  return `Request failed (${status})`;
+  // Framework defaults ("Not Found", "Cannot PATCH /api/...", "Bad Request") are not for people
+  const generic = !message || /^(not found|bad request|forbidden|unauthorized|cannot (get|post|patch|delete) )/i.test(message);
+  if (!generic) return message;
+  if (status === 401) return 'Please sign in again.';
+  if (status === 403) return "You don't have access to that.";
+  if (status === 404) return "That's no longer available. It may have been removed.";
+  return "That didn't work. Check the details and try again.";
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   if (simulatedOffline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
-    throw new ApiError("You're offline — unable to reach SkillBridge servers.", 0, true);
+    throw new ApiError("You're offline. Reconnect, then try again.", 0, true);
   }
 
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;

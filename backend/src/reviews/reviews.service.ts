@@ -77,7 +77,7 @@ export class ReviewsService {
             data: {
               userId: session.mentorId,
               type: NotificationType.BADGE_EARNED,
-              title: 'New badge earned: 5-Star Helper!',
+              title: 'New badge: 5-Star Helper',
               body: 'Thank you for delivering a 5-star learning session.',
               referenceId: session.id,
             },

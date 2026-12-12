@@ -362,8 +362,8 @@ export class SessionsService {
               data: {
                 userId: participantId,
                 type: NotificationType.BADGE_EARNED,
-                title: 'New badge earned: First Swap!',
-                body: 'You completed your first 1-on-1 skill swap on SkillBridge.',
+                title: 'New badge: First Swap',
+                body: 'You completed your first skill swap.',
                 referenceId: session.id,
               },
             });
@@ -391,7 +391,7 @@ export class SessionsService {
             data: {
               userId: session.mentorId,
               type: NotificationType.BADGE_EARNED,
-              title: 'New badge earned: Accessible Mentor!',
+              title: 'New badge: Accessible Mentor',
               body: 'Thank you for supporting inclusive learning.',
               referenceId: session.id,
             },
