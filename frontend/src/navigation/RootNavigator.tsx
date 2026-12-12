@@ -690,6 +690,7 @@ function ChatRoute() {
         onBack={() => nav.back(tabRoot('messages'))}
         onOpenSession={(id) => nav.push(`/session/${id}`)}
         onReportUser={(id, name) => openSafety(id, name)}
+        onOpenProfile={(id) => nav.push(`/mentor/${id}`)}
         onReadMessages={refreshBadges}
       />
     </Page>

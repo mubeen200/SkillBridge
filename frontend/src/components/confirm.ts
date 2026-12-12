@@ -54,3 +54,34 @@ export function useConfirm() {
     [present],
   );
 }
+
+export interface ActionMenuItem {
+  text: string;
+  destructive?: boolean;
+  onSelect: () => void;
+}
+
+/** iOS action sheet listing a few actions (what a "…" button should open), plus Cancel. */
+export function useActionMenu() {
+  const [present] = useIonActionSheet();
+  return useCallback(
+    (header: string | undefined, items: ActionMenuItem[]) => {
+      void present({
+        header,
+        cssClass: 'sb-action-sheet',
+        buttons: [
+          ...items.map((item) => ({
+            text: item.text,
+            role: item.destructive ? 'destructive' : undefined,
+            handler: () => {
+              // Run after the sheet closes so a follow-up sheet or page can open cleanly
+              window.setTimeout(item.onSelect, 0);
+            },
+          })),
+          { text: 'Cancel', role: 'cancel' },
+        ],
+      });
+    },
+    [present],
+  );
+}

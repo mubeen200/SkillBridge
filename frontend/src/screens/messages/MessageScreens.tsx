@@ -17,7 +17,8 @@ import {
   Star,
   WifiOff,
 } from 'lucide-react';
-import { messagesApi, notificationsApi, sessionsApi } from '../../api/endpoints';
+import { messagesApi, notificationsApi, safetyApi, sessionsApi } from '../../api/endpoints';
+import { useActionMenu, useConfirm } from '../../components/confirm';
 import { ApiError } from '../../api/client';
 import {
   ChatMessagesSkeleton,
@@ -420,16 +421,48 @@ export function ChatThreadScreen({
   onOpenSession,
   onReportUser,
   onReadMessages,
+  onOpenProfile,
 }: {
   otherUserId: string;
   onBack: () => void;
   onOpenSession: (sessionId: string) => void;
   onReportUser: (userId: string, fullName: string) => void;
   onReadMessages: () => void;
+  onOpenProfile?: (userId: string) => void;
 }) {
   const { user } = useAuth();
   const { theme, scaled, settings } = useAccessibility();
   const { showToast } = useToast();
+  const openMenu = useActionMenu();
+  const confirm = useConfirm();
+  // "…" opens a menu, as in iOS Messages; reporting is one choice in it, never the default
+  const openSafetyMenu = (id: string, fullName: string) => {
+    const first = fullName.split(' ')[0];
+    openMenu(fullName, [
+      ...(onOpenProfile ? [{ text: 'View profile', onSelect: () => onOpenProfile(id) }] : []),
+      {
+        text: `Block ${first}`,
+        destructive: true,
+        onSelect: async () => {
+          const ok = await confirm({
+            header: `Block ${fullName}?`,
+            message: "They won't be able to message you or request sessions. You can unblock them in Safety & Privacy.",
+            confirmLabel: 'Block',
+            destructive: true,
+          });
+          if (!ok) return;
+          try {
+            await safetyApi.blockUser(id);
+            showToast(`${first} is blocked`, 'info');
+            onBack();
+          } catch (err) {
+            showToast(err instanceof ApiError ? err.message : 'Unable to block.', 'error');
+          }
+        },
+      },
+      { text: `Report ${first}…`, destructive: true, onSelect: () => onReportUser(id, fullName) },
+    ]);
+  };
   const [otherUser, setOtherUser] = useState<{ id: string; fullName: string; avatarUrl: string } | null>(null);
   const [session, setSession] = useState<SessionItem | undefined>(undefined);
   const [messages, setMessages] = useState<MessageItem[]>([]);
@@ -530,8 +563,8 @@ export function ChatThreadScreen({
           otherUser && !isSelfChat ? (
             <button
               type="button"
-              onClick={() => onReportUser(otherUser.id, otherUser.fullName)}
-              aria-label={`Safety options for ${otherUser.fullName}`}
+              onClick={() => openSafetyMenu(otherUser.id, otherUser.fullName)}
+              aria-label={`More options for ${otherUser.fullName}`}
               className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-lg cursor-pointer"
               style={{ color: theme.inkSecondary }}
             >
