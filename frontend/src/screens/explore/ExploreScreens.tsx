@@ -231,6 +231,17 @@ export function ExploreHomeScreen({
     filters.accessibilityTag,
   ].filter(Boolean).length;
 
+  // Applied filters as dismissible chips under the search field (the category has its own strip)
+  const appliedChips: { key: string; label: string; clear: Partial<ExploreFiltersState> }[] = [
+    ...(filters.search ? [{ key: 'search', label: `“${filters.search}”`, clear: { search: '' } }] : []),
+    ...(filters.mode ? [{ key: 'mode', label: formatModeLabel(filters.mode), clear: { mode: '' as const } }] : []),
+    ...(filters.level ? [{ key: 'level', label: formatLevelLabel(filters.level), clear: { level: '' as const } }] : []),
+    ...(filters.language ? [{ key: 'language', label: filters.language, clear: { language: '' } }] : []),
+    ...(filters.accessibilityTag
+      ? [{ key: 'a11y', label: filters.accessibilityTag, clear: { accessibilityTag: '' } }]
+      : []),
+  ];
+
   const isHC = settings.highContrast;
 
   const rankedSkills = React.useMemo(() => {
@@ -286,6 +297,7 @@ export function ExploreHomeScreen({
           </>
         }
         accessory={
+          <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -326,6 +338,41 @@ export function ExploreHomeScreen({
                 </span>
               )}
             </button>
+          </div>
+          {appliedChips.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-1 px-1" aria-label="Applied filters">
+              {appliedChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={() => onChangeFilters({ ...filters, ...chip.clear })}
+                  aria-label={`Remove filter: ${chip.label}`}
+                  className="sb-pressable shrink-0 min-h-[32px] pl-3 pr-2 rounded-full inline-flex items-center gap-1 font-medium whitespace-nowrap cursor-pointer"
+                  style={{
+                    backgroundColor: isHC ? '#FFFFFF' : theme.brandPrimarySoft,
+                    color: isHC ? '#000000' : theme.brandPrimary,
+                    border: isHC ? '2px solid #000000' : 'none',
+                    fontSize: `${Math.min(scaled(14), 18)}px`,
+                  }}
+                >
+                  {chip.label}
+                  <X size={14} strokeWidth={2.5} aria-hidden="true" />
+                </button>
+              ))}
+              {appliedChips.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChangeFilters({ ...filters, search: '', mode: '', level: '', language: '', accessibilityTag: '' })
+                  }
+                  className="shrink-0 min-h-[32px] px-2 font-normal whitespace-nowrap cursor-pointer"
+                  style={{ color: theme.brandPrimary, fontSize: `${Math.min(scaled(14), 18)}px` }}
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
+          )}
           </div>
         }
         pinnedAccessory={
@@ -724,51 +771,6 @@ export function ExploreHomeScreen({
           </span>
           <ChevronRight size={20} aria-hidden="true" style={{ color: theme.inkSecondary }} />
         </button>
-
-        {activeFilterCount > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <AppText variant="caption" muted>
-              Active filters:
-            </AppText>
-            {filters.mode && (
-              <span className="px-3 py-1 rounded-full font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary, fontSize: `${scaled(12)}px` }}>
-                {formatModeLabel(filters.mode)}
-              </span>
-            )}
-            {filters.level && (
-              <span className="px-3 py-1 rounded-full font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary, fontSize: `${scaled(12)}px` }}>
-                {formatLevelLabel(filters.level)}
-              </span>
-            )}
-            {filters.language && (
-              <span className="px-3 py-1 rounded-full font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary, fontSize: `${scaled(12)}px` }}>
-                {filters.language}
-              </span>
-            )}
-            {filters.accessibilityTag && (
-              <span className="px-3 py-1 rounded-full font-semibold" style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary, fontSize: `${scaled(12)}px` }}>
-                {filters.accessibilityTag}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() =>
-                onChangeFilters({
-                  search: '',
-                  category: 'All',
-                  mode: '',
-                  level: '',
-                  language: '',
-                  accessibilityTag: '',
-                })
-              }
-              className="min-h-[44px] px-2.5 underline font-semibold cursor-pointer"
-              style={{ color: theme.brandAccentInk, fontSize: `${scaled(13)}px` }}
-            >
-              Reset all
-            </button>
-          </div>
-        )}
 
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-busy="true">
