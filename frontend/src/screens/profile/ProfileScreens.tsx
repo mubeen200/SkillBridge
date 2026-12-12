@@ -117,7 +117,7 @@ export function SavedSkillsScreen({
           <EmptyState icon={Bookmark}
             title="No saved skills yet"
             description="Bookmark skills from Explore so you can revisit mentors and propose a swap anytime."
-            actionLabel="Explore Skills"
+            actionLabel="Explore skills"
             onAction={onExplore}
           />
         ) : (
@@ -297,7 +297,14 @@ export function MyProfileScreen({
             </div>
             <div>
               <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px` }}>
-                {user.stats.rating > 0 ? `${user.stats.rating.toFixed(1)}★` : '–'}
+                {user.stats.rating > 0 ? (
+                      <span className="inline-flex items-center gap-1">
+                        {user.stats.rating.toFixed(1)}
+                        <Star size={18} fill="currentColor" strokeWidth={0} aria-label="stars" />
+                      </span>
+                    ) : (
+                      '–'
+                    )}
               </div>
               <AppText variant="caption" muted>
                 {user.stats.rating > 0 ? 'Rating' : 'No rating'}
@@ -550,8 +557,8 @@ export function EditProfileScreen({
     if (dirty) {
       const ok = await confirm({
         header: 'Discard your changes?',
-        confirmLabel: 'Discard Changes',
-        cancelLabel: 'Keep Editing',
+        confirmLabel: 'Discard changes',
+        cancelLabel: 'Keep editing',
         destructive: true,
       });
       if (!ok) return;
@@ -626,7 +633,7 @@ export function EditProfileScreen({
     const ok = await confirm({
       header: `Delete “${listing.title}”?`,
       message: 'Listings with past sessions are paused instead, to keep your history.',
-      confirmLabel: 'Delete Listing',
+      confirmLabel: 'Delete listing',
       destructive: true,
     });
     if (!ok) return;
@@ -822,7 +829,7 @@ export function EditProfileScreen({
             <EmptyState icon={Sparkles}
               title="You haven't offered a skill yet"
               description="Share a practical skill you enjoy to start earning credits and helping neighbors."
-              actionLabel="Offer a Skill"
+              actionLabel="Offer a skill"
               onAction={onOpenOfferSkill}
             />
           ) : (
@@ -1115,7 +1122,7 @@ export function AccessibilitySettingsScreen({ onBack }: { onBack: () => void }) 
                     }}
                   >
                     <span style={{ fontSize: `${Math.round(14 * opt.value)}px`, lineHeight: 1.1 }}>Aa</span>
-                    <span className="opacity-90">{opt.value.toFixed(1)}x</span>
+                    <span className="opacity-90">{opt.label}</span>
                   </button>
                 );
               })}

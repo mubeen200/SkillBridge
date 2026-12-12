@@ -12,7 +12,6 @@ import {
   MessageSquare,
   RefreshCw,
   Share2,
-  Sparkles,
   Star,
   Video,
   WifiOff,
@@ -704,7 +703,7 @@ export function MySessionsScreen({
       const ok = await confirm({
         header: action === 'decline' ? `Decline ${session.learnerName.split(' ')[0]}'s request?` : 'Cancel this session?',
         message: 'They will be notified. This cannot be undone.',
-        confirmLabel: action === 'decline' ? 'Decline Request' : 'Cancel Session',
+        confirmLabel: action === 'decline' ? 'Decline request' : 'Cancel session',
         destructive: true,
       });
       if (!ok) return;
@@ -718,7 +717,7 @@ export function MySessionsScreen({
       onSessionMutated();
       showToast(
         action === 'accept'
-          ? 'Session accepted!'
+          ? 'Session accepted'
           : action === 'decline'
             ? 'Request declined.'
             : 'Session cancelled.',
@@ -737,8 +736,8 @@ export function MySessionsScreen({
       const ok = await confirm({
         header: `Mark “${entry.title}” as not happened?`,
         message: `${entry.partnerName.split(' ')[0]} will be notified, and no credits move.`,
-        confirmLabel: "It Didn't Happen",
-        cancelLabel: 'Go Back',
+        confirmLabel: "It didn't happen",
+        cancelLabel: 'Go back',
         destructive: true,
       });
       if (!ok) return;
@@ -1404,7 +1403,7 @@ export function SessionDetailScreen({
                   : session.status === 'PENDING'
                     ? 'Withdraw Request'
                     : 'Cancel Session',
-              cancelLabel: 'Keep It',
+              cancelLabel: 'Keep it',
               destructive: true,
             });
             if (!ok) return;
@@ -1643,17 +1642,9 @@ export function SessionDetailScreen({
               <SkillBridgeLogo size={52} animated />
             </div>
 
-            <span
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
-              style={{ backgroundColor: theme.brandAccentSoft, color: theme.brandAccentInk }}
-            >
-              <Sparkles size={13} aria-hidden="true" />
-              SkillBridge Milestone
-            </span>
-
             <div className="flex flex-col gap-1">
               <AppText variant="screenTitle" as="h2">
-                Session Completed!
+                Session completed
               </AppText>
               <AppText variant="body" muted>
                 You completed <strong>{session.skillTitle}</strong> with {otherUserName}.
@@ -1670,7 +1661,7 @@ export function SessionDetailScreen({
             >
               <Award size={18} aria-hidden="true" />
               <span>
-                {isMentor ? '+1 Skill Credit earned for teaching!' : 'Community impact & badges updated!'}
+                {isMentor ? '+1 Skill Credit for teaching' : 'Your badges and history are updated'}
               </span>
             </div>
 
@@ -1693,10 +1684,10 @@ export function SessionDetailScreen({
                 fullWidth
                 onClick={async () => {
                   const res = await shareNative({
-                    title: 'SkillBridge Milestone!',
+                    title: 'SkillBridge',
                     text: `I just completed "${session.skillTitle}" on SkillBridge — trading practical skills with zero fees!`,
                   });
-                  if (res === 'copied') showToast('Milestone copied to share!', 'success');
+                  if (res === 'copied') showToast('Copied to share', 'success');
                 }}
               >
                 <Share2 size={16} aria-hidden="true" />
@@ -1748,7 +1739,7 @@ export function RescheduleSessionScreen({
         scheduledAt: scheduled.toISOString(),
         rescheduleNote: note.trim() || undefined,
       });
-      showToast('Session time updated!', 'success');
+      showToast('Session time updated', 'success');
       onUpdated(updated);
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Unable to reschedule session.', 'error');
@@ -1895,7 +1886,7 @@ export function LeaveReviewScreen({
         tags,
         comment: trimmed,
       });
-      showToast('Thank you for your review!', 'success');
+      showToast('Review posted. Thank you.', 'success');
       onSubmitted();
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Unable to submit review.', 'error');

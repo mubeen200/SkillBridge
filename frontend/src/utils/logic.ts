@@ -106,9 +106,9 @@ export function formatModeLabel(mode: SessionMode): string {
     case 'ONLINE':
       return 'Online';
     case 'IN_PERSON':
-      return 'In-Person';
+      return 'In person';
     case 'BOTH':
-      return 'Online & In-Person';
+      return 'Online or in person';
   }
 }
 

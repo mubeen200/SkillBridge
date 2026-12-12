@@ -545,7 +545,7 @@ export function SignInScreen({
           </div>
 
           <AppButton type="submit" fullWidth size="lg" disabled={loading}>
-            <span>{loading ? 'Signing in…' : 'Sign In'}</span>
+            <span>{loading ? 'Signing in…' : 'Sign in'}</span>
             {!loading && <ArrowRight size={18} aria-hidden="true" />}
           </AppButton>
 
@@ -585,7 +585,7 @@ export function SignInScreen({
               className="font-semibold underline underline-offset-4 min-h-[44px] px-1 cursor-pointer"
               style={{ color: theme.brandPrimary }}
             >
-              Create Account
+              Create account
             </button>
           </AppText>
         </div>
@@ -845,7 +845,7 @@ export function SignUpScreen({
           </label>
 
           <AppButton type="submit" fullWidth size="lg" disabled={loading}>
-            <span>{loading ? 'Creating Account…' : 'Create Account'}</span>
+            <span>{loading ? 'Creating account…' : 'Create account'}</span>
             {!loading && <ArrowRight size={18} aria-hidden="true" />}
           </AppButton>
         </form>
@@ -1043,7 +1043,7 @@ export function ForgotPasswordScreen({ onBack }: { onBack: () => void }) {
               Your password has been securely updated. You can now sign in with your new credentials.
             </AppText>
             <AppButton fullWidth size="lg" onClick={onBack}>
-              Back to Sign In
+              Back to sign in
             </AppButton>
           </div>
         )}
@@ -1154,7 +1154,7 @@ export function OnboardingScreen({
       });
       updateUserLocal(res.user);
       await updateSettings({ defaultCommPrefs: commPrefs });
-      showToast('Profile preferences saved!', 'success');
+      showToast('Preferences saved', 'success');
       onComplete();
     } catch (err) {
       showToast(

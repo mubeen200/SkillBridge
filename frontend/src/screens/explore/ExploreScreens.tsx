@@ -284,7 +284,7 @@ export function ExploreHomeScreen({
                 className="min-h-[44px] px-2 font-semibold cursor-pointer"
                 style={{ color: theme.brandPrimary, fontSize: `${Math.min(scaled(17), 21)}px` }}
               >
-                Sign In
+                Sign in
               </button>
             )}
             <NavIconButton
@@ -789,7 +789,7 @@ export function ExploreHomeScreen({
           <EmptyState icon={SearchX}
             title={activeFilterCount > 0 || filters.search || filters.category !== 'All' ? 'No skills match these filters' : 'No skills yet'}
             description="Try clearing a filter or post a Community Request so local mentors know what you'd like to learn."
-            actionLabel="Post a Skill Request"
+            actionLabel="Post a skill request"
             onAction={onOpenCommunityRequests}
           />
         ) : (
@@ -881,7 +881,7 @@ export function ExploreFilterModal({
   // No "Any" chips: nothing selected means any; tap a selected chip again to clear it
   const modes: { value: SessionMode; label: string }[] = [
     { value: 'ONLINE', label: 'Online' },
-    { value: 'IN_PERSON', label: 'In-Person' },
+    { value: 'IN_PERSON', label: 'In person' },
     { value: 'BOTH', label: 'Online or in person' },
   ];
 
@@ -1484,21 +1484,19 @@ export function SkillDetailScreen({
         ) : (
           <>
             <section className="flex flex-col gap-2 pt-1">
-              <span
-                className="font-semibold uppercase"
-                style={{ fontSize: `${Math.min(scaled(13), 17)}px`, color: theme.brandPrimary, letterSpacing: '0.03em' }}
-              >
-                {skill.category} · {formatLevelLabel(skill.level)}
-              </span>
               <AppText variant="screenTitle" as="h2">
                 {skill.title}
               </AppText>
-              {/* The one place format, length and languages appear */}
+              {/* The one place level, format, length and languages appear */}
               <ul
                 className="flex flex-wrap items-center gap-x-4 gap-y-1.5"
                 aria-label="Session facts"
                 style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}
               >
+                <li className="inline-flex items-center gap-1.5">
+                  <Award size={16} aria-hidden="true" />
+                  {skill.category} · {formatLevelLabel(skill.level)}
+                </li>
                 <li className="inline-flex items-center gap-1.5">
                   {skill.mode === 'IN_PERSON' ? <MapPin size={16} aria-hidden="true" /> : <Video size={16} aria-hidden="true" />}
                   {formatModeLabel(skill.mode)}
@@ -1926,7 +1924,14 @@ export function MentorProfileScreen({
                 </div>
                 <div>
                   <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px` }}>
-                    {profile.user.stats.rating > 0 ? `${profile.user.stats.rating.toFixed(1)}★` : '–'}
+                    {profile.user.stats.rating > 0 ? (
+                      <span className="inline-flex items-center gap-1">
+                        {profile.user.stats.rating.toFixed(1)}
+                        <Star size={18} fill="currentColor" strokeWidth={0} aria-label="stars" />
+                      </span>
+                    ) : (
+                      '–'
+                    )}
                   </div>
                   <AppText variant="caption" muted>
                     {profile.user.stats.rating > 0 ? 'Rating' : 'No rating'}
@@ -2045,7 +2050,10 @@ export function MentorProfileScreen({
                         {rev.reviewerName}
                       </span>
                       <span className="font-semibold tabular-nums" style={{ color: theme.inkPrimary, fontSize: `${scaled(13)}px` }}>
-                        {rev.rating.toFixed(1)} ★
+                        <span className="inline-flex items-center gap-0.5">
+                          {rev.rating.toFixed(1)}
+                          <Star size={13} fill="currentColor" strokeWidth={0} aria-label="stars" />
+                        </span>
                       </span>
                     </div>
                     <AppText variant="body" muted>
@@ -2128,7 +2136,7 @@ export function CommunityRequestsScreen({
       setOfferedSwapSkill('');
       setNotes('');
       setShowPostForm(false);
-      showToast('Community request posted!', 'success');
+      showToast('Request posted', 'success');
       await loadRequests();
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Unable to post request.', 'error');
@@ -2158,7 +2166,7 @@ export function CommunityRequestsScreen({
     const ok = await confirm({
       header: `Close your request for ${req.wantedSkill}?`,
       message: 'It stops showing to mentors. You can post a new one any time.',
-      confirmLabel: 'Close Request',
+      confirmLabel: 'Close request',
       destructive: true,
     });
     if (!ok) return;
@@ -2249,8 +2257,8 @@ export function CommunityRequestsScreen({
                   style={{ fontSize: `${scaled(14)}px` }}
                 >
                   <option value="ONLINE">Online</option>
-                  <option value="IN_PERSON">In-Person</option>
-                  <option value="BOTH">Online &amp; In-Person</option>
+                  <option value="IN_PERSON">In person</option>
+                  <option value="BOTH">Online or in person</option>
                 </select>
               </div>
             </div>
@@ -2296,7 +2304,7 @@ export function CommunityRequestsScreen({
           <EmptyState icon={HandHeart}
             title="No open skill requests yet"
             description="Be the first to ask the community for a skill you'd like to learn or swap."
-            actionLabel="Post a Skill Request"
+            actionLabel="Post a skill request"
             onAction={() => {
               if (!isAuthenticated) {
                 onRequireAuth('Sign in to post a community skill request');
@@ -2497,11 +2505,11 @@ export function OfferSkillScreen({
             className="sb-card p-5 flex flex-col gap-4"
           >
             <AppText variant="sectionHeader" as="h2">
-              Basic Skill Details
+              Basic details
             </AppText>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="offer-title" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                Skill Title
+                Title
               </label>
               <input
                 id="offer-title"
@@ -2586,7 +2594,7 @@ export function OfferSkillScreen({
             </fieldset>
 
             <AppButton type="submit" fullWidth size="lg">
-              <span>Next: Format &amp; Accessibility</span>
+              <span>Next: Format and accessibility</span>
               <ArrowRight size={18} aria-hidden="true" />
             </AppButton>
           </form>
@@ -2599,7 +2607,7 @@ export function OfferSkillScreen({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="offer-mode" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                  Session Mode
+                  Format
                 </label>
                 <select
                   id="offer-mode"
@@ -2609,13 +2617,13 @@ export function OfferSkillScreen({
                   style={{ fontSize: `${scaled(14)}px` }}
                 >
                   <option value="ONLINE">Online</option>
-                  <option value="IN_PERSON">In-Person</option>
-                  <option value="BOTH">Online &amp; In-Person</option>
+                  <option value="IN_PERSON">In person</option>
+                  <option value="BOTH">Online or in person</option>
                 </select>
               </div>
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="offer-duration" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                  Session Length
+                  Length
                 </label>
                 <select
                   id="offer-duration"
@@ -2662,7 +2670,7 @@ export function OfferSkillScreen({
 
             <div className="flex flex-col gap-2">
               <AppText variant="cardTitle" as="h3">
-                Accessibility Support Offered
+                Accessibility support you offer
               </AppText>
               <div className="flex flex-wrap gap-2">
                 {ACCESSIBILITY_OPTIONS.map((tag) => {
@@ -2739,7 +2747,7 @@ export function OfferSkillScreen({
             </div>
 
             <AppButton type="submit" fullWidth size="lg" disabled={submitting}>
-              {submitting ? 'Publishing Skill…' : 'Publish Skill Listing'}
+              {submitting ? 'Publishing…' : 'Publish listing'}
             </AppButton>
           </form>
         )}

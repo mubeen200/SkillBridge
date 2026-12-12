@@ -328,12 +328,12 @@ export function CommunityCirclesScreen({
       if (editingCircle) {
         const updated = await workshopsApi.update(editingCircle.id, payload);
         setCircles((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-        showToast('Community Circle updated!', 'success');
+        showToast('Circle updated', 'success');
       } else {
         const created = await workshopsApi.create(payload);
         setCircles((prev) => [created, ...prev]);
         setActiveTab('hosting');
-        showToast('Community Circle created!', 'success');
+        showToast('Circle created', 'success');
       }
       setEditorOpen(false);
       setEditingCircle(null);
@@ -504,10 +504,10 @@ export function CommunityCirclesScreen({
                   }
                 >
                   <div
-                    className="px-3 pt-1.5 pb-1 text-[11px] font-bold uppercase tracking-wider"
-                    style={{ color: theme.inkSecondary }}
+                    className="px-3 pt-1.5 pb-1"
+                    style={{ color: theme.inkSecondary, fontSize: `${Math.min(scaled(13), 17)}px` }}
                   >
-                    Sort circles by
+                    Sort by
                   </div>
                   <div
                     ref={sortListRef}
@@ -888,7 +888,7 @@ export function CommunityCirclesScreen({
                         onClick={() => {
                           hapticLight();
                           downloadWorkshopIcs(circle);
-                          showToast('Calendar invite (.ics) downloaded!', 'success');
+                          showToast('Calendar invite downloaded', 'success');
                         }}
                         className="sb-pressable min-h-[42px] px-3.5 rounded-full font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                         style={{
@@ -1165,8 +1165,8 @@ export function CommunityCirclesScreen({
                         style={{ fontSize: `${scaled(13.5)}px` }}
                       >
                         <option value="ONLINE">Online</option>
-                        <option value="IN_PERSON">In-Person</option>
-                        <option value="BOTH">Online &amp; In-Person</option>
+                        <option value="IN_PERSON">In person</option>
+                        <option value="BOTH">Online or in person</option>
                       </select>
                     </div>
                   </div>

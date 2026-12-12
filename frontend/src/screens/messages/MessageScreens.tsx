@@ -189,7 +189,7 @@ export function MessagesInboxScreen({
           <EmptyState icon={WifiOff}
             title="Couldn't load your messages"
             description="Check your connection, then try again."
-            actionLabel="Try Again"
+            actionLabel="Try again"
             onAction={() => void loadInbox()}
           />
         ) : filtered.length === 0 && unmessaged.length === 0 && query.trim() ? (
@@ -198,7 +198,7 @@ export function MessagesInboxScreen({
           <EmptyState icon={MessageCircle}
             title="No messages yet"
             description="When you propose a swap or message a mentor, your conversation appears right here."
-            actionLabel="Explore Skills"
+            actionLabel="Explore skills"
             onAction={onExplore}
           />
         ) : (
