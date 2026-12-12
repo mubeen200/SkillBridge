@@ -80,4 +80,10 @@ export class SessionsController {
   completeReturn(@Param('id') id: string, @CurrentUser() user: AuthUser) {
     return this.sessionsService.completeReturn(id, user.id);
   }
+
+  @Patch(':id/return/missed')
+  @ApiOperation({ summary: "The second half of a swap didn't happen: clear its time so it can be rescheduled" })
+  missReturn(@Param('id') id: string, @CurrentUser() user: AuthUser) {
+    return this.sessionsService.missReturn(id, user.id);
+  }
 }

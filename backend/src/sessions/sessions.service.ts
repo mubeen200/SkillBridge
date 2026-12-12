@@ -531,6 +531,44 @@ export class SessionsService {
     return serializeSession(updated);
   }
 
+  /**
+   * The teach-back half didn't take place: clear its time so it returns to "Pick a time".
+   * Nothing is marked done and no credits move.
+   */
+  async missReturn(id: string, userId: string) {
+    const session = await this.getOwnedSession(id, userId, 'either');
+    if (!session.isSwap || !session.returnScheduledAt) {
+      throw new BadRequestException('There is no scheduled second half to update');
+    }
+    if (session.returnCompletedAt) {
+      throw new BadRequestException('This half of the swap is already done');
+    }
+    if (session.returnScheduledAt > new Date()) {
+      throw new BadRequestException('This half has not started yet');
+    }
+
+    const otherUserId = session.mentorId === userId ? session.learnerId : session.mentorId;
+    const actorName = session.mentorId === userId ? session.mentor.fullName : session.learner.fullName;
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.session.update({
+        where: { id },
+        data: { returnScheduledAt: null },
+        include: SESSION_INCLUDE,
+      });
+      await tx.notification.create({
+        data: {
+          userId: otherUserId,
+          type: NotificationType.SESSION_RESCHEDULED,
+          title: `${actorName} says the other half of your swap didn't happen`,
+          body: `Pick a new time for ${session.offeredSwapTitle ?? session.skillListing.title}`,
+          referenceId: session.id,
+        },
+      });
+      return saved;
+    });
+    return serializeSession(updated);
+  }
+
   private async getOwnedSession(id: string, userId: string, role: 'mentor' | 'learner' | 'either') {
     const session = await this.prisma.session.findUnique({
       where: { id },

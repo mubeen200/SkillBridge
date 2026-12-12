@@ -249,4 +249,4 @@ Top issues, verified in code:
 - **F18, F19, F20 (P2):** Book selectable at 0 credits; one credit can book many sessions (checked at booking, taken at completion); "It happened" has no undo.
 - **F5, F6 (P2):** review form prefilled with 5 coral stars and 2 tags.
 
-Next: waiting on the owner's priority and scope choice.
+Owner decisions (2026-12-12): fix **everything** in order: correctness and trust first (F1, F18, F19, F20, F5, F6), then skills and onboarding (F2, F3, F21, F22), then the remaining P1/P2s (F4, F7-F17, F40), then all P3s, then polish and a fresh critique. **Backend change approved for F19:** hold a credit when a booking is made, release it on decline or cancel, and show it as held in the ledger.

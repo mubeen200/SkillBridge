@@ -208,6 +208,10 @@ export const sessionsApi = {
 
   completeReturn: (id: string) =>
     apiRequest<SessionItem>(`/sessions/${encodeURIComponent(id)}/return/complete`, { method: 'PATCH' }),
+
+  /** Swaps: the teach-back didn't happen; clears its time so it can be set again. */
+  missReturn: (id: string) =>
+    apiRequest<SessionItem>(`/sessions/${encodeURIComponent(id)}/return/missed`, { method: 'PATCH' }),
 };
 
 export const messagesApi = {

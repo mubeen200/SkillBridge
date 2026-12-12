@@ -735,7 +735,10 @@ export function MySessionsScreen({
     if (outcome === 'missed') {
       const ok = await confirm({
         header: `Mark “${entry.title}” as not happened?`,
-        message: `${entry.partnerName.split(' ')[0]} will be notified, and no credits move.`,
+        message:
+          entry.half === 'return'
+            ? `${entry.partnerName.split(' ')[0]} will be notified. It goes back to Pick a time so you can set a new one.`
+            : `${entry.partnerName.split(' ')[0]} will be notified, and no credits move.`,
         confirmLabel: "It didn't happen",
         cancelLabel: 'Go back',
         destructive: true,
@@ -744,8 +747,11 @@ export function MySessionsScreen({
     }
     setBusyId(entry.key);
     try {
-      if (entry.half === 'return') await sessionsApi.completeReturn(session.id);
-      else if (outcome === 'done') await sessionsApi.complete(session.id);
+      // Each half records exactly the outcome chosen; a missed teach-back returns to "Pick a time"
+      if (entry.half === 'return') {
+        if (outcome === 'done') await sessionsApi.completeReturn(session.id);
+        else await sessionsApi.missReturn(session.id);
+      } else if (outcome === 'done') await sessionsApi.complete(session.id);
       else await sessionsApi.cancel(session.id);
       await loadSessions();
       onSessionMutated();
@@ -1261,7 +1267,18 @@ export function SessionDetailScreen({
   // The requester (learner of the first half) teaches back in the second half
   const returnStarted = session.returnScheduledAt ? new Date(session.returnScheduledAt).getTime() <= Date.now() : false;
   const swapAlive = session.status === 'PENDING' || session.status === 'ACCEPTED' || session.status === 'COMPLETED';
-  const swapHalves: { key: string; role: string; title: string; when?: string; done: boolean; action?: { label: string; onClick: () => void } }[] = [
+  const missReturnHalf = async () => {
+    const ok = await confirm({
+      header: `Mark “${session.offeredSwapTitle ?? 'this half'}” as not happened?`,
+      message: `${otherFirst} will be notified. It goes back to Pick a time so you can set a new one.`,
+      confirmLabel: "It didn't happen",
+      cancelLabel: 'Go back',
+      destructive: true,
+    });
+    if (ok && (await mutate(() => sessionsApi.missReturn(session.id)))) showToast('Marked as not happened', 'info');
+  };
+  type HalfAction = { label: string; onClick: () => void };
+  const swapHalves: { key: string; role: string; title: string; when?: string; done: boolean; action?: HalfAction; secondary?: HalfAction }[] = [
     { key: 'main', role: isMentor ? 'You teach' : 'You learn', title: session.skillTitle, when: session.scheduledAt, done: session.status === 'COMPLETED' },
     {
       key: 'return',
@@ -1275,6 +1292,10 @@ export function SessionDetailScreen({
           : returnStarted && session.status !== 'PENDING'
             ? { label: 'It happened', onClick: () => void mutate(() => sessionsApi.completeReturn(session.id)) }
             : { label: session.returnScheduledAt ? 'Change' : 'Set a time', onClick: () => setReturnSheet(true) },
+      secondary:
+        swapAlive && !session.returnCompletedAt && returnStarted && session.status !== 'PENDING'
+          ? { label: "Didn't happen", onClick: () => void missReturnHalf() }
+          : undefined,
     },
   ];
   const saveReturn = async () => {
@@ -1342,6 +1363,17 @@ export function SessionDetailScreen({
                       {half.done ? ' · Done' : ''}
                     </span>
                   </div>
+                  {half.secondary && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={half.secondary.onClick}
+                      className="shrink-0 min-h-[44px] px-1 font-semibold cursor-pointer disabled:opacity-50"
+                      style={{ color: hc ? '#000000' : theme.brandPrimary, fontSize: `${scaled(14)}px` }}
+                    >
+                      {half.secondary.label}
+                    </button>
+                  )}
                   {half.action && (
                     <button
                       type="button"
