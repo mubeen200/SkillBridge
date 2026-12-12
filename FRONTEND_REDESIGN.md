@@ -287,3 +287,7 @@ Backend restarted on the new build, `prisma:repair` run (3 test messages removed
   - D3: placeholders at 3.3:1. D4: an unbalanced heading and a straggler word.
 
 Owner decisions (2026-12-12, round 6): fix **everything** in order: trust and safety first (F1, F2, F3, F4, D1, D2), then High Contrast and large text, then Explore and efficiency, then the remaining P3s. Use **British English** everywhere (F8), including seeded listing copy via `prisma:repair` and `seed.ts`.
+
+### Round 6 progress
+- **Done:** F1, F3, F4, D1, D2 (`2c36036`), F2 (`f2e425f`, `useActionMenu`), F12, F13, F22, F23, F24 (`82ce986`).
+- **Next:** F7, F10, F14, F18, F17, F19; then F5, F6, F8 (British English sweep, including `seed.ts` and `prisma:repair` for listing copy), F9, F11, F15, F16, F20, F21, D3, D4; then polish and a fresh critique.
