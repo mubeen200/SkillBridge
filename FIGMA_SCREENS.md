@@ -1,0 +1,52 @@
+# Figma recreation of the SkillBridge app: status & handoff
+
+The goal is every app screen rebuilt as **editable Figma design frames** (390×844), built from shared components and tokens, plus **prototype links** that follow the app's real navigation. The owner chose this on 2026-12-13 (editable design plus prototype, not a code layer).
+
+- **File:** https://www.figma.com/design/smTZZfvca5bxo7I1ZTgmke (key `smTZZfvca5bxo7I1ZTgmke`)
+- **Plan:** "Mubeen Haider's team" (`team::1556046368071665313`). The owner's seat shows as View, but writing works.
+- **Figma MCP session id:** `9cedf196-bf33-4496-a140-7bb6566c4dab`. Make a new session if it's rejected.
+- **Pages:** Screens `0:1`, Foundations `2:23`.
+
+## Decisions
+- **Photos:** the owner approved downloading the app's demo photos and uploading them into Figma. There are 17: 6 avatars, 8 listing covers and 3 Welcome slides. They were downloaded to the session scratch folder `figimg/` (named `avatar-<first>.jpg`, `cover-<slug>.jpg`, `welcome-N.jpg`). If they're missing, re-fetch with `GET /api/skills` (`coverImage`, `mentorAvatar`) and the URLs in `AuthScreens.tsx`.
+- **Font:** the app uses SF Pro (the iOS system font). Figma refuses SF Pro until Apple's licence is accepted. The owner accepted it, but the tool still got "license agreement has not been accepted". So the text styles use **Inter** for now.
+  - Every text layer uses a text style.
+  - **To switch:** change each `iOS/*` style's `fontName` to SF Pro (Inter "Semi Bold" becomes SF Pro "Semibold"), after `loadFontAsync` succeeds.
+  - Fraunces (SemiBold) is the wordmark only.
+
+## Foundations (created)
+- **Variable collection** `SkillBridge` (`VariableCollectionId:2:24`), mode Light. Variables:
+  - `color/canvas` 2:25, `surface` 2:26, `subtle` 2:27, `control-fill` 2:28, `hairline` 2:29
+  - `ink` 2:30, `ink-secondary` 2:31
+  - `teal` 2:32, `teal-soft` 2:33, `on-teal` 2:34
+  - `coral` 2:35, `coral-soft` 2:36, `coral-ink` 2:37, `badge` 2:38
+  - `success` 2:39, `success-bg` 2:40, `warning` 2:41, `warning-bg` 2:42, `danger` 2:43
+  - IDs are `VariableID:2:NN`.
+- **Text styles:** `iOS/Large Title` 34 Bold, `Title 1` 28, `Title 2` 22, `Title 3` 20 Semibold, `Headline` 17 Semibold, `Body` 17, `Callout` 16, `Subheadline` 15 (plus `Emphasis`), `Footnote` 13 (plus `Emphasis`), `Caption 1` 12, `Caption 2` 11 Medium, `Brand/Wordmark`. Look them up by name with `getLocalTextStylesAsync`.
+
+## Build order
+1. Upload the photos onto the Foundations page as named image frames, so screens can reuse their `imageHash`.
+2. **Components** (Foundations page):
+   - Status bar, Nav bar (back / title / trailing), Large-title header, and Tab bar with 4 variants (active tab).
+   - Button (primary / secondary / text), Chip (default / selected), Segmented control, Search field, List row (icon, title, subtitle, value, chevron).
+   - Skill card, Avatar, Section header, Badge.
+3. **Screens** (Screens page), one section per flow:
+   - **Auth:** Splash, Welcome, Sign in, Sign up, Forgot, Onboarding 1, Onboarding 2.
+   - **Explore:** Explore, Filters sheet, Search, Skill Detail, peer profile, Request form, Request sent, Wanted, Circles, Activity, Offer 1, Offer 2.
+   - **Sessions:** Sessions (Active), Session Details, Reschedule, Leave a review.
+   - **Messages:** Inbox, Chat, New message sheet.
+   - **Profile:** Profile, Edit Profile, Skill Credits, Saved, Display & Accessibility, Learning Preferences, Safety & Privacy, How Swaps Work sheet.
+4. **Prototype** (`setReactionsAsync`):
+   - Tab bar items navigate to the tab roots; Back uses the BACK action.
+   - Cards open Skill Detail; rows open their sub-pages.
+   - Sheets open as overlays (Filters, New message, How Swaps Work).
+   - The flow starts at Welcome.
+5. Screenshot-compare against the running app (http://localhost:5174, demo login in CLAUDE.md), then retry the SF Pro switch.
+
+## Progress
+- [x] File, pages, variables, text styles
+- [ ] Photos uploaded
+- [ ] Components
+- [ ] Screens: Auth / Explore / Sessions / Messages / Profile
+- [ ] Prototype links
+- [ ] Visual check, SF Pro swap
