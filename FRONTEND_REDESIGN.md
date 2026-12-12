@@ -250,3 +250,8 @@ Top issues, verified in code:
 - **F5, F6 (P2):** review form prefilled with 5 coral stars and 2 tags.
 
 Owner decisions (2026-12-12): fix **everything** in order: correctness and trust first (F1, F18, F19, F20, F5, F6), then skills and onboarding (F2, F3, F21, F22), then the remaining P1/P2s (F4, F7-F17, F40), then all P3s, then polish and a fresh critique. **Backend change approved for F19:** hold a credit when a booking is made, release it on decline or cancel, and show it as held in the ledger.
+
+### Round 4 progress (2026-12-12)
+- **Done:** F1 (`2fa3d2c`, new `PATCH /sessions/:id/return/missed`), F5, F6, F18, F19, F20 (`3600648`, derived credit hold in `backend/src/common/credits/held-credits.ts`, `heldCredits` on users and the credits summary, `useDeferredCommit` Undo toast), F2, F3, F21, F22 (`3915919`), F4 (`2b15849`), F10 (`81ffa09`, `sessionTodoCounts` in `utils/logic.ts`), F15, F16, F39 (`db31812`, `sb-t-*` classes), F7, F8, F9 (`d04b57d`).
+- **Backend changed:** run `cd backend; npm run build`, then restart `node dist/main`. No migration needed.
+- **Next:** F11, F12 (Offer and Review forms), F13, F14, F17, F40, then all P3s (F23-F38, F41), then polish and a fresh critique.
