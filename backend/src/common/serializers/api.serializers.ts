@@ -92,7 +92,7 @@ const CATEGORY_COVERS: Record<string, string> = {
 
 function resolveCoverImage(title: string, category: string): string {
   const lower = title.toLowerCase();
-  if (lower.includes('watercolor') || lower.includes('botanical')) {
+  if (lower.includes('watercolo') || lower.includes('botanical')) {
     return 'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?auto=format&fit=crop&w=900&q=80';
   }
   if (lower.includes('photo')) {

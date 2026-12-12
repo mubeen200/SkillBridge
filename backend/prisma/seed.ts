@@ -74,13 +74,13 @@ async function main() {
       email: 'sara@skillbridge.app',
       passwordHash,
       fullName: 'Sara Malik',
-      bio: 'Retired art teacher sharing traditional Urdu calligraphy and watercolor painting.',
+      bio: 'Retired art teacher sharing traditional Urdu calligraphy and watercolour painting.',
       avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=240&q=80',
       city: 'Karachi',
       isVerified: true,
       skillCredits: 5,
       languages: ['Urdu', 'English'],
-      teachSkills: ['Urdu Calligraphy', 'Watercolor Painting'],
+      teachSkills: ['Urdu Calligraphy', 'Watercolour Painting'],
       learnSkills: ['Smartphone Photography', 'Digital Design'],
       highContrast: true,
       textScale: 1.2,
@@ -134,7 +134,7 @@ async function main() {
       category: 'Design',
       level: SkillLevel.BEGINNER,
       description:
-        'Learn Auto Layout, reusable components, and accessible color contrast by building a real mobile screen together.',
+        'Learn Auto Layout, reusable components, and accessible colour contrast by building a real mobile screen together.',
       mode: SessionMode.ONLINE,
       durationMins: 45,
       languages: ['English', 'Urdu'],
@@ -228,7 +228,7 @@ async function main() {
     },
     {
       mentorId: sara.id,
-      title: 'Calm Watercolor Botanicals from Home',
+      title: 'Calm Watercolour Botanicals from Home',
       category: 'Art',
       level: SkillLevel.BEGINNER,
       description:

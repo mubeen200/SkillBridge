@@ -1068,7 +1068,7 @@ const SUGGESTED_TEACH = [
 
 const SUGGESTED_LEARN = [
   'Conversational Arabic',
-  'Watercolor Painting',
+  'Watercolour Painting',
   'Accessible Design',
   'Sourdough Baking',
   'Spanish Conversation',

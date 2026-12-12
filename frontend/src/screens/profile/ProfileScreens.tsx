@@ -859,7 +859,7 @@ export function EditProfileScreen({
           {myListings.length === 0 ? (
             <EmptyState icon={Sparkles}
               title="You haven't offered a skill yet"
-              description="Share a practical skill you enjoy to start earning credits and helping neighbors."
+              description="Share a practical skill you enjoy to start earning credits and helping neighbours."
               actionLabel="Offer a skill"
               onAction={onOpenOfferSkill}
             />
@@ -1226,7 +1226,7 @@ const REPORT_REASONS = [
   'Harassment or disrespectful messages',
   'No-show or unreliable scheduling',
   'Off-platform payment solicitation',
-  'Inappropriate or unsafe behavior',
+  'Inappropriate or unsafe behaviour',
   'Other safety concern',
 ];
 

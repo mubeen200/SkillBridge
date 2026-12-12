@@ -8,10 +8,32 @@ import { LISTING_OUTCOMES } from './listing-outcomes';
 const prisma = new PrismaClient();
 
 async function main() {
+  // Round 5 F8: British English. Runs first, because later steps look listings up by title.
+  const wc = await prisma.skillListing.updateMany({
+    where: { title: 'Calm Watercolor Botanicals from Home' },
+    data: { title: 'Calm Watercolour Botanicals from Home' },
+  });
+  if (wc.count) console.log(`listing renamed to Watercolour: ${wc.count}`);
+  const sara = await prisma.user.findFirst({ where: { fullName: 'Sara Malik' }, select: { id: true, bio: true, teachSkills: true } });
+  if (sara && (sara.bio?.includes('watercolor') || sara.teachSkills.includes('Watercolor Painting'))) {
+    await prisma.user.update({
+      where: { id: sara.id },
+      data: {
+        bio: sara.bio?.replace('watercolor', 'watercolour'),
+        teachSkills: sara.teachSkills.map((t) => (t === 'Watercolor Painting' ? 'Watercolour Painting' : t)),
+      },
+    });
+    console.log('Sara Malik profile: watercolour');
+  }
+  await prisma.skillListing.updateMany({
+    where: { description: { contains: 'accessible color contrast' } },
+    data: { description: 'Learn Auto Layout, reusable components, and accessible colour contrast by building a real mobile screen together.' },
+  });
+
   // F32: categories that matched no real category ("Art" is new).
   const listingCats: Record<string, string> = {
     'Urdu Calligraphy for Complete Beginners': 'Art',
-    'Calm Watercolor Botanicals from Home': 'Art',
+    'Calm Watercolour Botanicals from Home': 'Art',
     'Natural-Light Smartphone Photography': 'Photography',
   };
   for (const [title, category] of Object.entries(listingCats)) {

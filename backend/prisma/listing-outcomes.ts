@@ -35,7 +35,7 @@ export const LISTING_OUTCOMES: Record<string, string[]> = {
     'Test a screen with VoiceOver or TalkBack',
     'Write an accessibility checklist for your team',
   ],
-  'Calm Watercolor Botanicals from Home': [
+  'Calm Watercolour Botanicals from Home': [
     'Mix greens and layer washes without mud',
     'Paint a simple leaf and flower study',
     'Finish a small botanical card to frame or gift',
