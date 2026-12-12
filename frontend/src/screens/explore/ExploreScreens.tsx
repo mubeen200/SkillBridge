@@ -2044,7 +2044,7 @@ export function MentorProfileScreen({
                       <span className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
                         {rev.reviewerName}
                       </span>
-                      <span className="font-semibold" style={{ color: theme.brandAccentInk, fontSize: `${scaled(13)}px` }}>
+                      <span className="font-semibold tabular-nums" style={{ color: theme.inkPrimary, fontSize: `${scaled(13)}px` }}>
                         {rev.rating.toFixed(1)} ★
                       </span>
                     </div>

@@ -183,15 +183,16 @@ Fresh isolated reviewer: the score stayed 27/40 because it judged a new, differe
 
 ### Next session: start here (handoff written 2026-12-12)
 
-- **Status:** 24 of 31 round-3 findings done and pushed (latest `9a150cb`). Open rows in the table below are the ones without `~~Done~~`:
-  - F9 Scheduled badge counts only to-dos (2 badge over 3 rows): label it as a to-do count or count all.
-  - F15 Search: add a Recent searches section (localStorage) with Clear.
-  - F19 Messages: list active swap or session partners you have not messaged yet, with a prompt about the session.
-  - F23 Explore: show applied filters as dismissible chips under the search field.
-  - F24 Profile: the teal credits card outweighs the identity card; make it a quiet row, keep the Wallet look on Credits only.
-  - F25 Mentor Profile: compact listing rows without the repeated mentor name.
-  - F29 Request form at 1.4x: segmented-control labels do not scale (`DraggableSegmentedControl` in `components/Primitives.tsx`); scale with a cap.
-- **Then:** run `/impeccable polish`, then `/impeccable critique frontend/src` (two isolated sub-agents, as before). Trend so far 17, 27, 27.
+- **Status (updated 2026-12-12):** all 31 round-3 findings are done and pushed. The last batch:
+  - F9: the Scheduled badge still counts to-dos only, but the tab opens with "2 need you · 1 coming up" and the badge has a spoken label (`SegmentedOption.badgeLabel`).
+  - F15: Search has a Recent section (localStorage `skillbridge_recent_searches_v1`, max 6, Clear). A query is saved on Return (`SearchField.onSubmit`) or when you open a result, never while typing.
+  - F19: Messages has a "Your sessions" section listing pending or active session partners with no thread yet, each with a prompt about that session (who teaches whom follows the swap direction). The compose sheet reuses the same sessions fetch.
+  - F23: applied filters (and the search term) are dismissible chips under the Explore search field, with "Clear all" from 2 chips. The old coral "Active filters / Reset all" block is gone.
+  - F24: on Profile, credits are a quiet Settings-style row with the balance as a trailing value. The Wallet card is on the Credits screen only.
+  - F25: Mentor Profile lists listings as compact rows (thumbnail, title, level · length · format, match hint).
+  - F29: segment labels scale to a 19px cap, wrap to 2 lines, never break inside a word, and the badge drops below the label when it doesn't fit.
+  - Also: the review star on Mentor Profile is no longer coral; the Profile captions are in sentence case.
+- **Next:** run `/impeccable polish`, then `/impeccable critique frontend/src` (two isolated sub-agents, as before). Trend so far 17, 27, 27.
 - **Owner to confirm:** `components/HowSwapsWorkSheet.tsx` says the verified shield means "SkillBridge has reviewed this member’s profile. It is not a background check." What verification really involves is unknown; correct it if wrong.
 - **Servers:** both were down when this was written. Start with `docker compose up -d`, then `cd backend; node dist/main` (run `npm run build` first if backend code changed) and `cd frontend; npm run dev`. The local database is already migrated (swap return-half migration) and repaired (`npm run prisma:repair` is idempotent).
 - **Visual testing:** headless Chrome over CDP (see section 6). Useful tricks:
@@ -222,7 +223,7 @@ Fresh isolated reviewer: the score stayed 27/40 because it judged a new, differe
 | ~~F16~~ Done | P2 | H5 | Filters → Format | "Both" ambiguous | Segmented Any/Online/In person |
 | ~~F17~~ Done | P2 | H3 | Sessions list wrap-up | No confirm/undo for "Didn't happen" | Confirm or undo toast |
 | ~~F18~~ Done | P3 | H3 | Circles empty | Segments over empty state | Hide when total is 0 |
-| F19 | P2 | H6 | Messages | Active swap partners missing from list | Show them with a session prompt |
+| ~~F19~~ Done | P2 | H6 | Messages | Active swap partners missing from list | Show them with a session prompt |
 | ~~F20~~ Done | P2 | H4/H5 | AccessibilityContext.tsx:141-148 | Explicit HC pref overridden by server flag | Explicit pref wins |
 | ~~F21~~ Done | P2 | H2/H10 | Welcome, shield icon | "Verified" unexplained | Explain sheet or soften claim |
 | ~~F23~~ Done | P3 | H7 | Explore | No visible active-filter chips under search | Dismissible chips |

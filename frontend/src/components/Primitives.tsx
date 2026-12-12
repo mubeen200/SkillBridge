@@ -915,7 +915,7 @@ export function DraggableSegmentedControl<T extends string>({
                   if (prev) select(prev.id);
                 }
               }}
-              className="relative z-10 min-h-[36px] px-2 py-1 rounded-[8px] flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
+              className="relative z-10 min-h-[36px] px-2 py-1 rounded-[8px] flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2"
               style={{
                 color: selected ? (isHC ? '#FFFFFF' : theme.inkPrimary) : isHC ? '#000000' : theme.inkPrimary,
                 fontWeight: selected ? 600 : 500,
@@ -923,7 +923,7 @@ export function DraggableSegmentedControl<T extends string>({
                 fontSize: `${Math.min(scaled(13), 19)}px`,
               }}
             >
-              <span className="line-clamp-2 text-center leading-tight">{opt.label}</span>
+              <span className="line-clamp-2 text-center leading-tight [overflow-wrap:normal] [word-break:normal]">{opt.label}</span>
               {showBadge && (
                 <span
                   className="min-w-[18px] h-[18px] px-1 rounded-full inline-flex items-center justify-center text-[11px] font-semibold tabular-nums"

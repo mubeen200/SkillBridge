@@ -64,44 +64,96 @@ export function MessagesInboxScreen({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [composeOpen, setComposeOpen] = useState(false);
-  const [partners, setPartners] = useState<{ id: string; name: string; avatar: string; skill: string }[] | null>(null);
+  // Sessions feed both the compose sheet and the "Your sessions" prompts; null = not loaded
+  const [sessions, setSessions] = useState<SessionItem[] | null>(null);
 
-  const openCompose = async () => {
-    setComposeOpen(true);
-    if (partners || !user) return;
-    try {
-      const sessions = await sessionsApi.list();
-      const seen = new Map<string, { id: string; name: string; avatar: string; skill: string }>();
-      for (const s of sessions) {
-        const mine = s.mentorId === user.id;
-        const id = mine ? s.learnerId : s.mentorId;
-        if (id === user.id || seen.has(id)) continue;
-        seen.set(id, { id, name: mine ? s.learnerName : s.mentorName, avatar: mine ? s.learnerAvatar : s.mentorAvatar, skill: s.skillTitle });
-      }
-      setPartners([...seen.values()]);
-    } catch {
-      setPartners([]);
+  const partners = React.useMemo(() => {
+    if (!sessions || !user) return null;
+    const seen = new Map<string, { id: string; name: string; avatar: string; skill: string }>();
+    for (const s of sessions) {
+      const mine = s.mentorId === user.id;
+      const id = mine ? s.learnerId : s.mentorId;
+      if (id === user.id || seen.has(id)) continue;
+      seen.set(id, { id, name: mine ? s.learnerName : s.mentorName, avatar: mine ? s.learnerAvatar : s.mentorAvatar, skill: s.skillTitle });
     }
+    return [...seen.values()];
+  }, [sessions, user]);
+
+  const openCompose = () => {
+    setComposeOpen(true);
   };
 
   const loadInbox = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await messagesApi.getInbox();
+      const [data, sessionList] = await Promise.all([
+        messagesApi.getInbox(),
+        user ? sessionsApi.list().catch(() => [] as SessionItem[]) : Promise.resolve([] as SessionItem[]),
+      ]);
       setConversations(data);
+      setSessions(sessionList);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to load messages.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     void loadInbox();
   }, [loadInbox]);
 
   const isNotes = (conv: ConversationSummary) => Boolean(user && conv.otherUser.id === user.id);
+
+  // Active session partners you haven't messaged yet, each with a prompt about that session
+  const unmessaged = React.useMemo(() => {
+    if (!sessions || !user) return [];
+    const talked = new Set(conversations.map((c) => c.otherUser.id));
+    const now = Date.now();
+    const active = sessions
+      .filter(
+        (s) =>
+          s.status === 'PENDING' ||
+          (s.status === 'ACCEPTED' && (new Date(s.scheduledAt).getTime() > now || (s.isSwap && !s.returnCompletedAt))),
+      )
+      // Confirmed before pending, then soonest first
+      .sort(
+        (a, b) =>
+          Number(a.status !== 'ACCEPTED') - Number(b.status !== 'ACCEPTED') ||
+          new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime(),
+      );
+    const out = new Map<string, { id: string; name: string; avatar: string; skill: string; prompt: string }>();
+    for (const s of active) {
+      const viewerTeaches = s.mentorId === user.id;
+      const id = viewerTeaches ? s.learnerId : s.mentorId;
+      if (id === user.id || talked.has(id) || out.has(id)) continue;
+      const name = viewerTeaches ? s.learnerName : s.mentorName;
+      const first = name.split(' ')[0];
+      const upcoming = new Date(s.scheduledAt).getTime() > now;
+      // The return half: the requester (learner) teaches the mentor what they offered
+      const returnSkill = s.offeredSwapTitle ?? 'their skill';
+      const returnWho = viewerTeaches ? `${first} teaches you ${returnSkill}` : `you teach ${first} ${returnSkill}`;
+      const returnAt = s.returnScheduledAt ? new Date(s.returnScheduledAt).getTime() : null;
+      const prompt =
+        s.status === 'PENDING'
+          ? viewerTeaches
+            ? `${first} asked to learn this. Ask what they want to focus on.`
+            : `Say hello while ${first} looks at your request.`
+          : upcoming
+            ? `${formatSessionDate(s.scheduledAt)}. Say hi before you meet.`
+            : returnAt === null
+              ? `Agree on a time when ${returnWho}.`
+              : returnAt > now
+                ? `${formatSessionDate(s.returnScheduledAt!)}: ${returnWho}.`
+                : `Check in about your swap: ${returnWho}.`;
+      out.set(id, { id, name, avatar: viewerTeaches ? s.learnerAvatar : s.mentorAvatar, skill: s.skillTitle, prompt });
+    }
+    return [...out.values()].filter((p) => {
+      const q = query.trim().toLowerCase();
+      return !q || p.name.toLowerCase().includes(q) || p.skill.toLowerCase().includes(q);
+    });
+  }, [sessions, conversations, user, query]);
   const filtered = [...conversations].sort((a, b) => Number(isNotes(b)) - Number(isNotes(a))).filter((conv) => {
     const q = query.trim().toLowerCase();
     if (!q) return true;
@@ -118,7 +170,7 @@ export function MessagesInboxScreen({
         title="Messages"
         trailing={
           user ? (
-            <NavIconButton onClick={() => void openCompose()} ariaLabel="New message">
+            <NavIconButton onClick={openCompose} ariaLabel="New message">
               <SquarePen size={22} strokeWidth={2} aria-hidden="true" />
             </NavIconButton>
           ) : null
@@ -140,9 +192,9 @@ export function MessagesInboxScreen({
             actionLabel="Try Again"
             onAction={() => void loadInbox()}
           />
-        ) : filtered.length === 0 && query.trim() ? (
+        ) : filtered.length === 0 && unmessaged.length === 0 && query.trim() ? (
           <EmptyState icon={SearchX} title={`No results for "${query.trim()}"`} description="Try a name or a skill." />
-        ) : filtered.length === 0 ? (
+        ) : filtered.length === 0 && unmessaged.length === 0 ? (
           <EmptyState icon={MessageCircle}
             title="No messages yet"
             description="When you propose a swap or message a mentor, your conversation appears right here."
@@ -150,6 +202,8 @@ export function MessagesInboxScreen({
             onAction={onExplore}
           />
         ) : (
+          <div className="flex flex-col gap-6">
+          {filtered.length > 0 && (
           <div className="sb-card overflow-hidden divide-y" style={{ borderColor: theme.borderHairline }}>
             {filtered.map((conv) => (
               <button
@@ -231,6 +285,44 @@ export function MessagesInboxScreen({
                 </div>
               </button>
             ))}
+          </div>
+          )}
+
+          {unmessaged.length > 0 && (
+            <section className="flex flex-col gap-2" aria-labelledby="session-partners-title">
+              <h2
+                id="session-partners-title"
+                className="px-1 font-semibold"
+                style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}
+              >
+                Your sessions
+              </h2>
+              <div className="sb-card overflow-hidden">
+                {unmessaged.map((p, idx) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => onOpenThread(p.id)}
+                    aria-label={`Message ${p.name} about ${p.skill}`}
+                    className="sb-pressable w-full p-4 flex items-center gap-3.5 text-left cursor-pointer min-h-[78px]"
+                    style={{ borderTop: idx ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined }}
+                  >
+                    <Avatar src={p.avatar} name={p.name} size={50} />
+                    <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+                      <span className="font-semibold truncate" style={{ fontSize: `${scaled(15)}px`, color: theme.inkPrimary }}>
+                        {p.name}
+                      </span>
+                      <span className="font-semibold truncate" style={{ color: theme.brandPrimary, fontSize: `${scaled(12.5)}px` }}>
+                        {p.skill}
+                      </span>
+                      <span style={{ fontSize: `${scaled(13.5)}px`, color: theme.inkSecondary }}>{p.prompt}</span>
+                    </div>
+                    <ChevronRight size={20} className="shrink-0" style={{ color: theme.inkSecondary }} aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
           </div>
         )}
       </main>

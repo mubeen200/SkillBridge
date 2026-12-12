@@ -308,7 +308,7 @@ export function MyProfileScreen({
           <div className="flex flex-col gap-2 pt-2">
             <div>
               <AppText variant="caption" muted>
-                Skills I Teach
+                Skills I teach
               </AppText>
               <div className="flex flex-wrap gap-1.5 mt-1">
                 {user.teachSkills.map((s) => (
@@ -329,7 +329,7 @@ export function MyProfileScreen({
             </div>
             <div>
               <AppText variant="caption" muted>
-                Skills I Want to Learn
+                Skills I want to learn
               </AppText>
               <div className="flex flex-wrap gap-1.5 mt-1">
                 {user.learnSkills.map((s) => (
