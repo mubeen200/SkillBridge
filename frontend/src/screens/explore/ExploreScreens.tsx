@@ -1796,14 +1796,14 @@ function MentorListingRow({ skill, onSelect }: { skill: SkillListing; onSelect: 
         </span>
         {match?.hint && (
           <span
-            className="inline-flex items-center gap-1 font-medium"
+            className="flex items-start gap-1 font-medium"
             style={{
               fontSize: `${scaled(13)}px`,
               color: match.isMutualSwap && !isHC ? theme.brandAccentInk : theme.inkSecondary,
             }}
           >
-            {match.isMutualSwap && <ArrowLeftRight size={13} aria-hidden="true" />}
-            {match.hint}
+            {match.isMutualSwap && <ArrowLeftRight size={13} aria-hidden="true" className="shrink-0 mt-[0.2em]" />}
+            <span>{match.hint}</span>
           </span>
         )}
       </span>
@@ -1853,7 +1853,7 @@ export function MentorProfileScreen({
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar
-        title="Mentor Profile"
+        title={profile?.user.fullName ?? 'Profile'}
         onBack={onBack}
         rightAction={
           profile && !isOwnProfile && (
@@ -1923,9 +1923,9 @@ export function MentorProfileScreen({
                 <div>
                   <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px` }}>
                     {profile.user.stats.rating > 0 ? (
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1" aria-label={`${profile.user.stats.rating.toFixed(1)} stars`}>
+                        <Star size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" />
                         {profile.user.stats.rating.toFixed(1)}
-                        <Star size={18} fill="currentColor" strokeWidth={0} aria-label="stars" />
                       </span>
                     ) : (
                       '–'
@@ -2048,9 +2048,9 @@ export function MentorProfileScreen({
                         {rev.reviewerName}
                       </span>
                       <span className="font-semibold tabular-nums" style={{ color: theme.inkPrimary, fontSize: `${scaled(13)}px` }}>
-                        <span className="inline-flex items-center gap-0.5">
+                        <span className="inline-flex items-center gap-1" aria-label={`${rev.rating} out of 5`}>
+                          <Star size={13} fill="currentColor" strokeWidth={0} aria-hidden="true" />
                           {rev.rating.toFixed(1)}
-                          <Star size={13} fill="currentColor" strokeWidth={0} aria-label="stars" />
                         </span>
                       </span>
                     </div>

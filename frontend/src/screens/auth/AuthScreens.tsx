@@ -737,7 +737,7 @@ export function SignUpScreen({
 
           <div className="flex flex-col gap-1.5">
             <label htmlFor="signup-city" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-              City or Neighborhood (Optional)
+              City or neighbourhood (optional)
             </label>
             <div className="relative">
               <MapPin

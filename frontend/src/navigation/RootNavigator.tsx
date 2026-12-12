@@ -362,7 +362,7 @@ function ProfileRoute() {
           const ok = await confirm({
             header: 'Sign out of SkillBridge?',
             message: 'Your saved skills and messages stay in your account.',
-            confirmLabel: 'Sign Out',
+            confirmLabel: 'Sign out',
             cancelLabel: 'Cancel',
             destructive: true,
           });

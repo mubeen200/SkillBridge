@@ -14,7 +14,7 @@ export interface SkillMatchInfo {
   wantedByMentor?: string;
   /** Your learning goal this listing serves. */
   matchesGoal?: string;
-  /** One quiet line explaining the match, e.g. "Swap possible · wants Python". */
+  /** One quiet line explaining the match, e.g. "Wants your Python · swap possible". */
   hint?: string;
   reasons: string[];
 }
@@ -51,7 +51,7 @@ export function computeSkillMatch(
   );
   if (matchesGoal) {
     score += 18;
-    reasons.push(`Matches your ${matchesGoal} goal`);
+    reasons.push(`Teaches your ${matchesGoal} goal`);
   }
 
   // 2. Does the mentor want to learn a skill the user can teach?
@@ -67,7 +67,7 @@ export function computeSkillMatch(
   const isMutualSwap = canSwap && Boolean(matchesGoal);
   if (wantedByMentor) {
     score += 16;
-    reasons.unshift(`Wants to learn ${wantedByMentor}`);
+    reasons.unshift(`Wants your ${wantedByMentor}`);
   }
   if (isMutualSwap) score += 20;
 
@@ -91,9 +91,9 @@ export function computeSkillMatch(
 
   const kind: SkillMatchKind = isMutualSwap ? 'mutual' : canSwap ? 'swap' : matchesGoal ? 'goal' : 'none';
   let hint: string | undefined;
-  if (kind === 'mutual') hint = `Wants ${wantedByMentor} · teaches your ${matchesGoal} goal`;
-  else if (kind === 'swap') hint = `Swap possible · wants ${wantedByMentor}`;
-  else if (kind === 'goal') hint = `Matches your ${matchesGoal} goal`;
+  if (kind === 'mutual') hint = `Wants your ${wantedByMentor} · teaches your ${matchesGoal} goal`;
+  else if (kind === 'swap') hint = `Wants your ${wantedByMentor} · swap possible`;
+  else if (kind === 'goal') hint = `Teaches your ${matchesGoal} goal`;
 
   return { score, kind, isMutualSwap, canSwap, wantedByMentor, matchesGoal, hint, reasons };
 }

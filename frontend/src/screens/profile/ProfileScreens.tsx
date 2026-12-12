@@ -273,9 +273,9 @@ export function MyProfileScreen({
             <div>
               <div className="font-editorial font-semibold tabular-nums" style={{ fontSize: `${scaled(22)}px` }}>
                 {user.stats.rating > 0 ? (
-                      <span className="inline-flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1" aria-label={`${user.stats.rating.toFixed(1)} stars`}>
+                        <Star size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" />
                         {user.stats.rating.toFixed(1)}
-                        <Star size={18} fill="currentColor" strokeWidth={0} aria-label="stars" />
                       </span>
                     ) : (
                       '–'
@@ -404,7 +404,7 @@ export function MyProfileScreen({
           style={{ color: theme.statusDanger, fontSize: `${scaled(16)}px` }}
         >
           <LogOut size={18} aria-hidden="true" />
-          <span>Sign Out</span>
+          <span>Sign out</span>
         </button>
       </main>
     </div>
@@ -1347,7 +1347,7 @@ export function SafetyCenterScreen({
 
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="safety-details" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                    Additional details (Optional)
+                    Additional details (optional)
                   </label>
                   <textarea
                     id="safety-details"

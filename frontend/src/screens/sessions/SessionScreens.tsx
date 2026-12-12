@@ -903,7 +903,7 @@ export function MySessionsScreen({
                 },
                 {
                   id: 'UPCOMING',
-                  label: 'Scheduled',
+                  label: 'Active',
                   badge: loading ? undefined : toDoCount,
                   badgeLabel: `${toDoCount} need you`,
                 },

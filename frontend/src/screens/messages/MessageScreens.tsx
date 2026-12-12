@@ -409,7 +409,7 @@ const TEACHER_ICEBREAKERS = [
 
 const SELF_NOTE_CHIPS = [
   'To-do for next session: ',
-  'Key takeaway to practice: ',
+  'Key takeaway to practise: ',
   'Link / resource to remember: ',
   'Questions to ask my mentor: ',
 ];
