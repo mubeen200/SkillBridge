@@ -3,7 +3,7 @@
 Living record of the frontend overhaul that started on 2026-12-10. Read `CLAUDE.md` first for architecture. This file holds the **decisions, progress, remaining work and gotchas** the code doesn't show.
 
 > **Next session: start here (updated 2026-12-12).** We are in **round 6**: fixing the 28 findings from the round-5 critique (28/40).
-> - **Status:** 24 of 28 are done and pushed. **Open:** F11 (Activity "New" group), F17 (swipe actions), F19 (batch wrap-up). Then `/impeccable polish` and a fresh critique.
+> - **Status:** 25 of 28 are done and pushed. **Open:** F17 (swipe actions), F19 (batch wrap-up). Then `/impeccable polish` and a fresh critique.
 > - **Details:** §10, "Round 6 progress". Earlier rounds are in §7 to §9 (history only).
 > - **Workflow:** commit and push to `main` after each batch, with no confirmation. Record progress in §10 as it lands.
 > - **Owner rules:** fix everything, in order; British English; coral only for swaps.
@@ -308,7 +308,7 @@ Backend restarted on the new build, `prisma:repair` run (3 test messages removed
 
 Owner decisions (2026-12-12, round 6): fix **everything** in order: trust and safety first (F1, F2, F3, F4, D1, D2), then High Contrast and large text, then Explore and efficiency, then the remaining P3s. Use **British English** everywhere (F8), including seeded listing copy via `prisma:repair` and `seed.ts`.
 
-### Round 6 progress (24 of 28 done, all pushed; latest `ffc45d2`)
+### Round 6 progress (25 of 28 done, all pushed)
 - **Trust and safety:** F1, F3, F4, D1, D2 (`2c36036`): the report form starts blank (no reason, block off, Send disabled until a reason is picked); one credit sentence everywhere; Edit Profile Done uses `NavTextButton disabled`; badges use `#C8402F`.
 - **F2** (`f2e425f`): the chat "…" opens `useActionMenu()` (new in `components/confirm.ts`) with View profile, Block (confirmed, `safetyApi.blockUser`) and Report….
 - **High Contrast and large text:** F12, F13, F22, F23, F24 (`82ce986`):
@@ -327,8 +327,8 @@ Owner decisions (2026-12-12, round 6): fix **everything** in order: trust and sa
   - The Offer step indicator sits above the button.
   - Placeholders use the secondary ink; `p { text-wrap: pretty }` and `h1–h3 { text-wrap: balance }`.
 - **F8** (`ffc45d2`): British English, including demo data. The listing is now "Calm Watercolour Botanicals from Home"; `prisma:repair` renames existing rows first, and it has already been run on the local database.
+- **F11** (done): Activity (`NotificationsScreen`) shows a "New" group first: rows that were unread when you arrived, with their dot and semibold title. Opening the screen marks everything read on the server (`markAllRead`), so the badge clears, but the rows stay under "New" until you leave; the next visit files them by age. "Read All" is gone. Checked in headless Chrome.
 - **Still open:**
-  - **F11:** Activity (`NotificationsScreen` in `MessageScreens.tsx`) needs a "New" group and unread dots, cleared on view.
   - **F17:** swipe actions on Sessions and Messages rows (e.g. Ionic `IonItemSliding`, or a custom swipe).
   - **F19:** "Review all" on Sessions when 3 or more items need wrap-up.
 - **Not visually checked yet:** the round-6 commits after `82ce986` passed type-check only. Check them in headless Chrome.

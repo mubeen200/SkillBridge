@@ -775,18 +775,30 @@ export function NotificationsScreen({
   onCountChanged: (unreadCount: number) => void;
 }) {
   const { theme, scaled, settings } = useAccessibility();
-  const { showToast } = useToast();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Rows that were unread when this visit began. Viewing Activity clears them on the
+  // server (and the badge), but they stay under "New" with their dot until you leave.
+  const [newIds, setNewIds] = useState<Set<string>>(() => new Set());
 
   const loadNotifications = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
       const res = await notificationsApi.list();
-      setItems(res.items);
+      const unread = res.items.filter((i) => !i.read).map((i) => i.id);
+      setNewIds((prev) => new Set([...prev, ...unread]));
+      setItems(res.items.map((i) => ({ ...i, read: true })));
       onCountChanged(res.unreadCount);
+      if (unread.length) {
+        try {
+          const cleared = await notificationsApi.markAllRead();
+          onCountChanged(cleared.unreadCount);
+        } catch {
+          // The badge catches up on the next refresh
+        }
+      }
     } catch (err) {
       setLoadError(err instanceof ApiError ? err.message : 'Unable to load notifications.');
     } finally {
@@ -798,37 +810,21 @@ export function NotificationsScreen({
     void loadNotifications();
   }, [loadNotifications]);
 
-  const handleMarkAll = async () => {
-    try {
-      const res = await notificationsApi.markAllRead();
-      setItems((prev) => prev.map((i) => ({ ...i, read: true })));
-      onCountChanged(res.unreadCount);
-    } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Unable to mark notifications read.', 'error');
-    }
-  };
-
-  const handleTap = async (item: NotificationItem) => {
-    if (!item.read) {
-      try {
-        const res = await notificationsApi.markRead(item.id);
-        setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, read: true } : i)));
-        onCountChanged(res.unreadCount);
-      } catch {
-        // Navigate even if mark-read fails transiently
-      }
-    }
+  const handleTap = (item: NotificationItem) => {
     onNavigateFromNotification(item);
   };
 
-  // Group by age, like iOS: Today, This Week, Earlier
+  // "New" first (unread when you arrived), then by age like iOS: Today, This Week, Earlier
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
   const weekAgo = startOfToday.getTime() - 6 * 86_400_000;
   const at = (i: NotificationItem) => new Date(i.createdAt).getTime();
-  const today = items.filter((i) => at(i) >= startOfToday.getTime());
-  const thisWeek = items.filter((i) => at(i) < startOfToday.getTime() && at(i) >= weekAgo);
-  const earlier = items.filter((i) => at(i) < weekAgo);
+  const fresh = items.filter((i) => newIds.has(i.id));
+  const seen = items.filter((i) => !newIds.has(i.id));
+  const today = seen.filter((i) => at(i) >= startOfToday.getTime());
+  const thisWeek = seen.filter((i) => at(i) < startOfToday.getTime() && at(i) >= weekAgo);
+  const earlier = seen.filter((i) => at(i) < weekAgo);
+  const isNew = (i: NotificationItem) => newIds.has(i.id);
   // Older rows were stored with instructions in the text; the row itself is the action
   const cleanSubtitle = (text: string) => text.replace(/\s*[•·—-]?\s*Tap to [^.]*\.?\s*$/i, '').trim();
   const iconFor = (item: NotificationItem) =>
@@ -859,7 +855,7 @@ export function NotificationsScreen({
             key={item.id}
             type="button"
             onClick={() => handleTap(item)}
-            aria-label={`${item.read ? '' : 'Unread. '}${item.title.replace(/!+$/, '')}. ${cleanSubtitle(item.subtitle)}`}
+            aria-label={`${isNew(item) ? 'New. ' : ''}${item.title.replace(/!+$/, '')}. ${cleanSubtitle(item.subtitle)}`}
             className="sb-pressable w-full px-4 py-3 flex items-start gap-3 text-left cursor-pointer min-h-[64px]"
             style={{ borderTop: idx > 0 ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined }}
           >
@@ -876,7 +872,7 @@ export function NotificationsScreen({
                   aria-hidden="true"
                 >
                   <Icon size={18} />
-                  {!item.read && (
+                  {isNew(item) && (
                     <span
                       className="absolute -top-0.5 -left-0.5 w-3 h-3 rounded-full"
                       style={{ backgroundColor: theme.brandPrimary, border: `2px solid ${theme.bgSurface}` }}
@@ -887,7 +883,7 @@ export function NotificationsScreen({
             })()}
             <div className="flex-1 min-w-0">
               <div className="flex items-baseline justify-between gap-2">
-                <span className={item.read ? 'font-medium' : 'font-semibold'} style={{ fontSize: `${scaled(15)}px` }}>
+                <span className={isNew(item) ? 'font-semibold' : 'font-medium'} style={{ fontSize: `${scaled(15)}px` }}>
                   {item.title.replace(/!+$/, '')}
                 </span>
                 <span className="shrink-0" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
@@ -912,13 +908,6 @@ export function NotificationsScreen({
       <TopBar
         title="Activity"
         onBack={onBack}
-        rightAction={
-          items.some((i) => !i.read) ? (
-            <NavTextButton onClick={() => void handleMarkAll()} ariaLabel="Mark all notifications as read">
-              Read All
-            </NavTextButton>
-          ) : null
-        }
       />
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-5 flex flex-col gap-6">
@@ -932,6 +921,7 @@ export function NotificationsScreen({
           />
         ) : (
           <>
+            {renderGroup('New', fresh)}
             {renderGroup('Today', today)}
             {renderGroup('This Week', thisWeek)}
             {renderGroup('Earlier', earlier)}
