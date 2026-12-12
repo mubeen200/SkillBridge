@@ -227,7 +227,7 @@ Fresh isolated reviewer: the score stayed 27/40 because it judged a new, differe
 | ~~F21~~ Done | P2 | H2/H10 | Welcome, shield icon | "Verified" unexplained | Explain sheet or soften claim |
 | ~~F23~~ Done | P3 | H7 | Explore | No visible active-filter chips under search | Dismissible chips |
 | ~~F24~~ Done | P2 | H8 | Profile credits card | Saturated block outweighs identity | Quiet row; Wallet only on Credits |
-| F25 | P3 | H8 | Mentor Profile cards | Repeats mentor name | Compact listing row |
+| ~~F25~~ Done | P3 | H8 | Mentor Profile cards | Repeats mentor name | Compact listing row |
 | ~~F26~~ Done | P3 | H8 | Empty chat | Chips truncated mid-word | Wrap or stack chips |
 | ~~F27~~ Done | P2 | H10 | Profile / Your swap | No "How swaps work" help | Help row + info sheet |
 | ~~F28~~ Done | P3 | H4 | Chat nav bar | Unlabeled flag | "…" menu: Report or block |

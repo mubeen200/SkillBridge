@@ -1762,6 +1762,60 @@ export function SkillDetailScreen({
 /* -------------------------------------------------------------------------- */
 /* Screen 9: Public Mentor Profile                                            */
 /* -------------------------------------------------------------------------- */
+function MentorListingRow({ skill, onSelect }: { skill: SkillListing; onSelect: (skill: SkillListing) => void }) {
+  const { theme, scaled, settings } = useAccessibility();
+  const { user } = useAuth();
+  const [imgError, setImgError] = useState(false);
+  const match = computeSkillMatch(skill, user, settings.defaultCommPrefs);
+  const isHC = settings.highContrast;
+  const CatIcon = CATEGORY_ICONS[skill.category] ?? Sparkles;
+  const showThumb = Boolean(skill.coverImage) && !imgError && !isHC;
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(skill)}
+      className="sb-pressable w-full px-4 py-3 flex items-center gap-3 text-left min-h-[72px] cursor-pointer"
+    >
+      <span
+        className="w-14 h-14 rounded-xl overflow-hidden shrink-0 flex items-center justify-center"
+        style={{
+          backgroundColor: isHC ? '#FFFFFF' : theme.brandPrimarySoft,
+          color: isHC ? '#000000' : theme.brandPrimary,
+          border: isHC ? '2px solid #000000' : 'none',
+        }}
+        aria-hidden="true"
+      >
+        {showThumb ? (
+          <img src={skill.coverImage} alt="" className="w-full h-full object-cover" onError={() => setImgError(true)} />
+        ) : (
+          <CatIcon size={24} />
+        )}
+      </span>
+      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+        <span className="font-semibold line-clamp-2" style={{ fontSize: `${scaled(16)}px`, color: theme.inkPrimary }}>
+          {skill.title}
+        </span>
+        <span style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
+          {formatLevelLabel(skill.level)} · {skill.durationMins} min · {formatModeLabel(skill.mode)}
+        </span>
+        {match?.hint && (
+          <span
+            className="inline-flex items-center gap-1 font-medium"
+            style={{
+              fontSize: `${scaled(13)}px`,
+              color: match.isMutualSwap && !isHC ? theme.brandAccentInk : theme.inkSecondary,
+            }}
+          >
+            {match.isMutualSwap && <ArrowLeftRight size={13} aria-hidden="true" />}
+            {match.hint}
+          </span>
+        )}
+      </span>
+      <ChevronRight size={20} className="shrink-0" style={{ color: theme.inkSecondary }} aria-hidden="true" />
+    </button>
+  );
+}
+
 export function MentorProfileScreen({
   mentorId,
   onBack,
@@ -1957,13 +2011,19 @@ export function MentorProfileScreen({
 
             <section className="flex flex-col gap-3">
               <AppText variant="sectionHeader" as="h3">
-                Skills Offered ({profile.listings.length})
+                Skills offered ({profile.listings.length})
               </AppText>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {profile.listings.map((skill) => (
-                  <SkillCard key={skill.id} skill={skill} onSelect={onSelectSkill} />
+              {/* Compact rows: the whole page is about this mentor, so no repeated name or avatar */}
+              <ul className="sb-card overflow-hidden">
+                {profile.listings.map((skill, idx) => (
+                  <li
+                    key={skill.id}
+                    style={{ borderTop: idx ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined }}
+                  >
+                    <MentorListingRow skill={skill} onSelect={onSelectSkill} />
+                  </li>
                 ))}
-              </div>
+              </ul>
             </section>
 
             {profile.reviews.length > 0 && (
