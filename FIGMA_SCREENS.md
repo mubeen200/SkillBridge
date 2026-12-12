@@ -60,3 +60,22 @@ The goal is every app screen rebuilt as **editable Figma design frames** (390×8
   - Find them with `figma.currentPage.findOne(n=>n.type==='COMPONENT'&&n.name==='icon/Search')` on the Foundations page.
   - Override the stroke colour on instances.
 - The Figma connector has no `generate_figma_design`, so screens are built by hand with `use_figma`.
+
+## Capture pipeline (how screens are built)
+1. **Extractor:** the browser runs an extractor (kept in the session scratch `extract.js`; a copy sits in the app's `localStorage.__xsrc` / `__cursrc` / `__grabsrc`).
+   - It walks the live DOM of the top `.ion-page` (found with `elementFromPoint`) at a 390×797 viewport.
+   - It emits one compact line per visual element: `depth|tag|x,y,w,h|bg…|bd…|r…|img:…|grad:…|svg:<lucide>:<color>|t:size/weight/color/lh/align|"text"`.
+2. **Navigation:** load each screen with a real page navigation. Pushing history entries breaks Ionic's transitions.
+   - After loading, run `eval('window.__grab='+localStorage.__grabsrc); await __grab(maxY)`.
+   - Keep the Browser pane visible, or animations stall.
+3. **Renderer:** the renderer lives in the Figma file as `figma.root.getSharedPluginData('skillbridge','renderer')`, with asset ids in `…'meta'`.
+   - Use it as `const render = eval('('+src+')'); await render(figma,{name,data,x,y,tab})`.
+   - It adds 47px for the status bar, instances the Status Bar, Tab Bar (`tab` = Explore/Sessions/Messages/Profile) and Home Indicator, and sets `scrollBehavior=FIXED` on lines tagged `fixed`.
+4. **Components:** Status Bar `5:2`, Home Indicator `5:13`, Tab Bar set `5:127` (variants `Active=…`, boolean "Sessions badge").
+
+## Screens rendered (Screens page, frame ids)
+- **Explore row (y=0):**
+  - Explore `7:2` (x0), Search `9:376` (490), Skill Detail `9:454` (980), Mentor Profile `10:469` (1470), Propose Swap `10:570` (1960)
+  - Wanted `11:524` (2450), Circles `11:594` (2940), Activity `11:654` (3430)
+  - Offer step 1 `12:661` (3920), Offer step 2 `12:774` (4410)
+- **Tab roots:** Sessions `8:141` (0,1100), Messages `8:285` (0,2200), Profile `8:378` (0,3300)
