@@ -50,3 +50,13 @@ The goal is every app screen rebuilt as **editable Figma design frames** (390×8
 - [ ] Screens: Auth / Explore / Sessions / Messages / Profile
 - [ ] Prototype links
 - [ ] Visual check, SF Pro swap
+
+## Built so far (node IDs)
+- Photos frame `3:2` on Foundations. Image hashes:
+  - Avatars: amina `3be68a6f…`, bilal `ebed403d…`, hassan `cc49e156…`, mubeen `9871dcf8…`, sara `7e8d7341…`, zainab `6c047018…`
+  - Covers: wcag `d4af1778…`, guitar `3c45ed9d…`, sourdough `c0eba2a5…`, python `daee8c77…`, watercolour `93875c6c…`, photography `a527a82b…`, figma `8a6fe96a…`, urdu `8da1ba5c…`, welcome-1 `b0709819…`
+  - Read the full hashes from the slot frames named `avatar-*` / `cover-*` / `welcome-*`.
+- Icons frame `4:2`: 81 components named `icon/<LucideName>`, 24px, strokes bound to `color/ink`.
+  - Find them with `figma.currentPage.findOne(n=>n.type==='COMPONENT'&&n.name==='icon/Search')` on the Foundations page.
+  - Override the stroke colour on instances.
+- The Figma connector has no `generate_figma_design`, so screens are built by hand with `use_figma`.
