@@ -2,6 +2,26 @@
 
 Living record of the frontend overhaul that started on 2026-12-10. Read `CLAUDE.md` first for architecture. This file holds the **decisions, progress, remaining work and gotchas** the code doesn't show.
 
+> **Next session: start here (updated 2026-12-12).** We are in **round 6**: fixing the 28 findings from the round-5 critique (28/40).
+> - **Status:** 24 of 28 are done and pushed. **Open:** F11 (Activity "New" group), F17 (swipe actions), F19 (batch wrap-up). Then `/impeccable polish` and a fresh critique.
+> - **Details:** §10, "Round 6 progress". Earlier rounds are in §7 to §9 (history only).
+> - **Workflow:** commit and push to `main` after each batch, with no confirmation. Record progress in §10 as it lands.
+> - **Owner rules:** fix everything, in order; British English; coral only for swaps.
+> - **Servers:**
+>   - `docker compose up -d`
+>   - `cd backend; npm run build; node dist/main`. The build is current; restart only if backend code changes.
+>   - `cd frontend; npm run dev` (http://localhost:5174)
+> - **Visual checks:** headless Chrome on CDP port 9333 (see §6 and the tips in §8).
+>   - The driver script lived in a scratch folder, so recreate a small CDP script: navigate, evaluate, screenshot.
+>   - Set `CDP_NEW_TAB=1` when sub-agents share the browser.
+>   - Always restore `{"textScale":1,"highContrast":false}` and the appearance pref `system` afterwards.
+> - **New shared pieces from rounds 4 to 6:**
+>   - In `components/`: `useDeferredCommit` (Undo toast), `useActionMenu` and `useConfirm` (`confirm.ts`), `ListSectionHeader`, `DraggableSegmentedControl variant="choice"`, `NavTextButton disabled`.
+>   - `ChoiceChips` (Offer form).
+>   - `sessionTodoCounts` (`utils/logic.ts`, drives the tab badge).
+>   - `sb-t-*` scaled text classes (`index.css`).
+>   - Backend: `heldCreditsFor` (`backend/src/common/credits/held-credits.ts`) and `PATCH /sessions/:id/return/missed`.
+
 ---
 
 ## 1. Why this happened
@@ -288,6 +308,28 @@ Backend restarted on the new build, `prisma:repair` run (3 test messages removed
 
 Owner decisions (2026-12-12, round 6): fix **everything** in order: trust and safety first (F1, F2, F3, F4, D1, D2), then High Contrast and large text, then Explore and efficiency, then the remaining P3s. Use **British English** everywhere (F8), including seeded listing copy via `prisma:repair` and `seed.ts`.
 
-### Round 6 progress
-- **Done:** F1, F3, F4, D1, D2 (`2c36036`), F2 (`f2e425f`, `useActionMenu`), F12, F13, F22, F23, F24 (`82ce986`).
-- **Next:** F7, F10, F14, F18, F17, F19; then F5, F6, F8 (British English sweep, including `seed.ts` and `prisma:repair` for listing copy), F9, F11, F15, F16, F20, F21, D3, D4; then polish and a fresh critique.
+### Round 6 progress (24 of 28 done, all pushed; latest `ffc45d2`)
+- **Trust and safety:** F1, F3, F4, D1, D2 (`2c36036`): the report form starts blank (no reason, block off, Send disabled until a reason is picked); one credit sentence everywhere; Edit Profile Done uses `NavTextButton disabled`; badges use `#C8402F`.
+- **F2** (`f2e425f`): the chat "…" opens `useActionMenu()` (new in `components/confirm.ts`) with View profile, Block (confirmed, `safetyApi.blockUser`) and Report….
+- **High Contrast and large text:** F12, F13, F22, F23, F24 (`82ce986`):
+  - HC keeps photos (SkillCard, mentor thumbnails, Skill Detail; the Explore hero shows its photo as a band above the text).
+  - The HC logo's right half is outlined.
+  - Dark `--sb-segment-thumb` is `#636366`.
+  - The request form's bottom padding grows at large text, and the hero title clamps to 2 lines.
+- **Explore:**
+  - F7, F10, F14 (`2d23286`): one hero chip; the list count uses `rankedSkills.length`; the empty-Circles promo row was removed.
+  - F15, F18 (`80af2f3`): `ExploreFiltersState.sort` ('match' | 'rating' | 'newest') with "Sort by" in Filters. The Format filter is Online / In person only (the backend already includes BOTH listings in either).
+- **Copy and CSS:** F5, F6, F9, F16, F20, F21, D3, D4 (`e49b4b0`):
+  - Hints read "Wants your X · you want Y".
+  - Messages "Your sessions" rows title the half the prompt describes.
+  - Chat shows `AFTER_SESSION_CHIPS` once a session is over.
+  - The review redirect toasts "You already reviewed this session".
+  - The Offer step indicator sits above the button.
+  - Placeholders use the secondary ink; `p { text-wrap: pretty }` and `h1–h3 { text-wrap: balance }`.
+- **F8** (`ffc45d2`): British English, including demo data. The listing is now "Calm Watercolour Botanicals from Home"; `prisma:repair` renames existing rows first, and it has already been run on the local database.
+- **Still open:**
+  - **F11:** Activity (`NotificationsScreen` in `MessageScreens.tsx`) needs a "New" group and unread dots, cleared on view.
+  - **F17:** swipe actions on Sessions and Messages rows (e.g. Ionic `IonItemSliding`, or a custom swipe).
+  - **F19:** "Review all" on Sessions when 3 or more items need wrap-up.
+- **Not visually checked yet:** the round-6 commits after `82ce986` passed type-check only. Check them in headless Chrome.
+- **Then:** `/impeccable polish`, then a fresh `/impeccable critique frontend/src` with two isolated sub-agents (trend 17, 27, 27, 25, 28).
