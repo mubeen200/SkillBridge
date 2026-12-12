@@ -25,6 +25,7 @@ import {
   Avatar,
   DraggableSegmentedControl,
   LargeTitleHeader,
+  ListSectionHeader,
   NavTextButton,
   EmptyState,
   OfflineBanner,
@@ -1857,11 +1858,7 @@ export function RescheduleSessionScreen({
     }
   };
 
-  const sectionTitle = (text: string, id: string) => (
-    <h2 id={id} className="px-1 font-semibold" style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}>
-      {text}
-    </h2>
-  );
+  const sectionTitle = (text: string, id: string) => <ListSectionHeader id={id}>{text}</ListSectionHeader>;
 
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>

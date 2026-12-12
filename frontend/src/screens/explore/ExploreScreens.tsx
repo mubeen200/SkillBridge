@@ -50,6 +50,7 @@ import {
   NavIconButton,
   NavTextButton,
   OfflineBanner,
+  ListSectionHeader,
   SearchField,
   SkillBridgeLogo,
   SkillCardSkeleton,
@@ -1153,24 +1154,16 @@ export function ActiveSearchScreen({
 
         {!hasQuery && recent.length > 0 && (
           <section className="flex flex-col gap-1.5" aria-labelledby="recent-searches-title">
-            <div className="flex items-center justify-between px-1">
-              <h2
-                id="recent-searches-title"
-                className="font-semibold"
-                style={{ fontSize: `${scaled(20)}px`, color: theme.inkPrimary }}
-              >
-                Recent
-              </h2>
-              <button
-                type="button"
-                onClick={clearRecent}
-                className="min-h-[44px] px-1 font-normal cursor-pointer"
-                style={{ fontSize: `${Math.min(scaled(17), 21)}px`, color: theme.brandPrimary }}
-                aria-label="Clear recent searches"
-              >
-                Clear
-              </button>
-            </div>
+            <ListSectionHeader
+              id="recent-searches-title"
+              trailing={
+                <NavTextButton onClick={clearRecent} ariaLabel="Clear recent searches">
+                  Clear
+                </NavTextButton>
+              }
+            >
+              Recent
+            </ListSectionHeader>
             <ul className="sb-card overflow-hidden">
               {recent.map((r, i) => (
                 <li key={r} style={{ borderTop: i ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined }}>

@@ -967,3 +967,31 @@ export function SkillCardSkeleton() {
     </div>
   );
 }
+
+/**
+ * Header above an inset-grouped list of rows (iOS footnote caps), optionally with a trailing
+ * text action such as Clear. Headers for groups of content cards use bold sentence case instead.
+ */
+export function ListSectionHeader({
+  id,
+  children,
+  trailing,
+}: {
+  id?: string;
+  children: React.ReactNode;
+  trailing?: React.ReactNode;
+}) {
+  const { theme, scaled } = useAccessibility();
+  return (
+    <div className="flex items-center justify-between px-4 min-h-[28px]">
+      <h2
+        id={id}
+        className="uppercase"
+        style={{ fontSize: `${Math.min(scaled(13), 17)}px`, color: theme.inkSecondary, letterSpacing: '0.02em' }}
+      >
+        {children}
+      </h2>
+      {trailing}
+    </div>
+  );
+}

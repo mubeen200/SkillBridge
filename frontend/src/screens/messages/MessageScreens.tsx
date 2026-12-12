@@ -31,6 +31,7 @@ import {
   LargeTitleHeader,
   NavIconButton,
   NavTextButton,
+  ListSectionHeader,
   OfflineBanner,
   Portal,
   SearchField,
@@ -290,13 +291,7 @@ export function MessagesInboxScreen({
 
           {unmessaged.length > 0 && (
             <section className="flex flex-col gap-2" aria-labelledby="session-partners-title">
-              <h2
-                id="session-partners-title"
-                className="px-1 font-semibold"
-                style={{ fontSize: `${scaled(15)}px`, color: theme.inkSecondary }}
-              >
-                Your sessions
-              </h2>
+              <ListSectionHeader id="session-partners-title">Your sessions</ListSectionHeader>
               <div className="sb-card overflow-hidden">
                 {unmessaged.map((p, idx) => (
                   <button
