@@ -250,7 +250,7 @@ export function MyProfileScreen({
         title="Profile"
         trailing={
           <NavTextButton onClick={onOpenOfferSkill} ariaLabel="Offer a skill">
-            Offer
+            Offer skill
           </NavTextButton>
         }
       />

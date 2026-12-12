@@ -275,7 +275,7 @@ export function ExploreHomeScreen({
           <>
             {user ? (
               <NavTextButton onClick={onOpenOfferSkill} ariaLabel="Offer a skill">
-                Offer
+                Offer skill
               </NavTextButton>
             ) : (
               <button
@@ -763,7 +763,7 @@ export function ExploreHomeScreen({
           </span>
           <span className="flex-1 min-w-0">
             <span className="block font-semibold" style={{ fontSize: `${scaled(16)}px` }}>
-              Skill Requests
+              Wanted
             </span>
             <span className="block" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
               What neighbours want to learn
@@ -788,8 +788,8 @@ export function ExploreHomeScreen({
         ) : rankedSkills.length === 0 ? (
           <EmptyState icon={SearchX}
             title={activeFilterCount > 0 || filters.search || filters.category !== 'All' ? 'No skills match these filters' : 'No skills yet'}
-            description="Try clearing a filter or post a Community Request so local mentors know what you'd like to learn."
-            actionLabel="Post a skill request"
+            description="Try clearing a filter, or post what you want to learn so neighbours who teach it can reach out."
+            actionLabel="Post what you want to learn"
             onAction={onOpenCommunityRequests}
           />
         ) : (
@@ -2117,7 +2117,7 @@ export function CommunityRequestsScreen({
   const handlePostRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAuthenticated) {
-      onRequireAuth('Sign in to post a community skill request');
+      onRequireAuth('Sign in to post what you want to learn');
       return;
     }
     if (!wantedSkill.trim()) return;
@@ -2136,7 +2136,7 @@ export function CommunityRequestsScreen({
       setOfferedSwapSkill('');
       setNotes('');
       setShowPostForm(false);
-      showToast('Request posted', 'success');
+      showToast('Posted to Wanted', 'success');
       await loadRequests();
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Unable to post request.', 'error');
@@ -2182,23 +2182,23 @@ export function CommunityRequestsScreen({
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar
-        title="Requests"
+        title="Wanted"
         onBack={onBack}
         rightAction={
           showPostForm ? (
             <NavTextButton onClick={() => setShowPostForm(false)}>Cancel</NavTextButton>
           ) : (
             <NavTextButton
-              ariaLabel="Post a skill request"
+              ariaLabel="Post what you want to learn"
               onClick={() => {
                 if (!isAuthenticated) {
-                  onRequireAuth('Sign in to post a community skill request');
+                  onRequireAuth('Sign in to post what you want to learn');
                   return;
                 }
                 setShowPostForm(true);
               }}
             >
-              Ask
+              Ask to learn
             </NavTextButton>
           )
         }
@@ -2209,7 +2209,7 @@ export function CommunityRequestsScreen({
         {showPostForm && (
           <form onSubmit={handlePostRequest} className="sb-card p-5 flex flex-col gap-4">
             <AppText variant="sectionHeader" as="h2">
-              Ask the community to teach a skill
+              Ask neighbours to teach you
             </AppText>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="req-wanted" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
@@ -2247,7 +2247,7 @@ export function CommunityRequestsScreen({
               </div>
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="req-mode" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                  Preferred Mode
+                  Format
                 </label>
                 <select
                   id="req-mode"
@@ -2265,7 +2265,7 @@ export function CommunityRequestsScreen({
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="req-swap" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                Skill you can offer in return (Optional)
+                Skill you can teach in return (optional)
               </label>
               <input
                 id="req-swap"
@@ -2279,7 +2279,7 @@ export function CommunityRequestsScreen({
 
             <div className="flex flex-col gap-1.5">
               <label htmlFor="req-notes" className="font-semibold" style={{ fontSize: `${scaled(14)}px` }}>
-                Helpful notes or pacing preferences
+                Notes (optional)
               </label>
               <textarea
                 id="req-notes"
@@ -2293,7 +2293,7 @@ export function CommunityRequestsScreen({
             </div>
 
             <AppButton type="submit" fullWidth disabled={submitting}>
-              {submitting ? 'Publishing Request…' : 'Publish Community Request'}
+              {submitting ? 'Posting…' : 'Post'}
             </AppButton>
           </form>
         )}
@@ -2302,12 +2302,12 @@ export function CommunityRequestsScreen({
           <div className="sb-card p-6 h-40 animate-pulse" />
         ) : requests.length === 0 ? (
           <EmptyState icon={HandHeart}
-            title="No open skill requests yet"
+            title="Nothing wanted yet"
             description="Be the first to ask the community for a skill you'd like to learn or swap."
-            actionLabel="Post a skill request"
+            actionLabel="Post what you want to learn"
             onAction={() => {
               if (!isAuthenticated) {
-                onRequireAuth('Sign in to post a community skill request');
+                onRequireAuth('Sign in to post what you want to learn');
                 return;
               }
               setShowPostForm(true);
