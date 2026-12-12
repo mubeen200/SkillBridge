@@ -510,7 +510,7 @@ export function ExploreHomeScreen({
               className={`relative z-10 h-full p-5 flex flex-col justify-between gap-4 ${isHC ? "" : "min-h-[236px]"}`}
               style={{ color: isHC ? '#000000' : '#FFFFFF' }}
             >
-              {/* Top Row: what kind of match this is, and why (no invented percentages) */}
+              {/* One chip: what kind of match this is and why (no invented percentages) */}
               <div className="flex flex-wrap items-center gap-2">
                 {featuredEntry.match?.isMutualSwap ? (
                   <span
@@ -518,33 +518,14 @@ export function ExploreHomeScreen({
                     style={{ backgroundColor: isHC ? '#000000' : '#C8402F', color: '#FFFFFF' }}
                   >
                     <ArrowLeftRight size={12} aria-hidden="true" />
-                    Mutual swap
+                    Swap · wants your {featuredEntry.match.wantedByMentor}
                   </span>
                 ) : (
                   <span
                     className={`px-3 py-1 rounded-full sb-t-xs font-bold tracking-tight ${isHC ? '' : 'sb-glass-photo-dark'}`}
-                    style={{
-                      backgroundColor: isHC ? '#000000' : undefined,
-                      color: '#FFFFFF',
-                    }}
+                    style={{ backgroundColor: isHC ? '#000000' : undefined, color: '#FFFFFF' }}
                   >
-                    {featuredEntry.match && featuredEntry.match.kind !== 'none' ? 'Best match for you' : featuredEntry.skill.category}
-                  </span>
-                )}
-                {featuredEntry.match?.hint && (
-                  <span
-                    className={`px-2.5 py-1 rounded-full sb-t-xs font-semibold ${
-                      isHC ? '' : 'sb-glass-photo-dark'
-                    }`}
-                    style={{
-                      backgroundColor: isHC ? '#FFFFFF' : undefined,
-                      color: isHC ? '#000000' : '#F8FAFC',
-                      border: isHC ? '2px solid #000000' : undefined,
-                    }}
-                  >
-                    {featuredEntry.match.isMutualSwap
-                      ? `Wants your ${featuredEntry.match.wantedByMentor}`
-                      : featuredEntry.match.hint}
+                    {featuredEntry.match?.hint ?? featuredEntry.skill.category}
                   </span>
                 )}
               </div>
@@ -586,31 +567,7 @@ export function ExploreHomeScreen({
           </section>
         )}
 
-        {/* Entry to Circles even before any exist, so the feature is discoverable */}
-        {!loading && workshops.length === 0 && filters.category === 'All' && activeFilterCount === 0 && !filters.search && onOpenCommunityCircles && (
-          <button
-            type="button"
-            onClick={() => onOpenCommunityCircles('all')}
-            className="sb-card sb-pressable w-full p-4 flex items-center gap-3 text-left cursor-pointer"
-          >
-            <span
-              className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
-              style={{ backgroundColor: theme.brandPrimarySoft, color: theme.brandPrimary }}
-              aria-hidden="true"
-            >
-              <Users size={20} />
-            </span>
-            <span className="flex-1 min-w-0">
-              <span className="block font-semibold" style={{ fontSize: `${scaled(16)}px` }}>
-                Community Circles
-              </span>
-              <span className="block" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
-                Host the first small group
-              </span>
-            </span>
-            <ChevronRight size={20} aria-hidden="true" style={{ color: theme.inkSecondary }} />
-          </button>
-        )}
+        {/* An empty Circles feature isn't promoted on Explore; Circles stays reachable from Profile */}
 
         {/* Live Community Circles (Small-Group Micro-Workshops) */}
         {!loading && workshops.length > 0 && filters.category === 'All' && activeFilterCount === 0 && !filters.search && (
@@ -825,12 +782,12 @@ export function ExploreHomeScreen({
                   <AppText variant="sectionHeader" as="h2">
                     {filters.category === 'All'
                       ? heroShown && rankedSkills.length > 1
-                        ? 'More Skills for You'
-                        : 'Recommended for You'
+                        ? 'More skills for you'
+                        : 'Recommended for you'
                       : filters.category}
                   </AppText>
                   <AppText variant="caption" muted>
-                    {feedEntries.length} {feedEntries.length === 1 ? 'skill' : 'skills'}
+                    {rankedSkills.length} {rankedSkills.length === 1 ? 'skill' : 'skills'}
                   </AppText>
                 </div>
                 <div className={`grid grid-cols-1 ${isHC ? '' : 'md:grid-cols-2'} gap-4`}>
