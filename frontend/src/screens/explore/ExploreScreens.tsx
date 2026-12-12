@@ -478,6 +478,16 @@ export function ExploreHomeScreen({
               boxShadow: isHC ? 'none' : 'var(--sb-shadow-float)',
             }}
           >
+            {/* High Contrast keeps the photo as a band above solid text, never under it */}
+            {isHC && featuredEntry.skill.coverImage && (
+              <img
+                src={featuredEntry.skill.coverImage}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="block w-full h-40 object-cover"
+                style={{ borderBottom: "2px solid #000000" }}
+              />
+            )}
             {!isHC && featuredEntry.skill.coverImage && (
               <>
                 <img
@@ -542,7 +552,7 @@ export function ExploreHomeScreen({
               {/* Bottom Row: Bold Title, Mentor & Glass Action Pill */}
               <div className="flex flex-col gap-3">
                 <h2
-                  className="font-editorial font-bold leading-tight text-balance"
+                  className={`font-editorial font-bold leading-tight text-balance ${scaled(16) >= 19 ? "line-clamp-2" : "line-clamp-3"}`}
                   style={{ fontSize: `${scaled(22)}px` }}
                 >
                   {featuredEntry.skill.title}
@@ -1345,7 +1355,7 @@ export function SkillDetailScreen({
   };
 
   const isOwnListing = skill && user && skill.mentorId === user.id;
-  const showFullBleedHero = Boolean(skill?.coverImage) && !settings.highContrast && !loading;
+  const showFullBleedHero = Boolean(skill?.coverImage) && !loading;
   const match = skill ? computeSkillMatch(skill, user, settings.defaultCommPrefs) : null;
   const swapFirst = Boolean(match?.isMutualSwap);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -1766,7 +1776,7 @@ function MentorListingRow({ skill, onSelect }: { skill: SkillListing; onSelect: 
   const match = computeSkillMatch(skill, user, settings.defaultCommPrefs);
   const isHC = settings.highContrast;
   const CatIcon = CATEGORY_ICONS[skill.category] ?? Sparkles;
-  const showThumb = Boolean(skill.coverImage) && !imgError && !isHC;
+  const showThumb = Boolean(skill.coverImage) && !imgError;
   return (
     <button
       type="button"

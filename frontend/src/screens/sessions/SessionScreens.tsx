@@ -326,7 +326,10 @@ export function RequestSessionScreen({
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar title={isSwap ? 'Propose Swap' : 'Book Session'} onBack={onBack} />
-      <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 pt-4 pb-44 flex flex-col gap-4">
+      <main
+        className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 pt-4 flex flex-col gap-4"
+        style={{ paddingBottom: scaled(16) >= 19 ? 260 : 176 }} // clear the docked CTA, which grows with text size
+      >
         <div className="sb-card p-4 flex items-center gap-3">
           <Avatar src={skill.mentorAvatar} name={skill.mentorName} size={48} />
           <div className="min-w-0">

@@ -17,7 +17,8 @@ export function SkillBridgeLogo({
   const { theme, settings } = useAccessibility();
   const shouldAnimate = animated && !settings.reduceMotion;
   const leftFill = theme.brandPrimary;
-  const rightFill = settings.highContrast ? '#000000' : theme.brandAccent;
+  // HC: the right half is outlined so the two halves of the bridge stay distinct
+  const rightFill = settings.highContrast ? '#FFFFFF' : theme.brandAccent;
   const sparkFill = settings.highContrast ? '#000000' : theme.inkPrimary;
 
   return (
@@ -43,6 +44,8 @@ export function SkillBridgeLogo({
         id="sb-right"
         d="M56 51V24A15 15 0 0 0 32 12A15 15 0 0 1 38 24V53A2 2 0 0 0 40 55H52A4 4 0 0 0 56 51Z"
         fill={rightFill}
+        stroke={settings.highContrast ? '#000000' : undefined}
+        strokeWidth={settings.highContrast ? 2 : undefined}
         className={shouldAnimate ? 'sb-pillar-right' : undefined}
       />
 

@@ -37,7 +37,7 @@ export function SkillCard({
   const [imgError, setImgError] = useState(false);
   const isHC = settings.highContrast;
   const isDark = theme.mode === 'dark';
-  const showCover = Boolean(skill.coverImage) && !imgError && !compact && !isHC;
+  const showCover = Boolean(skill.coverImage) && !imgError && !compact;
 
   return (
     <article
