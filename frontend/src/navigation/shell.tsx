@@ -5,6 +5,7 @@ import { messagesApi, notificationsApi, sessionsApi } from '../api/endpoints';
 import type { MainTab } from '../components/Primitives';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { sessionTodoCounts } from '../utils/logic';
 import type { ExploreFiltersState } from '../screens/explore/ExploreScreens';
 
 export const TAB_IDS: readonly MainTab[] = ['explore', 'sessions', 'messages', 'profile'];
@@ -123,7 +124,7 @@ interface ShellValue {
 const ShellContext = createContext<ShellValue | null>(null);
 
 export function ShellProvider({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [pendingSessions, setPendingSessions] = useState(0);
@@ -135,15 +136,16 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
       const [notifs, inbox, pending] = await Promise.all([
         notificationsApi.list(),
         messagesApi.getInbox(),
-        sessionsApi.list('PENDING'),
+        sessionsApi.list(),
       ]);
       setUnreadNotifications(notifs.unreadCount);
       setUnreadMessages(inbox.reduce((sum, c) => sum + c.unreadCount, 0));
-      setPendingSessions(pending.length);
+      // Same to-do rule as the Sessions screen: replies to give, wrap-ups, halves with no time
+      setPendingSessions(sessionTodoCounts(pending, user?.id).total);
     } catch {
       // Offline or transient error — keep last badge counts
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user?.id]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -179,7 +181,7 @@ export function useShell(): ShellValue {
 
 /** Runs `action` when signed in; otherwise explains why and opens Sign In. */
 export function useRequireAuth() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { showToast } = useToast();
   const nav = useNav();
   return useCallback(

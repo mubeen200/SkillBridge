@@ -1,5 +1,6 @@
 import type {
   CreditHistoryItem,
+  SessionItem,
   SessionMode,
   SessionStatus,
   SkillLevel,
@@ -212,4 +213,27 @@ export function isSafeUrl(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * What needs the viewer in Sessions: requests waiting for their reply, sessions or swap
+ * halves that have started and need a wrap-up, and swap halves with no time yet.
+ * The tab badge and the Sessions screen both use this, so they always agree.
+ */
+export function sessionTodoCounts(
+  sessions: SessionItem[],
+  viewerId: string | undefined,
+  now: number = Date.now(),
+): { replies: number; scheduled: number; total: number } {
+  let replies = 0;
+  let scheduled = 0;
+  for (const s of sessions) {
+    if (s.status === 'PENDING' && s.mentorId === viewerId) replies++;
+    if (s.status === 'ACCEPTED' && new Date(s.scheduledAt).getTime() <= now) scheduled++;
+    const swapAgreed = s.isSwap && (s.status === 'ACCEPTED' || s.status === 'COMPLETED');
+    if (swapAgreed && s.offeredSwapTitle && !s.returnCompletedAt) {
+      if (!s.returnScheduledAt || new Date(s.returnScheduledAt).getTime() <= now) scheduled++;
+    }
+  }
+  return { replies, scheduled, total: replies + scheduled };
 }

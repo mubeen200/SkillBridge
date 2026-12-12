@@ -5,6 +5,7 @@ import {
   filterSkills,
   formatLevelLabel,
   formatModeLabel,
+  sessionTodoCounts,
   getStatusDisplay,
   isSafeUrl,
   validatePassword,
@@ -148,4 +149,23 @@ test('format helpers and URL validation behave safely', () => {
   assert.equal(isSafeUrl('/src/assets/images/avatar.jpg'), true);
   assert.equal(isSafeUrl('https://meet.jit.si/skillbridge-123'), true);
   assert.equal(isSafeUrl('javascript:alert(1)'), false);
+});
+
+test('session to-do count matches the Sessions screen rule', () => {
+  const now = Date.parse('2026-12-12T12:00:00Z');
+  const base = {
+    skillListingId: 'l', skillTitle: 'Python', mentorName: 'M', mentorAvatar: '', learnerName: 'L', learnerAvatar: '',
+    durationMins: 60, mode: 'ONLINE' as const, accessibilitySummary: '', createdAt: '2026-12-01T00:00:00Z',
+  };
+  const sessions = [
+    // A request for me to answer
+    { ...base, id: 'a', mentorId: 'me', learnerId: 'x', isSwap: false, status: 'PENDING' as const, scheduledAt: '2026-12-20T10:00:00Z' },
+    // A request I sent: not a to-do
+    { ...base, id: 'b', mentorId: 'x', learnerId: 'me', isSwap: false, status: 'PENDING' as const, scheduledAt: '2026-12-20T10:00:00Z' },
+    // Started, needs wrap-up; its swap half has no time yet: two to-dos
+    { ...base, id: 'c', mentorId: 'me', learnerId: 'x', isSwap: true, offeredSwapTitle: 'Guitar', status: 'ACCEPTED' as const, scheduledAt: '2026-12-04T10:00:00Z' },
+    // Upcoming with a future teach-back: nothing to do
+    { ...base, id: 'd', mentorId: 'x', learnerId: 'me', isSwap: true, offeredSwapTitle: 'Figma', status: 'ACCEPTED' as const, scheduledAt: '2026-12-15T10:00:00Z', returnScheduledAt: '2026-12-18T10:00:00Z' },
+  ];
+  assert.deepEqual(sessionTodoCounts(sessions, 'me', now), { replies: 1, scheduled: 2, total: 3 });
 });
