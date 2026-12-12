@@ -79,3 +79,25 @@ The goal is every app screen rebuilt as **editable Figma design frames** (390×8
   - Wanted `11:524` (2450), Circles `11:594` (2940), Activity `11:654` (3430)
   - Offer step 1 `12:661` (3920), Offer step 2 `12:774` (4410)
 - **Tab roots:** Sessions `8:141` (0,1100), Messages `8:285` (0,2200), Profile `8:378` (0,3300)
+
+## Status at 2026-12-13: blocked by Figma's plan limit
+- The Figma MCP returned "You've reached the Figma MCP tool call limit on the Starter plan".
+- No more writes are possible until the limit resets, or the team plan is upgraded.
+- **Done:**
+  - Foundations: variables, text styles, 17 photos, 81 icons, Status Bar, Home Indicator, Tab Bar.
+  - 14 screens: the Explore row (10) plus the 4 tab roots, all listed above.
+- **Captured, not yet rendered:** Session Details, Reschedule, Leave a Review. The data is in `tools/figma/pending-screens.md`.
+- **Still to capture and render:**
+  - Explore: Filters sheet, Request sent.
+  - Messages: Chat (`/chat/<userId>`), New message sheet.
+  - Profile: Edit Profile, Skill Credits, Saved, Display & Accessibility, Learning Preferences, Safety & Privacy, How Swaps Work sheet.
+  - Auth (signed out): Welcome, Sign in, Sign up, Forgot password, Onboarding.
+- **Then:**
+  - Prototype links (`setReactionsAsync`): tabs, back, card → detail, rows → sub-pages, sheets as overlays.
+  - Section labels per flow.
+  - SF Pro swap.
+- **Tools:**
+  - Extractor: `tools/figma/extract.js`.
+  - Renderer: `tools/figma/renderer.js`. The Figma-stored copy is authoritative; read it with `getSharedPluginData('skillbridge','renderer')`.
+- **Review screen trick:** every demo session already has a review. Capture it by wrapping `window.fetch` so `hasReview` is false for one session, then pushState to `/session/<id>/review`. This is browser-only; the database is untouched.
+- **Budget:** each `use_figma` call counts against the limit. Batch 3–4 screens per render call.
