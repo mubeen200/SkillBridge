@@ -84,6 +84,8 @@ export interface ExploreFiltersState {
   level: SkillLevel | '';
   language: string;
   accessibilityTag: string;
+  /** Explore order: best match (default), highest rated, or newest. */
+  sort?: 'match' | 'rating' | 'newest';
 }
 
 import {
@@ -254,12 +256,18 @@ export function ExploreHomeScreen({
     }));
     if (!user) return withMatch;
     // Preferred session language (Learning Preferences) breaks ties in favour of listings taught in it
+    if (filters.sort === 'rating') {
+      return withMatch.sort((a, b) => b.skill.mentorRating - a.skill.mentorRating || b.skill.mentorSessionsCount - a.skill.mentorSessionsCount);
+    }
+    if (filters.sort === 'newest') {
+      return withMatch.sort((a, b) => Date.parse(b.skill.createdAt) - Date.parse(a.skill.createdAt));
+    }
     const pref = settings.appLanguage?.toLowerCase();
     const langBonus = (s: SkillListing) => (pref && s.languages.some((l) => l.toLowerCase() === pref) ? 0.5 : 0);
     return withMatch.sort(
       (a, b) => (b.match?.score ?? 0) + langBonus(b.skill) - ((a.match?.score ?? 0) + langBonus(a.skill)),
     );
-  }, [skills, user, settings.defaultCommPrefs, settings.appLanguage]);
+  }, [skills, user, settings.defaultCommPrefs, settings.appLanguage, filters.sort]);
 
   const featuredEntry = rankedSkills[0];
 
@@ -856,7 +864,6 @@ export function ExploreFilterModal({
   const modes: { value: SessionMode; label: string }[] = [
     { value: 'ONLINE', label: 'Online' },
     { value: 'IN_PERSON', label: 'In person' },
-    { value: 'BOTH', label: 'Online or in person' },
   ];
 
   const levels: { value: SkillLevel; label: string }[] = [
@@ -973,6 +980,16 @@ export function ExploreFilterModal({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 flex flex-col gap-5">
+          {chipGroup(
+            'sort',
+            'Sort by',
+            [
+              { value: 'rating', label: 'Highest rated' },
+              { value: 'newest', label: 'Newest' },
+            ],
+            draft.sort && draft.sort !== 'match' ? draft.sort : '',
+            (v) => setDraft({ ...draft, sort: (v || 'match') as ExploreFiltersState['sort'] }),
+          )}
           {chipGroup('mode', 'Format', modes, draft.mode, (v) => setDraft({ ...draft, mode: v }))}
           {chipGroup('level', 'Level', levels, draft.level, (v) => setDraft({ ...draft, level: v }))}
           {chipGroup(
@@ -1005,6 +1022,7 @@ export function ExploreFilterModal({
             onClick={() =>
               setDraft({
                 ...draft,
+                sort: 'match',
                 mode: '',
                 level: '',
                 language: '',

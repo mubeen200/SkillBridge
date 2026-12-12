@@ -109,6 +109,7 @@ export const DEFAULT_FILTERS: ExploreFiltersState = {
   level: '',
   language: '',
   accessibilityTag: '',
+  sort: 'match',
 };
 
 interface ShellValue {
