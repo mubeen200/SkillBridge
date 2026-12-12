@@ -218,7 +218,7 @@ Fresh isolated reviewer: the score stayed 27/40 because it judged a new, differe
 | ~~F12~~ Done | P3 | H2 | ProfileScreens.tsx:1116 | "1.0x / 1.2x / 1.4x" | Default / Large / Larger |
 | ~~F13~~ Done | P3 | H4 | SkillCard.tsx:196 | "New" reads as new listing | "New mentor" or omit |
 | ~~F14~~ Done | P3 | H1 | ExploreScreens.tsx:1021 | "Show Results" without count | "Show 6 skills"; disable at 0 |
-| F15 | P2 | H6/H7 | Search | No recent searches | Recent section with clear |
+| ~~F15~~ Done | P2 | H6/H7 | Search | No recent searches | Recent section with clear |
 | ~~F16~~ Done | P2 | H5 | Filters → Format | "Both" ambiguous | Segmented Any/Online/In person |
 | ~~F17~~ Done | P2 | H3 | Sessions list wrap-up | No confirm/undo for "Didn't happen" | Confirm or undo toast |
 | ~~F18~~ Done | P3 | H3 | Circles empty | Segments over empty state | Hide when total is 0 |

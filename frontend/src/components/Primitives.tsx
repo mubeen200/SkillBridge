@@ -780,12 +780,15 @@ export function SearchField({
   placeholder = 'Search',
   ariaLabel,
   autoFocus,
+  onSubmit,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   ariaLabel: string;
   autoFocus?: boolean;
+  /** Return key pressed with a non-empty value. */
+  onSubmit?: (value: string) => void;
 }) {
   const { theme, scaled, settings } = useAccessibility();
   return (
@@ -800,6 +803,14 @@ export function SearchField({
         aria-label={ariaLabel}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        enterKeyHint="search"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && onSubmit && value.trim()) {
+            e.preventDefault();
+            onSubmit(value.trim());
+            (e.target as HTMLInputElement).blur();
+          }
+        }}
         placeholder={placeholder}
         className="sb-search-input flex-1 min-w-0 bg-transparent outline-none"
         style={{ fontSize: `${Math.min(scaled(17), 21)}px`, color: theme.inkPrimary }}

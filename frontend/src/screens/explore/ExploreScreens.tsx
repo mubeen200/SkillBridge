@@ -1089,6 +1089,23 @@ export function ActiveSearchScreen({
   ];
   const hasQuery = query.trim().length > 0;
 
+  // Recent searches stay on this device. A query counts once you press Return or open a result,
+  // so half-typed text never lands here.
+  const [recent, setRecent] = useState<string[]>(readRecentSearches);
+  const rememberQuery = (raw: string) => {
+    const q = raw.trim();
+    if (!q) return;
+    setRecent((prev) => {
+      const next = [q, ...prev.filter((r) => r.toLowerCase() !== q.toLowerCase())].slice(0, RECENT_SEARCH_LIMIT);
+      writeRecentSearches(next);
+      return next;
+    });
+  };
+  const clearRecent = () => {
+    setRecent([]);
+    writeRecentSearches([]);
+  };
+
   useEffect(() => {
     let active = true;
     const timer = window.setTimeout(async () => {
@@ -1124,7 +1141,46 @@ export function ActiveSearchScreen({
           autoFocus
           placeholder="Skills, mentors or languages"
           ariaLabel="Search skills, mentors, or accessibility options"
+          onSubmit={rememberQuery}
         />
+
+        {!hasQuery && recent.length > 0 && (
+          <section className="flex flex-col gap-1.5" aria-labelledby="recent-searches-title">
+            <div className="flex items-center justify-between px-1">
+              <h2
+                id="recent-searches-title"
+                className="font-semibold"
+                style={{ fontSize: `${scaled(20)}px`, color: theme.inkPrimary }}
+              >
+                Recent
+              </h2>
+              <button
+                type="button"
+                onClick={clearRecent}
+                className="min-h-[44px] px-1 font-normal cursor-pointer"
+                style={{ fontSize: `${Math.min(scaled(17), 21)}px`, color: theme.brandPrimary }}
+                aria-label="Clear recent searches"
+              >
+                Clear
+              </button>
+            </div>
+            <ul className="sb-card overflow-hidden">
+              {recent.map((r, i) => (
+                <li key={r} style={{ borderTop: i ? `${theme.borderWidth}px solid ${theme.borderHairline}` : undefined }}>
+                  <button
+                    type="button"
+                    onClick={() => setQuery(r)}
+                    className="sb-pressable w-full min-h-[48px] px-4 flex items-center gap-3 text-left cursor-pointer"
+                    style={{ fontSize: `${scaled(17)}px`, color: theme.inkPrimary }}
+                  >
+                    <Clock size={18} className="shrink-0" style={{ color: theme.inkSecondary }} aria-hidden="true" />
+                    <span className="flex-1 min-w-0 truncate">{r}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {!hasQuery && (
           <div className="flex flex-col gap-4">
@@ -1175,7 +1231,14 @@ export function ActiveSearchScreen({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {results.map((skill) => (
-              <SkillCard key={skill.id} skill={skill} onSelect={onSelectSkill} />
+              <SkillCard
+                key={skill.id}
+                skill={skill}
+                onSelect={(s) => {
+                  rememberQuery(query);
+                  onSelectSkill(s);
+                }}
+              />
             ))}
           </div>
         )}
@@ -1184,8 +1247,31 @@ export function ActiveSearchScreen({
   );
 }
 
+const RECENT_SEARCH_KEY = 'skillbridge_recent_searches_v1';
+const RECENT_SEARCH_LIMIT = 6;
+
+function readRecentSearches(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(RECENT_SEARCH_KEY) ?? '[]');
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === 'string').slice(0, RECENT_SEARCH_LIMIT)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRecentSearches(list: string[]) {
+  try {
+    if (list.length) localStorage.setItem(RECENT_SEARCH_KEY, JSON.stringify(list));
+    else localStorage.removeItem(RECENT_SEARCH_KEY);
+  } catch {
+    // Private mode or full storage: recents just won't persist
+  }
+}
+
 /* -------------------------------------------------------------------------- */
-/* Screen 5: Skill Detail                                                     */
+/* Screen 5: Skill Detail                                                    */
 /* -------------------------------------------------------------------------- */
 export function SkillDetailScreen({
   skillId,
