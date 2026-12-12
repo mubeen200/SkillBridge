@@ -1089,7 +1089,7 @@ export function OnboardingScreen({
   const { showToast } = useToast();
 
   const [teachSkills, setTeachSkills] = useState<string[]>(
-    user?.teachSkills?.length ? user.teachSkills : ['Figma UI', 'Python Basics'],
+    user?.teachSkills ?? [],
   );
   const [customTeach, setCustomTeach] = useState('');
   const [languages, setLanguages] = useState<string[]>(
@@ -1097,11 +1097,11 @@ export function OnboardingScreen({
   );
 
   const [learnSkills, setLearnSkills] = useState<string[]>(
-    user?.learnSkills?.length ? user.learnSkills : ['Conversational Arabic'],
+    user?.learnSkills ?? [],
   );
   const [customLearn, setCustomLearn] = useState('');
   const [commPrefs, setCommPrefs] = useState<string[]>(
-    settings.defaultCommPrefs.length ? settings.defaultCommPrefs : ['Captioned Video', 'Text-Chat Friendly'],
+    settings.defaultCommPrefs,
   );
   const [saving, setSaving] = useState(false);
   const [allListings, setAllListings] = useState<SkillListing[]>([]);
@@ -1115,10 +1115,8 @@ export function OnboardingScreen({
 
   const liveMatchCount = React.useMemo(() => {
     if (allListings.length === 0) return 0;
+    // A shared language alone is not a match; only a learning goal or a possible swap counts
     const matched = allListings.filter((listing) => {
-      const langHit = listing.languages.some((l) =>
-        languages.some((ul) => ul.toLowerCase() === l.toLowerCase()),
-      );
       const learnHit = learnSkills.some(
         (g) =>
           listing.title.toLowerCase().includes(g.toLowerCase()) ||
@@ -1127,10 +1125,10 @@ export function OnboardingScreen({
       const swapHit = (listing.mentorLearnSkills ?? []).some((w) =>
         teachSkills.some((t) => w.toLowerCase().includes(t.toLowerCase()) || t.toLowerCase().includes(w.toLowerCase())),
       );
-      return langHit || learnHit || swapHit;
+      return learnHit || swapHit;
     });
     return matched.length;
-  }, [allListings, languages, learnSkills, teachSkills]);
+  }, [allListings, learnSkills, teachSkills]);
 
   const toggleItem = (list: string[], value: string, setter: (v: string[]) => void) => {
     setter(list.includes(value) ? list.filter((i) => i !== value) : [...list, value]);
@@ -1169,15 +1167,26 @@ export function OnboardingScreen({
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: theme.bgCanvas }}>
       <TopBar
-        title={`Welcome Setup (${step} of 2)`}
+        title={step === 1 ? 'Your skills' : 'What you want to learn'}
         onBack={step === 2 ? () => onStepChange(1) : undefined}
         rightAction={
-          <NavTextButton onClick={onComplete}>Skip</NavTextButton>
+          // Skip moves past this step only; skills can be changed later in Edit Profile
+          <NavTextButton onClick={() => (step === 1 ? onStepChange(2) : void handleFinish())} disabled={saving}>
+            Skip
+          </NavTextButton>
         }
       />
 
       <main className="flex-1 w-full max-w-xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
-        <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: theme.borderHairline }}>
+        <div
+          className="w-full h-2 rounded-full overflow-hidden"
+          style={{ backgroundColor: theme.borderHairline }}
+          role="progressbar"
+          aria-label={`Step ${step} of 2`}
+          aria-valuemin={1}
+          aria-valuemax={2}
+          aria-valuenow={step}
+        >
           <div
             className="h-full transition-all"
             style={{
@@ -1189,22 +1198,9 @@ export function OnboardingScreen({
 
         {/* Live Dynamic Mentor Match Counter */}
         {liveMatchCount > 0 && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="px-4 py-2.5 rounded-2xl flex items-center gap-2.5 font-semibold"
-            style={{
-              backgroundColor: theme.brandPrimarySoft,
-              color: theme.brandPrimary,
-              border: `${theme.borderWidth}px solid ${settings.highContrast ? theme.borderHairline : 'rgba(10, 108, 103, 0.22)'}`,
-              fontSize: `${scaled(13)}px`,
-            }}
-          >
-            <Sparkles size={16} className="shrink-0" aria-hidden="true" />
-            <span>
-              {liveMatchCount} live {liveMatchCount === 1 ? 'skill listing matches' : 'skill listings match'} your goals &amp; languages right now!
-            </span>
-          </div>
+          <p role="status" aria-live="polite" style={{ fontSize: `${scaled(14)}px`, color: theme.inkSecondary }}>
+            {liveMatchCount} {liveMatchCount === 1 ? 'listing matches' : 'listings match'} what you picked so far.
+          </p>
         )}
 
         {step === 1 ? (
@@ -1220,7 +1216,7 @@ export function OnboardingScreen({
 
             <section className="sb-card p-5 flex flex-col gap-4">
               <AppText variant="cardTitle" as="h3">
-                Skills I Can Teach
+                Skills I can teach
               </AppText>
               <div className="flex flex-wrap gap-2">
                 {Array.from(new Set([...SUGGESTED_TEACH, ...teachSkills])).map((skill) => {
@@ -1302,8 +1298,8 @@ export function OnboardingScreen({
               </div>
             </section>
 
-            <AppButton fullWidth size="lg" onClick={() => onStepChange(2)}>
-              <span>Continue to Step 2</span>
+            <AppButton fullWidth size="lg" onClick={() => onStepChange(2)} disabled={teachSkills.length === 0}>
+              <span>{teachSkills.length === 0 ? 'Pick at least one skill' : 'Continue'}</span>
               <ArrowRight size={18} aria-hidden="true" />
             </AppButton>
           </>
@@ -1320,7 +1316,7 @@ export function OnboardingScreen({
 
             <section className="sb-card p-5 flex flex-col gap-4">
               <AppText variant="cardTitle" as="h3">
-                Skills I Want to Learn
+                Skills I want to learn
               </AppText>
               <div className="flex flex-wrap gap-2">
                 {Array.from(new Set([...SUGGESTED_LEARN, ...learnSkills])).map((skill) => {
@@ -1374,7 +1370,7 @@ export function OnboardingScreen({
 
             <section className="sb-card p-5 flex flex-col gap-3">
               <AppText variant="cardTitle" as="h3">
-                Communication &amp; Accessibility Preferences
+                Communication and accessibility
               </AppText>
               <AppText variant="caption" muted>
                 We show these on your session requests so mentors can prepare comfortably.
@@ -1404,8 +1400,8 @@ export function OnboardingScreen({
               </div>
             </section>
 
-            <AppButton fullWidth size="lg" onClick={handleFinish} disabled={saving}>
-              <span>{saving ? 'Saving Preferences…' : 'Start Exploring Skills'}</span>
+            <AppButton fullWidth size="lg" onClick={handleFinish} disabled={saving || learnSkills.length === 0}>
+              <span>{saving ? 'Saving…' : learnSkills.length === 0 ? 'Pick at least one goal' : 'Start exploring'}</span>
               {!saving && <ArrowRight size={18} aria-hidden="true" />}
             </AppButton>
           </>

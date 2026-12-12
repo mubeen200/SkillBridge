@@ -438,22 +438,25 @@ export function NavTextButton({
   children,
   emphasized = false,
   ariaLabel,
+  disabled = false,
 }: {
   onClick: () => void;
   children: React.ReactNode;
   emphasized?: boolean;
   ariaLabel?: string;
+  disabled?: boolean;
 }) {
   const { theme, scaled, settings } = useAccessibility();
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={() => {
         hapticLight();
         onClick();
       }}
       aria-label={ariaLabel}
-      className="sb-pressable min-h-[44px] px-1 whitespace-nowrap cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2"
+      className="sb-pressable min-h-[44px] px-1 whitespace-nowrap cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 disabled:opacity-40 disabled:cursor-default"
       style={{
         color: settings.highContrast ? '#0B4642' : theme.brandPrimary,
         fontSize: `${Math.min(scaled(17), 21)}px`,

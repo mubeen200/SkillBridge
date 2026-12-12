@@ -8,6 +8,7 @@ import {
   Captions,
   Check,
   ChevronRight,
+  CircleMinus,
   Coins,
   Contrast,
   Edit3,
@@ -179,7 +180,7 @@ export function MyProfileScreen({
   const menuRows = [
     {
       label: 'Edit Profile',
-      sub: 'Bio, languages and your listings',
+      sub: 'Skills, bio, languages and listings',
       icon: Edit3,
       bg: '#E6F5F3',
       fg: '#0A6C67',
@@ -314,9 +315,19 @@ export function MyProfileScreen({
 
           <div className="flex flex-col gap-2 pt-2">
             <div>
-              <AppText variant="caption" muted>
-                Skills I teach
-              </AppText>
+              <div className="flex items-center justify-between gap-2">
+                <AppText variant="caption" muted>
+                  Skills I teach
+                </AppText>
+                <NavTextButton onClick={onOpenEditProfile} ariaLabel="Edit your skills">
+                  Edit
+                </NavTextButton>
+              </div>
+              {user.teachSkills.length === 0 && (
+                <AppText variant="caption" muted>
+                  None yet. Add one so people can propose swaps.
+                </AppText>
+              )}
               <div className="flex flex-wrap gap-1.5 mt-1">
                 {user.teachSkills.map((s) => (
                   <span
@@ -338,6 +349,11 @@ export function MyProfileScreen({
               <AppText variant="caption" muted>
                 Skills I want to learn
               </AppText>
+              {user.learnSkills.length === 0 && (
+                <AppText variant="caption" muted>
+                  None yet. Add goals to get better suggestions.
+                </AppText>
+              )}
               <div className="flex flex-wrap gap-1.5 mt-1">
                 {user.learnSkills.map((s) => (
                   <span
@@ -513,6 +529,8 @@ export function EditProfileScreen({
       bio: user?.bio ?? '',
       avatarUrl: user?.avatarUrl ?? '',
       languages: user?.languages?.length ? user.languages : ['English'],
+      teachSkills: user?.teachSkills ?? [],
+      learnSkills: user?.learnSkills ?? [],
     }),
     // Snapshot once: later saves update the user, not the baseline of this visit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -523,6 +541,9 @@ export function EditProfileScreen({
   const [bio, setBio] = useState(initial.bio);
   const [avatarUrl, setAvatarUrl] = useState(initial.avatarUrl);
   const [languages, setLanguages] = useState<string[]>(initial.languages);
+  // What you teach and want to learn drive every match, so they stay editable after onboarding
+  const [teachSkills, setTeachSkills] = useState<string[]>(initial.teachSkills);
+  const [learnSkills, setLearnSkills] = useState<string[]>(initial.learnSkills);
   const [myListings, setMyListings] = useState<SkillListing[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -537,7 +558,9 @@ export function EditProfileScreen({
     city.trim() !== initial.city ||
     bio.trim() !== initial.bio ||
     avatarUrl !== initial.avatarUrl ||
-    languages.slice().sort().join('|') !== initial.languages.slice().sort().join('|');
+    languages.slice().sort().join('|') !== initial.languages.slice().sort().join('|') ||
+    teachSkills.join('|') !== initial.teachSkills.join('|') ||
+    learnSkills.join('|') !== initial.learnSkills.join('|');
   const canSave = dirty && fullName.trim().length > 0 && languages.length > 0 && !saving;
 
   const loadData = useCallback(async () => {
@@ -594,6 +617,8 @@ export function EditProfileScreen({
         city: city.trim(),
         bio: bio.trim(),
         languages,
+        teachSkills,
+        learnSkills,
         ...(avatarUrl !== initial.avatarUrl ? { avatarUrl } : {}),
       });
       updateUserLocal(res.user);
@@ -678,6 +703,65 @@ export function EditProfileScreen({
     <p className="px-4" style={{ fontSize: `${scaled(13)}px`, color: theme.inkSecondary }}>
       {text}
     </p>
+  );
+
+  // An inset-grouped list of skills: remove with the minus button, add from the last row (Return adds)
+  const skillSection = (
+    id: string,
+    title: string,
+    items: string[],
+    setItems: React.Dispatch<React.SetStateAction<string[]>>,
+    placeholder: string,
+    note: string,
+  ) => (
+    <section className="flex flex-col gap-2" aria-labelledby={`${id}-title`}>
+      <div id={`${id}-title`}>{sectionLabel(title)}</div>
+      <ul className="rounded-2xl overflow-hidden" style={group}>
+        {items.map((skill, i) => (
+          <li key={skill} className="pl-2 flex items-center gap-1" style={{ borderTop: i === 0 ? 'none' : separator }}>
+            <button
+              type="button"
+              onClick={() => setItems((prev) => prev.filter((x) => x !== skill))}
+              aria-label={`Remove ${skill}`}
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
+              style={{ color: theme.statusDanger }}
+            >
+              <CircleMinus size={22} fill={hc ? 'none' : 'currentColor'} color={hc ? '#000000' : '#FFFFFF'} strokeWidth={hc ? 2 : 2.25} aria-hidden="true" />
+            </button>
+            <span className="flex-1 min-w-0 pr-4 py-2.5" style={{ fontSize: body, color: theme.inkPrimary }}>
+              {skill}
+            </span>
+          </li>
+        ))}
+        <li className="pl-4 flex items-center gap-3" style={{ borderTop: items.length ? separator : 'none' }}>
+          <Plus size={20} aria-hidden="true" style={{ color: hc ? '#000000' : theme.brandPrimary }} className="shrink-0" />
+          <input
+            id={id}
+            aria-label={`Add to ${title.toLowerCase()}`}
+            placeholder={items.length ? 'Add another' : placeholder}
+            enterKeyHint="done"
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              const value = e.currentTarget.value.trim().replace(/\s+/g, ' ');
+              if (!value) return;
+              setItems((prev) => (prev.some((x) => x.toLowerCase() === value.toLowerCase()) ? prev : [...prev, value]));
+              e.currentTarget.value = '';
+            }}
+            onBlur={(e) => {
+              const value = e.currentTarget.value.trim().replace(/\s+/g, ' ');
+              if (!value) return;
+              setItems((prev) => (prev.some((x) => x.toLowerCase() === value.toLowerCase()) ? prev : [...prev, value]));
+              e.currentTarget.value = '';
+            }}
+            maxLength={60}
+            className="flex-1 min-w-0 min-h-[44px] pr-4 bg-transparent outline-none"
+            style={{ fontSize: body, color: theme.inkPrimary }}
+          />
+        </li>
+      </ul>
+      {footnote(note)}
+    </section>
   );
   const fieldRow = (
     id: string,
@@ -777,6 +861,9 @@ export function EditProfileScreen({
           </div>
           {footnote(`${BIO_LIMIT - bio.length} characters left`)}
         </section>
+
+        {skillSection('edit-teach', 'Skills I teach', teachSkills, setTeachSkills, 'e.g. Python, guitar, baking', 'Shown on your profile. Others can propose a swap for these.')}
+        {skillSection('edit-learn', 'Skills I want to learn', learnSkills, setLearnSkills, 'e.g. Figma, Urdu calligraphy', 'Explore uses these to suggest skills and swaps for you.')}
 
         {/* Languages */}
         <section className="flex flex-col gap-2">
