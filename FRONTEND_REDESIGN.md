@@ -237,3 +237,16 @@ Fresh isolated reviewer: the score stayed 27/40 because it judged a new, differe
 | ~~D1~~ Done | P2 | A11y | Tab bar selected label (RootNavigator.tsx:784) | 3.9:1 over photos | Stronger material or drop grey fill behind selected tab |
 
 (F22 "no Mark all read" dropped: Notifications has "Read All" whenever something is unread.)
+
+## 9. Round 4: re-critique on 2026-12-12 (25/40, 41 findings)
+
+Polish pass `6dc7d3a` ran first (no eyebrow on Skill Detail, Star icons, calm toasts, sentence case, F12 labels actually rendered). Then a dual-agent critique scored **25/40** (trend 17, 27, 27, 25): 0 P0, 4 P1, 19 P2, 18 P3. The full table is in `.impeccable/critique/2026-12-12T08-28-14Z__frontend-src.md` (git-ignored, this machine only). The detector found nothing beyond the known false positives.
+
+Top issues, verified in code:
+- **F1 (P1):** "Didn't happen" on a swap's teach-back half calls `completeReturn` (`SessionScreens.tsx` `handleWrapUp`), so it is recorded as done.
+- **F2, F3, F22 (P1/P2):** teach/learn skills are only set in onboarding, which preselects Figma UI / Python Basics / Conversational Arabic; Edit Profile can't change them.
+- **F4 (P1):** in an empty chat the hello text overlaps the first icebreaker chip (fixed `pb-36`).
+- **F18, F19, F20 (P2):** Book selectable at 0 credits; one credit can book many sessions (checked at booking, taken at completion); "It happened" has no undo.
+- **F5, F6 (P2):** review form prefilled with 5 coral stars and 2 tags.
+
+Next: waiting on the owner's priority and scope choice.
