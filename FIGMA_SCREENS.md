@@ -127,3 +127,26 @@ The goal is every app screen rebuilt as **editable Figma design frames** (390×8
 - **Not done:**
   - Splash (animated launch) wasn't drawn.
   - SF Pro swap is still pending; everything uses Inter text styles.
+
+## Splash and alternate states (owner asked for options 1 and 3; 2 and 4 declined)
+- **Splash** (Sign in & onboarding row, x 2940) was built from `SplashScreen` in source, because it shows for only 650 ms.
+  - It auto-advances to Welcome after 0.8 s.
+  - The "SkillBridge · Full app" flow now starts at Splash.
+- **"Alternate states" row (y 5500):**
+  - Explore · Design
+  - Search · Results
+  - Search · No results (your own listings are hidden, so "Python" is empty)
+  - Sessions · Requests (empty state)
+  - Sessions · Past
+  - Leave a Review · Rated
+  - Book Session (the "Book · 1 credit" variant of Propose Swap)
+  - Chat · Connection error
+- **55 more reactions, none missing or rejected:**
+  - Category chip Design ↔ All.
+  - Search chips go to results or no results; the clear (x) button resets.
+  - Sessions segments switch between each other.
+  - The 5th star on the review screen goes to the rated state.
+  - Swap and Book toggle between each other.
+  - Retry on the error screen goes to Chat.
+- **Total:** 42 screens, 201 prototype reactions.
+- **Declined:** SF Pro swap and Dark/High Contrast variable modes. Leave them unless asked.
