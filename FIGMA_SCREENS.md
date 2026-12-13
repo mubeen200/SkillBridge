@@ -101,3 +101,29 @@ The goal is every app screen rebuilt as **editable Figma design frames** (390×8
   - Renderer: `tools/figma/renderer.js`. The Figma-stored copy is authoritative; read it with `getSharedPluginData('skillbridge','renderer')`.
 - **Review screen trick:** every demo session already has a review. Capture it by wrapping `window.fetch` so `hasReview` is false for one session, then pushState to `/session/<id>/review`. This is browser-only; the database is untouched.
 - **Budget:** each `use_figma` call counts against the limit. Batch 3–4 screens per render call.
+
+## 2026-12-13 (later): finished in the student account
+- **New file (student plan, Full seat):** https://www.figma.com/design/W7pzGsVTWRAQ0tEMKzT6bf
+  - The Figma connector is now authenticated as the student account.
+  - The old Gmail/Starter file is no longer used.
+- **What happened:**
+  - The owner copy-pasted the 13 finished screens into the new file.
+  - The Foundations page was rebuilt (variables, text styles, 81 icons, Status Bar `4:1166`, Home Indicator `4:1177`, Tab Bar set `4:1291`).
+  - All 163 pasted instances were relinked to the local components.
+  - The renderer and meta were re-stored in the file's plugin data.
+- **Screens (33 frames on the Screens page):**
+  - **Explore row:** Explore, Search, Skill Detail, Mentor Profile, Propose Swap, Wanted, Circles, Activity, Offer 1 and 2, Sheet · Filters, Request Sent.
+  - **Sessions row:** Sessions, Session Details, Reschedule, Leave a Review.
+  - **Messages row:** Messages, Chat, Sheet · New Message.
+  - **Profile row:** Profile, Skill Credits, Display & Accessibility, Safety & Privacy, Learning Preferences, Saved Skills, Edit Profile, Sheet · How Swaps Work.
+  - **Sign in & onboarding row:** Welcome, Sign In, Create Account, Reset Password, Onboarding · Your skills, Onboarding · Learn.
+- **Prototype:** 146 reactions, none missing or rejected.
+  - Tab bars switch tabs (instant). Back uses BACK. Pushes slide in from the right.
+  - Sheets open as overlays sliding up, over a 40% dim, and close on Done, X or Cancel, or a tap above the sheet.
+  - Flow starts: "SkillBridge · Full app" (Welcome) and "Signed in · Explore".
+- **Capture notes:**
+  - Request Sent and Leave a Review were captured by patching `window.fetch` in the browser only (status PENDING / `hasReview:false`). No database change.
+  - Signed-out screens were captured by setting the token aside in `localStorage` and restoring it after.
+- **Not done:**
+  - Splash (animated launch) wasn't drawn.
+  - SF Pro swap is still pending; everything uses Inter text styles.

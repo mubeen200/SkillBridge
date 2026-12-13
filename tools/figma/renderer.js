@@ -1,4 +1,3 @@
-// Renderer body: executed via new Function('figma','args', src). args = {name, data, x, y, tab, statusBar, noOffset, height, bg}
 const { name, data, x = 0, y = 0, tab = null, statusBar = true, height = 844, bg = '#f5f6f8', dy = 47, extra = null } = args;
 const META = JSON.parse(figma.root.getSharedPluginData('skillbridge', 'meta'));
 const HASH = META.hash; const ICON = META.icons; const COMP = META.comps;
@@ -40,7 +39,6 @@ const recs = data.split('\n').filter(Boolean).map(line => {
 // trim scroll background to content bottom
 let maxB = 0; recs.forEach(r => { if (r.w < 390 || r.h < 700) maxB = Math.max(maxB, r.y + r.h); });
 const stack = [{ node: frame, x: 0, y: 0, depth: -1 }];
-const made = [];
 const mkText = (r, parent, px, py, box) => {
   const t = figma.createText();
   t.fontName = { family: r.serif ? 'Fraunces' : 'Inter', style: r.serif ? 'SemiBold' : (STY[r.fw] || 'Regular') };
@@ -75,6 +73,7 @@ for (let i = 0; i < recs.length; i++) {
       } else { node = figma.createFrame(); P.appendChild(node); node.resize(r.w, r.h); node.fills = []; node.name = 'missing-icon:' + r.svg; }
     }
     node.x = r.x - par.x; node.y = r.y - par.y;
+    if (r.op !== undefined) node.opacity = r.op;
     if (r.fixed) try { node.scrollBehavior = 'FIXED'; } catch (e) {}
     continue;
   }
@@ -102,7 +101,7 @@ for (let i = 0; i < recs.length; i++) {
     // place text: after any icon children that sit at the left, else centred
     let left = null; for (let j = i + 1; j < recs.length && recs[j].depth > r.depth; j++) { const c = recs[j]; if (c.svg && c.x < r.x + r.w / 2) left = Math.max(left || 0, c.x + c.w + 4); }
     const isIn = r.tag === 'input' || r.tag === 'textarea'; const box = isIn ? { x: r.x + 14, y: r.tag === 'textarea' ? r.y + 10 : r.y, w: r.w - 28, h: r.tag === 'textarea' ? (r.lh || 24) : r.h } : left ? { x: left, y: r.y, w: r.x + r.w - left, h: r.h } : r; if (isIn) { left = 1; if (r.ph) r.color = '#5b6779'; }
-    mkText(Object.assign({}, r, { ta: left ? '' : (r.ta || 'c'), ell: r.ell }), f, r.x, r.y, box);
+    mkText(Object.assign({}, r, { ta: left ? '' : (r.ta || 'c'), op: undefined }), f, r.x, r.y, box);
   }
   stack.push({ node: f, x: r.x, y: r.y, depth: r.depth });
 }
