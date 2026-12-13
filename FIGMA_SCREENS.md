@@ -179,3 +179,12 @@ The goal is every app screen rebuilt as **editable Figma design frames** (390×8
 - **Still not possible in a Figma prototype:**
   - Typing into text fields (Figma prototypes have no text input).
   - The share button (it opens the OS share sheet, which has no screen to draw).
+
+## Fix: pinned chrome while scrolling
+- **Bug:** the renderer tried to pin elements with `node.scrollBehavior = 'FIXED'`. This plugin API has no such property, and the error was swallowed by `try/catch`, so nothing was actually pinned.
+- **Fix:**
+  - On every screen, the nav bar, back hotspot, bottom CTA dock, chat composer, Tab Bar, Status Bar and Home Indicator are now direct children of the screen frame.
+  - They're moved to the top of the layer order, and `frame.numberOfFixedChildren` is set to their count.
+  - On 15 scrolling screens, the nav bars and docks were lifted out of the tall content frame first.
+- The stored renderer was patched to tag fixed nodes with shared plugin data and set `numberOfFixedChildren` itself.
+- **Rule for future edits:** fixed layers must stay the last N children of the screen frame.
