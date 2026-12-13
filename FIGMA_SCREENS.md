@@ -150,3 +150,32 @@ The goal is every app screen rebuilt as **editable Figma design frames** (390×8
   - Retry on the error screen goes to Chat.
 - **Total:** 42 screens, 201 prototype reactions.
 - **Declined:** SF Pro swap and Dark/High Contrast variable modes. Leave them unless asked.
+
+## All interactions done
+- **23 more links:**
+  - "It happened" → Leave a Review; "Didn't happen" → Sessions · Past (on Sessions and Session Details).
+  - Wanted buttons.
+  - The Notes, Sara and Bilal rows.
+  - Mentor Profile: second skill, and the flag icon → Safety & Privacy.
+  - Edit Profile Done and Edit Photo.
+  - Display buttons on Welcome and Sign In.
+  - Activity: the Bilal row.
+  - Circles: the + button.
+  - Chat error screen: the quick replies.
+- **Interactive components (Foundations page, top row):**
+  - `Interactive/Chip` (State Off/On, Label property).
+  - `Interactive/Switch`, `Interactive/Rating Star`, `Interactive/Bookmark`.
+  - Each flips state on tap (CHANGE_TO, smart animate).
+- **111 static chips replaced by Chip instances.** Screens: Offer 1 and 2, Propose Swap, Learning Preferences, Filters sheet, both review screens, both onboarding steps.
+  - Onboarding chips lost their "+" icon; the Off state has no icon.
+- **Other swaps:**
+  - The Reduce motion switch.
+  - Review stars: stars 1–4 toggle; the 5th star still goes to Review · Rated.
+  - Bookmarks on Skill Detail and Saved.
+- **Single-select groups:** each is a component set with one variant per option; tapping an option switches variant.
+  - Appearance cards and Text Size.
+  - Day and time pickers on Propose Swap, Reschedule and Book Session.
+  - The "Decide later / Pick a time" segment.
+- **Still not possible in a Figma prototype:**
+  - Typing into text fields (Figma prototypes have no text input).
+  - The share button (it opens the OS share sheet, which has no screen to draw).
